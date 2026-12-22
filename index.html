@@ -101,6 +101,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #fab{position:absolute;right:10px;bottom:10px;flex-direction:column;gap:8px;z-index:4;align-items:stretch}
 #fab button{min-height:40px;padding:4px 12px;font-size:14px;box-shadow:0 4px 14px #000a}
 button.dis{opacity:.42}
+#ordRow{display:none;position:absolute;left:8px;bottom:8px;right:170px;z-index:4;flex-wrap:wrap-reverse;gap:6px;pointer-events:none}
+#ordRow button{pointer-events:auto;min-height:38px;padding:4px 11px;font-size:13px;background:#221e26ee;box-shadow:0 3px 10px #0009}
+body.compact.noside #ordRow.on{display:flex}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--blood);color:#fff;font-size:12px;line-height:18px;text-align:center}
 .logm{list-style:none;margin:0;padding:0;font-size:14px}.logm li{padding:4px 0;border-bottom:1px solid #221f25}.logm li .t{color:var(--mute);margin-right:6px}
 .logm li.bad{color:#eb9184}.logm li.good{color:#a9dc94}.logm li.dread{color:#ff7a6a}.logm li.tech{color:var(--gold)}
@@ -161,7 +164,7 @@ body.compact .card .row{margin-top:8px}
   <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
-  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
+  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
   <aside class="side"><section id="panel"></section><section class="logbox"><h3>Chronicle</h3><ol id="log"></ol></section></aside>
 </main>
 <div id="rot" hidden><div><div class="ph"></div><h2>Turn your phone sideways</h2><p>Continent of Dread is laid out for landscape.</p><p><button id="rotOk">Play upright anyway</button></p></div></div>
@@ -1716,7 +1719,7 @@ function overviewPanel(){
   h+=`<h3>Known techs</h3><div class="m">${[...G.known].map(techName).join(', ')}</div>`;
   return h;
 }
-function renderPanel(){const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
+function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
 function refresh(){sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
@@ -1819,14 +1822,18 @@ window.addEventListener('resize',()=>applyLayout());document.addEventListener('f
 // ================= touch, phone layout, animation =================
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches);
 const TX=(d,t)=>IS_TOUCH?t:d;
-let rotOk=false,lastSelKey='',PICK=false;
+let rotOk=false,lastSelKey='',PICK=false,SIDE_PREF=LS.getItem('cod-side')!=='0';
 function applyLayout(){const b=document.body;b.classList.toggle('touch',IS_TOUCH);
   const land=innerWidth>=innerHeight;b.classList.toggle('compact',land&&innerHeight<=560);
   $('rot').hidden=!(IS_TOUCH&&!land&&innerWidth<700&&!rotOk);draw();requestAnimationFrame(()=>{draw();posTact();});}
 $('rotOk').addEventListener('click',()=>{rotOk=true;applyLayout();});
 function setSide(open){document.body.classList.toggle('noside',!open);$('sideTog').textContent=open?'▶':'◀';$('sideTog').setAttribute('aria-label',open?'Hide panel':'Show panel');requestAnimationFrame(()=>{draw();posTact();});}
-$('sideTog').addEventListener('click',()=>setSide(document.body.classList.contains('noside')));
-function sideAuto(){if(!G)return;const k=G.sel?G.sel.kind+G.sel.id:'';if(k!==lastSelKey)PICK=false;if(k&&k!==lastSelKey&&document.body.classList.contains('noside'))setSide(true);lastSelKey=k;}
+$('sideTog').addEventListener('click',()=>{const open=document.body.classList.contains('noside');SIDE_PREF=open;try{LS.setItem('cod-side',open?'1':'0');}catch(_){}setSide(open);renderOrd();});
+function sideAuto(){if(!G)return;const k=G.sel?G.sel.kind+G.sel.id:'';if(k!==lastSelKey){PICK=false;const o=selObj();const want=SIDE_PREF||(G.sel&&G.sel.kind==='town'&&o&&o.owner==='p');if(want!==!document.body.classList.contains('noside'))setSide(want);}lastSelKey=k;}
+function renderOrd(){const r=$('ordRow');if(!r)return;const u=selUnit();let h='';
+  if(u&&u.team==='p'&&!G.over)for(const b of $('panel').querySelectorAll('.acts button[data-a]')){if(b.disabled||b.classList.contains('dis'))continue;const c=b.cloneNode(true);c.querySelectorAll('small,kbd').forEach(e=>e.remove());c.textContent=c.textContent.trim().replace(/\s*\(.*\)$/,'');c.removeAttribute('title');h+=c.outerHTML;}
+  r.innerHTML=h;r.classList.toggle('on',!!h);}
+$('ordRow').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a);});
 function toggleFS(){const no=()=>toast('Full screen is not available here.');try{if(document.fullscreenElement){document.exitFullscreen();return;}const el=document.documentElement;if(!el.requestFullscreen){no();return;}
   const p=el.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(no);}catch(e){no();}}
 // immersive: on a phone, any tap goes full screen (hides the browser's and Android's bars) until you leave the game
@@ -1882,6 +1889,8 @@ function hideInfo(){INFO=null;clearPend();if(hover||mouse){hover=null;mouse=null
 function showHexInfo(h){INFO=h;hover=h;mouse=w2s(h[0],h[1]);draw();updateTip();}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}}
 function touchHold(x,y){if(BUSY||G.over||!$('modal').hidden)return;const u=selUnit();
+  {const mine=G.units.filter(o=>o.team==='p'&&o.x===x&&o.y===y),tw=townAt(x,y);
+   if(mine.length||(tw&&tw.owner==='p')){buzz();hideInfo();const pick=(u&&u.x===x&&u.y===y)?u:mine[0];G.sel=pick?{kind:'unit',id:pick.id}:{kind:'town',id:tw.id};sideAuto();if(document.body.classList.contains('noside'))setSide(true);refresh();return;}}
   if(T(x,y).explored){buzz();clearPend();showHexInfo([x,y]);if(u){const a=touchAction(u,x,y);if(a){PEND={x,y,uid:u.id,label:a.short};draw();}}}}
 function ownAt(x,y){return G.units.some(o=>o.team==='p'&&o.x===x&&o.y===y)||!!(townAt(x,y)&&T(x,y).explored);}
 function touchAction(u,x,y){const i=idx(x,y),tg=TARGETS.get(i);
