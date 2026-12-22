@@ -1715,7 +1715,10 @@ function updateTip(){
   if(IS_TOUCH&&!INFO){tip.hidden=true;return;}
   if(!hover||!mouse||!$('modal').hidden){tip.hidden=true;return;}
   const[x,y]=hover,t=T(x,y);if(!t.explored){tip.hidden=true;return;}
-  let h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4><div class="m">${RINGS[t.ring]}</div>`;
+  const su0=selUnit(),tg0=su0&&REACH&&TARGETS.get(idx(x,y));let h;
+  if(IS_TOUCH&&tg0){const fr=REACH.get(tg0.from),c=combatCalc(su0,tg0.t,tg0.ranged,fr.x,fr.y),e=tg0.t,et=UT[e.type];
+    h=`<h4>${tg0.ranged?'Shoot':'Attack'}: deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg0.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</h4>${c.dmg>=e.hp?'<div class="good">Can kill</div>':''}<div><b style="color:${CIV[e.team].c}">${et.n}</b> ${e.hp}/${maxHp(e)} HP · ${atkOf(e)}/${et.d+(e.pow||0)}</div><div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;}
+  else{h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4><div class="m">${RINGS[t.ring]}</div>`;
   if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}Yield ${yy.f}f ${yy.w}w ${yy.s}s${yy.o?' '+yy.o+' ore':''}${yy.g?' '+yy.g+'g':''}${yy.m?' '+yy.m+' mana':''} · Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold)</div>`;
@@ -1737,6 +1740,7 @@ function updateTip(){
         let near=null,nd=1e9;for(const o of G.towns)if(o.owner!=='p'&&T(o.x,o.y).explored){const d=dist(x,y,o.x,o.y);if(d<nd){nd=d;near=o.name;}}
         for(const e of G.units)if(e.team!=='p'&&T(e.x,e.y).vis){const d=Math.ceil(dist(x,y,e.x,e.y)/UT[e.type].mv);if(d<nd){nd=d;near='a '+UT[e.type].n.toLowerCase();}}
         h+=`<hr style="border-color:#333"><div><b>Site preview</b></div><div>Town tile: ${cy.f+1}f ${cy.w+1}w ${cy.s+1}s</div><div>Ring of 6: ${s1.f}f ${s1.w}w ${s1.s}s${s1.o?' '+s1.o+' ore':''}</div><div class="m">Radius 2 (from pop 4): ${s2.f}f ${s2.w}w ${s2.s}s</div><div>Defense here: +${TER[t.t].def*100}%</div>${t.river?'<div class="good">On a river: +20% growth</div>':''}<div>${near?`Nearest known enemy: ${near}, about ${nd} turn${nd>1?'s':''} away`:'No known enemies nearby'}</div>`;}}
+  }
   }
   tip.innerHTML=h;tip.hidden=false;
   const wrap=$('mapwrap').getBoundingClientRect();let lx=mouse[0]+16,ly=mouse[1]+16;tip.style.maxWidth=IS_TOUCH?Math.min(290,wrap.width*.46)+'px':'';
