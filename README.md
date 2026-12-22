@@ -1,0 +1,7 @@
+# Continent of Dread
+
+A turn-based dark fantasy strategy prototype on a hex map. Play it at https://snoutholder.github.io/continent-of-dread/
+
+On an Android phone, open that address in Chrome and choose "Add to home screen" to play it full screen in landscape.
+
+The whole game is one file, `index.html`. `manifest.webmanifest`, `sw.js` and the icons make it installable and playable offline.
