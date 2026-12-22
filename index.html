@@ -99,7 +99,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 #tact button{min-height:46px;box-shadow:0 4px 14px #000c;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 #tact button small{font-weight:400;font-size:12px;opacity:.9}
 #fab{position:absolute;right:10px;bottom:10px;flex-direction:column;gap:8px;z-index:4;align-items:stretch}
-#fab button{min-height:46px;padding:6px 16px;font-size:15px;box-shadow:0 4px 14px #000a}
+#fab button{min-height:40px;padding:4px 12px;font-size:14px;box-shadow:0 4px 14px #000a}
 button.dis{opacity:.42}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--blood);color:#fff;font-size:12px;line-height:18px;text-align:center}
 .logm{list-style:none;margin:0;padding:0;font-size:14px}.logm li{padding:4px 0;border-bottom:1px solid #221f25}.logm li .t{color:var(--mute);margin-right:6px}
@@ -127,12 +127,12 @@ body.compact .dread{flex:0 0 84px;min-width:64px}
 body.compact .dl{font-size:12px}body.compact .dl b{font-size:15px}
 body.compact .tools>button{display:none}
 body.compact .tools>button.mob{display:inline-block;min-height:38px;padding:4px 12px}
-body.compact .game{grid-template-columns:minmax(0,1fr) 236px;grid-template-rows:none}
+body.compact .game{grid-template-columns:minmax(0,1fr) 212px;grid-template-rows:none}
 body.compact.noside .game{grid-template-columns:minmax(0,1fr) 0}
 body.compact .side{border-left:1px solid var(--line);border-top:0}
 body.compact.noside .side{display:none}
 body.compact .logbox{display:none}
-body.compact #panel{flex:1;border:0;padding:8px 10px}
+body.compact #panel{flex:1;border:0;padding:6px 8px}
 body.compact #panel{font-size:13.5px;line-height:1.35}
 body.compact #panel h2{font-size:15px}
 body.compact .stats{grid-template-columns:repeat(2,1fr);gap:3px;margin:4px 0}
@@ -140,6 +140,7 @@ body.compact .stats div{padding:2px 6px;font-size:12px;text-align:left;display:f
 body.compact .stats b{display:inline;font-size:13px}
 body.compact .acts{gap:4px}
 body.compact .acts button,body.compact .opt{min-height:40px;padding:4px 8px;font-size:13.5px}
+body.compact .opt{display:block;text-align:left}body.compact .opt small{display:block;line-height:1.2}
 body.compact .det{margin-top:6px;border-top:1px solid var(--line)}
 body.compact #panel h3{margin:8px 0 4px}
 body.compact #panel p{margin:6px 0}
@@ -269,8 +270,8 @@ const UT={
   wraith:{n:'Wraith',a:4,ma:6,d:4,r:2,mv:2,ranged:1,g:'Wr',nolearn:1,note:'A ley-bound caster sent to destroy a temple you took on a mana site. Casts at range 2, or claws in melee (attack 6). Each Wraith is stronger than the last'},
   dknight:{n:'Dread knight',a:7,d:5,r:1,mv:3,mounted:1,g:'DK',nolearn:1,noCap:1,note:'The titan\'s own spawn. Rides down your nearest unit and never retreats. Spearmen and pikemen get x2 defense against it'},
   dwraith:{n:'Hollow Rider',a:5,ma:8,d:4,r:2,mv:3,ranged:1,mounted:1,g:'HR',nolearn:1,note:'The titan\'s mounted wraith. Casts at range 2 (attack 5) or claws in melee (attack 8). Takes undefended towns and turns them Hollowed. Spearmen and pikemen get x2 defense against it'},
-  skel:{n:'Skeleton',a:3,d:2,r:1,mv:2,g:'Sk',nolearn:1,noCap:1,note:'Restless dead from a crypt. Weak, but they raid what you leave unguarded'},
-  wight:{n:'Wight',a:6,d:4,r:1,mv:2,g:'Wi',nolearn:1,noCap:1,note:'A crypt\'s champion. Hits hard'},
+  skel:{n:'Skeleton',a:3,d:2,r:1,mv:2,g:'Sk',nolearn:1,noCap:1,raze:1,note:'Restless dead from a crypt. Weak, but they raid what you leave unguarded'},
+  wight:{n:'Wight',a:6,d:4,r:1,mv:2,g:'Wi',nolearn:1,noCap:1,raze:1,note:'A crypt\'s champion. Hits hard'},
   dread:{n:'Dreadkin',a:6,d:5,r:1,mv:2,g:'Dk',nolearn:1,note:'Spawn of the waking titan'},
   titan:{n:'The Titan',a:20,d:8,r:1,mv:2,g:'Ti',nolearn:1,noCap:1,note:'Asleep: half defense, no counterattack. Awake (Dread 100): walks 2 hexes a turn on any terrain toward one of your settlements, and strikes twice if blocked, smashing structures on and next to its path. Kill it to win.'}
 };
@@ -791,7 +792,7 @@ function reachable(u){
       let nr=Math.max(0,c.rem-cost);if(nr<1e-6)nr=0;
       const m=milAt(nx,ny),tw=townAt(nx,ny);let end=false,cap=null;
       if(m&&isEnemy(m.team,u.team))continue;
-      if(tw&&isEnemy(tw.owner,u.team)){if(!ut.civ&&(!ut.ranged||ut.ma)&&!ut.noCap&&ut.a>0&&!m){end=true;cap='town';}else continue;}
+      if(tw&&isEnemy(tw.owner,u.team)){if(!ut.civ&&(!ut.ranged||ut.ma)&&(!ut.noCap||(ut.raze&&tw.owner==='p'))&&ut.a>0&&!m){end=true;cap='town';}else continue;}
       if(!m&&!end){const cv=civsAt(nx,ny);if(cv.length&&isEnemy(cv[0].team,u.team)){if(!ut.civ&&ut.a>0){end=true;cap='civ';}else continue;}}
       const zoc=zocAt(nx,ny,u.team);
       const pv=res.get(ni);if(pv&&(pv.start||pv.rem>=nr))continue;
@@ -810,7 +811,7 @@ function moveUnit(u,ni,res){
   if(u.team==='p'&&!UT[u.type].civ&&T(u.x,u.y).crypt){const tl=T(u.x,u.y);tl.crypt=false;G.crypts=(G.crypts||[]).filter(c=>!(c.x===u.x&&c.y===u.y));G.gold+=DIFF.cryptLoot;logMsg(`Your ${UT[u.type].n.toLowerCase()} destroyed the crypt (+${DIFF.cryptLoot} gold). Its dead no longer rise.`,'good');}
   if(u.order){refundOrder(u);}
   if(n.cap==='civ'){for(const c of civsAt(u.x,u.y))if(c.team!==u.team){removeUnit(c);logMsg(`${CIV[u.team].n} killed your ${UT[c.type].n.toLowerCase()}.`,'bad');}}
-  if(n.cap==='town'){captureTown(townAt(u.x,u.y),u);}
+  if(n.cap==='town'){if(UT[u.type].raze)razeTown(townAt(u.x,u.y),u);else captureTown(townAt(u.x,u.y),u);}
   // civilians following a stack? no
 }
 function removeUnit(u){const i=G.units.indexOf(u);if(i>=0)G.units.splice(i,1);if(G.sel&&G.sel.kind==='unit'&&G.sel.id===u.id)G.sel=null;}
@@ -928,6 +929,9 @@ function deliverTown(t){
     spawn(id,'p',s[0],s[1]);logMsg(`${t.name} trained a ${ut.n.toLowerCase()}.`);}
 }
 function freeCiv(t){for(const[x,y]of within(t.x,t.y,1)){if(TER[T(x,y).t].mv<Infinity&&!civsAt(x,y).length&&!(milAt(x,y)&&milAt(x,y).team!=='p')&&!(T(x,y).town&&townAt(x,y).owner!=='p'))return[x,y];}return null;}
+function razeTown(t,u){if(!t)return;const last=pTowns().length<=1&&t.owner==='p';
+  logMsg(`The restless dead overran ${t.name} and burned it to the ground.`,'bad');removeTown(t);recalcNets();assignTiles();updateVision();
+  if(last)endGame(false,'Your last town has fallen','<p>The restless dead burned your last town. The colony is no more.</p>');else checkEnd();}
 function captureTown(t,u){
   if(!t)return;
   if(u.team==='p'){
@@ -968,6 +972,7 @@ function spawnCounter(civ,t){
 function changeDread(d,why){
   const before=G.dread;G.dread=clamp(G.dread+d,0,100);
   if(why)logMsg(`${why}. Dread is now ${Math.floor(G.dread)}.`,'dread');
+  if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');toast('The dead stir: crypts may open beyond your sight.');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`);}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
@@ -1069,9 +1074,13 @@ function aiAct(u){
   if(aiTryAttack(u,null,u.role==='dread'?-50:0.5))return;
   if(u.role==='raider'){
     u.age++;if(u.age>16&&u.team!=='barb'&&u.team!=='undead'){const h=nearestOwnTown(u);if(h){u.role='garrison';u.home=h.id;}return;}
-    const tg=raidTarget(u);if(!tg)return;
+    const ut=UT[u.type],canTake=!ut.civ&&(!ut.ranged||ut.ma)&&(!ut.noCap||ut.raze);
+    let tg=null;
+    if(canTake){let bd=12;for(const tw of pTowns())if(!milAt(tw.x,tw.y)){const d=dist(u.x,u.y,tw.x,tw.y);if(d<bd){bd=d;tg=T(tw.x,tw.y);}}}
+    if(!tg){let bd=7;for(const w of G.units)if(w.team==='p'&&UT[w.type].civ&&!milAt(w.x,w.y)){const d=dist(u.x,u.y,w.x,w.y);if(d<bd){bd=d;tg=T(w.x,w.y);}}}
+    const plunder=!tg;if(!tg)tg=raidTarget(u);if(!tg)return;
     if(!(u.x===tg.x&&u.y===tg.y))aiMoveToward(u,tg.x,tg.y);
-    tryPillage(u);return;
+    if(plunder)tryPillage(u);return;
   }
   if(u.role==='counter'){
     const tg=townById(u.target);
@@ -1376,12 +1385,12 @@ function act(a){
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
-  else if(a.startsWith('ord:'))giveOrder(a.slice(4));
+  else if(a.startsWith('ord:')){const k=a.slice(4);if(IS_TOUCH&&!a.endsWith('!')&&u&&orderAvail(u,k)){const c=orderCost(k);showModal(`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p><div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
   else if(a.startsWith('spell:')&&u)castSpell(u,a.slice(6));
   else if(a==='cancelord'&&u){refundOrder(u);refresh();}
   else if(a==='center'){const o=selObj();if(o)centerOn(o.x,o.y);}
-  else if(a.startsWith('buy:')&&t){buyItem(t,a.slice(4));}
+  else if(a.startsWith('buy:')&&t){const k=a.slice(4);if(IS_TOUCH){const bc=buyCost(t,k);showModal(`<h2>Train ${itemInfo(k).n}?</h2><p>Costs ${costStr(itemInfo(k).cost)}${bc.miss?`; you are short, so ${bc.gold} gold covers the gap`:''}. Ready next turn.</p><div class="row"><button data-m="ok" class="go">Train</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){closeModal();buyItem(t,k);}});}else buyItem(t,k);}
   else if(a==='cancelbuy'&&t){cancelBuy(t);}
   else if(a==='recruit'&&t){recruit(t);}
   else if(a==='pickmode'&&t){PICK=!PICK;refresh();}
@@ -1540,6 +1549,10 @@ function draw(){
   if(sel){const[cx,cy]=w2s(sel.x,sel.y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(255,236,170,.28)';ctx.fill();ctx.strokeStyle='#fff3c4';ctx.lineWidth=3.5;ctx.stroke();}
   // units
   const civDrawn=new Set();
+  {const ti=titan();if(ti&&ti.asleep&&G.heart&&T(G.heart.x,G.heart.y).explored){
+    for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(176,92,255,.22)';ctx.fill();ctx.strokeStyle='rgba(214,150,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
+    const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
+    ctx.font=`700 ${Math.max(10,s*.3)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText('DREAD HEART',hx,hy+s*1.05);ctx.fillStyle='#e6c8ff';ctx.fillText('DREAD HEART',hx,hy+s*1.05);}}
   trackMoves();for(const u of G.units){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   // ping: expanding rings when a unit is picked from the list or with N
@@ -1676,24 +1689,24 @@ function priceStr(t,k){const c=itemInfo(k).cost,bc=buyCost(t,k);return costStr(c
 function townPanel(t){
   if(t.owner!=='p'){const g=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;return`<h2>${t.name}${t.cap?' ★':''}</h2><div class="m">${CIV[t.owner].n}${t.cap?' · capital':''}${t.str!=null?' · '+['weak','middling','strong'][t.str]+' town':''}</div><p>Population ${t.pop}. Built on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}. Walls: ${t.wall?'+'+t.wall*100+'% defense':'none'}.</p><p class="m">Garrison seen: ${g} unit${g!==1?'s':''} nearby. Kill the unit in the town, then walk a melee unit in to take it.</p>`;}
   const n=netOf(t),y=townOutput(t),need=growthNeed(t);
-  let h=`<h2>${t.name}${t.seat?' <small class="m">(seat)</small>':''}</h2><div class="m">Population ${t.pop}/8 · works radius ${t.pop>=4?2:1} · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}${t.orig?` · taken from ${CIV[t.orig].n}`:''}</div>`;
-  const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more.</div></div></details>`;
-  h+=`<div class="stats"><div>Food<b>${y.f}</b></div><div>Wood<b>${y.w}</b></div><div>Stone<b>${y.s}</b></div><div>Ore<b>${y.o}</b></div><div>Gold<b>${Math.round(y.g*10)/10}</b></div>${y.m?`<div>Mana<b>${y.m}</b></div>`:''}</div>`+incomeBox;
+  let h=`<h2>${t.name}${t.seat?' <small class="m">(seat)</small>':''}</h2><div class="m tut">Population ${t.pop}/8 · works radius ${t.pop>=4?2:1} · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}${t.orig?` · taken from ${CIV[t.orig].n}`:''}</div>`;
+  let bot='';const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more.</div></div></details>`;
+  bot+=`<div class="stats"><div>Food<b>${y.f}</b></div><div>Wood<b>${y.w}</b></div><div>Stone<b>${y.s}</b></div><div>Ore<b>${y.o}</b></div><div>Gold<b>${Math.round(y.g*10)/10}</b></div>${y.m?`<div>Mana<b>${y.m}</b></div>`:''}</div>`+incomeBox;
   const gr=growthRate(t,y);
-  h+=`<div class="m">Growth ${Math.floor(t.growth)}/${need} (+${Math.round(gr*10)/10}/turn${connBonus(t)?`, +${connBonus(t)*10}% from roads`:''}${T(t.x,t.y).river?', +20% river':''})</div><div class="bar2"><i style="width:${Math.min(100,t.growth/need*100)}%"></i></div>`;
-  h+=`<div class="seg">${[['bal','Balanced'],['food','Food'],['prod','Wood & stone']].map(([k,l])=>`<button data-a="focus:${k}" class="${t.focus===k?'on':''}">${l}</button>`).join('')}</div>`;
-  {const np=(t.locked||[]).slice(-t.pop).filter(i=>t.worked.includes(i)).length;h+=`<div class="m">${IS_TOUCH?`<button data-a="pickmode" class="${PICK?'on':''}" style="width:100%;margin:4px 0">${PICK?'Done picking tiles':'Pick worked tiles'}</button>${PICK?'Tap tiles in the work area to pin or unpin them.':''}`:'Right-click a tile in the work area to pick it (gold pin); right-click again to unpick.'} <span class="tut">The focus fills the rest.</span> ${np?`${np} picked. <button class="link" data-a="clearpicks">Clear picks</button>`:''}</div>`;}
-  h+=`<p class="m tut">Network: ${n.towns.length} town${n.towns.length>1?'s':''} sharing ${Math.floor(n.stock.f)} food, ${Math.floor(n.stock.w)} wood, ${Math.floor(n.stock.s)} stone, ${Math.floor(n.stock.o)} ore (cap ${netCap(n)}).${connBonus(t)?` Roads link it to ${connBonus(t)} other town${connBonus(t)>1?'s':''}: +${connBonus(t)} gold and +${connBonus(t)*10}% growth.`:' Link towns by road for gold and growth.'}</p>`;
-  {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)h+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#8fb8ff">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
-  {const tl=T(t.x,t.y);h+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':''}. A builder can raise a palisade on the town.</p>`;}
+  bot+=`<div class="m">Growth ${Math.floor(t.growth)}/${need} (+${Math.round(gr*10)/10}/turn${connBonus(t)?`, +${connBonus(t)*10}% from roads`:''}${T(t.x,t.y).river?', +20% river':''})</div><div class="bar2"><i style="width:${Math.min(100,t.growth/need*100)}%"></i></div>`;
+  bot+=`<div class="seg">${[['bal','Balanced'],['food','Food'],['prod','Wood & stone']].map(([k,l])=>`<button data-a="focus:${k}" class="${t.focus===k?'on':''}">${l}</button>`).join('')}</div>`;
+  {const np=(t.locked||[]).slice(-t.pop).filter(i=>t.worked.includes(i)).length;bot+=`<div class="m">${IS_TOUCH?`<button data-a="pickmode" class="${PICK?'on':''}" style="width:100%;margin:4px 0">${PICK?'Done picking tiles':'Pick worked tiles'}</button>${PICK?'Tap tiles in the work area to pin or unpin them.':''}`:'Right-click a tile in the work area to pick it (gold pin); right-click again to unpick.'} <span class="tut">The focus fills the rest.</span> ${np?`${np} picked. <button class="link" data-a="clearpicks">Clear picks</button>`:''}</div>`;}
+  bot+=`<p class="m tut">Network: ${n.towns.length} town${n.towns.length>1?'s':''} sharing ${Math.floor(n.stock.f)} food, ${Math.floor(n.stock.w)} wood, ${Math.floor(n.stock.s)} stone, ${Math.floor(n.stock.o)} ore (cap ${netCap(n)}).${connBonus(t)?` Roads link it to ${connBonus(t)} other town${connBonus(t)>1?'s':''}: +${connBonus(t)} gold and +${connBonus(t)*10}% growth.`:' Link towns by road for gold and growth.'}</p>`;
+  {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)bot+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#8fb8ff">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
+  {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':''}. A builder can raise a palisade on the town.</p>`;}
   h+=`<h3>Train this turn</h3>`;
   if(t.order)h+=`<div class="q"><span><b>${itemInfo(t.order.k).n}</b> <small class="m">ready next turn</small></span><button data-a="cancelbuy" title="Cancel and refund">✕</button></div>`;
   else h+=`<div class="m tut">Towns train units; builders build everything else. Pick one unit: you pay now and it is ready next turn. If you are short, gold covers the gap at ${GOLD_PER_RES} gold per missing resource (never mana).</div>`;
-  {const rc=recruitCost(t),rb=recruitBlock(t);h+=`<button class="opt" data-a="recruit" ${rb?'disabled':''} title="Coax locals to join: +1 population now. Gets pricier every time you do it, in any town."><span>Recruit locals (+1 pop)</span><small>${rb&&rb!=='Not enough resources'&&rb!=='Not enough gold'?rb:costStr(rc)+', '+rc.gold+' gold'}</small></button>`;}
+  {const rc=recruitCost(t),rb=recruitBlock(t);h+=`<button class="opt" data-a="recruit" ${rb?'disabled':''} title="Coax locals to join: +1 population now. Gets pricier every time you do it, in any town."><span>Recruit locals (+1 pop)</span><small>${rb&&rb!=='Not enough resources'&&rb!=='Not enough gold'?rb:costStr(rc)}</small></button>`;}
   h+=`<h3>Units</h3><div class="m tut">Every unit except the scout takes 1 population from the town. Once you have 2 of a type, each extra one costs 25% more (builders 40%).</div>`;
   for(const k of PLAYER_UNITS){if(!G.known.has('u:'+k))continue;const b=buildBlock(t,'u:'+k);const ut=UT[k];const soft=b&&b.startsWith('Needs population');
     h+=`<button class="opt" data-a="buy:u:${k}" ${b?'disabled':''} title="${ut.note}"><span>${ut.n}${unitCount(k)?` <small class="m">(have ${unitCount(k)}${unitMult(k)>1?`, +${Math.round((unitMult(k)-1)*100)}%`:''})</small>`:''}</span><small>${b||priceStr(t,'u:'+k)}</small></button>`;}
-  return h;
+  return h+`<h3>Town</h3><div class="m">Population ${t.pop}/8 · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}</div>`+bot;
 }
 function overviewPanel(){
   const ts=pTowns(),us=G.units.filter(u=>u.team==='p');
@@ -1718,7 +1731,7 @@ function updateTip(){
   const su0=selUnit(),tg0=su0&&REACH&&TARGETS.get(idx(x,y));let h;
   if(IS_TOUCH&&tg0){const fr=REACH.get(tg0.from),c=combatCalc(su0,tg0.t,tg0.ranged,fr.x,fr.y),e=tg0.t,et=UT[e.type];
     h=`<h4>${tg0.ranged?'Shoot':'Attack'}: deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg0.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</h4>${c.dmg>=e.hp?'<div class="good">Can kill</div>':''}<div><b style="color:${CIV[e.team].c}">${et.n}</b> ${e.hp}/${maxHp(e)} HP · ${atkOf(e)}/${et.d+(e.pow||0)}</div><div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;}
-  else{h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4><div class="m">${RINGS[t.ring]}</div>`;
+  else{h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4>`;
   if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}Yield ${yy.f}f ${yy.w}w ${yy.s}s${yy.o?' '+yy.o+' ore':''}${yy.g?' '+yy.g+'g':''}${yy.m?' '+yy.m+' mana':''} · Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold)</div>`;
@@ -1866,10 +1879,10 @@ function tUp(e,cancel){if(!PTRS.has(e.pointerId))return;PTRS.delete(e.pointerId)
   const d=tdrag;tdrag=null;if(cancel||!d||d.moved||d.long)return;const r=cv.getBoundingClientRect();const h=s2h(e.clientX-r.left,e.clientY-r.top);if(h)tapGate(h[0],h[1]);}
 let INFO=null;
 function hideInfo(){INFO=null;clearPend();if(hover||mouse){hover=null;mouse=null;$('tip').hidden=true;draw();}}
-function showInfo(h){INFO=h;hover=h;mouse=w2s(h[0],h[1]);draw();updateTip();}
+function showHexInfo(h){INFO=h;hover=h;mouse=w2s(h[0],h[1]);draw();updateTip();}
 function buzz(){try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}}
 function touchHold(x,y){if(BUSY||G.over||!$('modal').hidden)return;const u=selUnit();
-  if(T(x,y).explored){buzz();clearPend();showInfo([x,y]);if(u){const a=touchAction(u,x,y);if(a){PEND={x,y,uid:u.id,label:a.short};draw();}}}}
+  if(T(x,y).explored){buzz();clearPend();showHexInfo([x,y]);if(u){const a=touchAction(u,x,y);if(a){PEND={x,y,uid:u.id,label:a.short};draw();}}}}
 function ownAt(x,y){return G.units.some(o=>o.team==='p'&&o.x===x&&o.y===y)||!!(townAt(x,y)&&T(x,y).explored);}
 function touchAction(u,x,y){const i=idx(x,y),tg=TARGETS.get(i);
   if(tg){const fr=REACH.get(tg.from);const c=combatCalc(u,tg.t,tg.ranged,fr.x,fr.y);return{label:`${UT[u.type].caster?'Cast at':tg.ranged?'Shoot':'Attack'} ${UT[tg.t.type].n.toLowerCase()}`,short:`Double-tap to ${tg.ranged?'shoot':'attack'}: ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg.ranged?'':` · take ${Math.max(1,c.counter-1)}-${c.counter+1}`}`};}
@@ -1896,13 +1909,13 @@ function touchTap(x,y){
     const list=mine.map(o=>({kind:'unit',id:o.id}));if(tw&&tw.owner==='p')list.push({kind:'town',id:tw.id});else list.push({kind:'info'});
     let ci=infoHere?mine.length:(G.sel?list.findIndex(q=>q.kind===G.sel.kind&&q.id===G.sel.id):-1);
     const nx=list[(ci+1)%list.length];hideInfo();
-    if(nx.kind==='info'){G.sel=null;refresh();showInfo([x,y]);}else{G.sel={kind:nx.kind,id:nx.id};refresh();}
+    if(nx.kind==='info'){G.sel=null;refresh();showHexInfo([x,y]);}else{G.sel={kind:nx.kind,id:nx.id};refresh();}
     return;}
-  if(u){clearPend();hideInfo();if(infoHere)return;if(!T(x,y).explored)return;showInfo([x,y]);const a=touchAction(u,x,y);if(a){PEND={x,y,uid:u.id,label:a.short};draw();}return;}
+  if(u){clearPend();hideInfo();if(infoHere)return;if(!T(x,y).explored)return;showHexInfo([x,y]);const a=touchAction(u,x,y);if(a){PEND={x,y,uid:u.id,label:a.short};draw();}return;}
   if(PICK&&st&&st.owner==='p'&&within(st.x,st.y,workRad(st)).some(([a,b])=>a===x&&b===y)){hideInfo();toggleWork(st,idx(x,y));return;}
-  if(tw){hideInfo();if(G.sel&&G.sel.kind==='town'&&G.sel.id===tw.id){G.sel=null;refresh();showInfo([x,y]);}else{G.sel={kind:'town',id:tw.id};refresh();}return;}
+  if(tw){hideInfo();if(G.sel&&G.sel.kind==='town'&&G.sel.id===tw.id){G.sel=null;refresh();showHexInfo([x,y]);}else{G.sel={kind:'town',id:tw.id};refresh();}return;}
   hideInfo();if(G.sel){G.sel=null;refresh();}
-  if(!infoHere&&T(x,y).explored)showInfo([x,y]);
+  if(!infoHere&&T(x,y).explored)showHexInfo([x,y]);
 }
 // unit movement animation: units glide hex to hex with a small hop
 const ANIM=new Map(),LASTP=new Map(),PATHS=new Map();let ANIM_G=null;
