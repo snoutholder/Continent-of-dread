@@ -75,6 +75,7 @@ button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text
 #log li.bad{color:#eb9184}#log li.good{color:#a9dc94}#log li.dread{color:#ff7a6a}#log li.tech{color:var(--gold)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.66);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal[hidden]{display:none}
+.modal button{transition:opacity .15s}.modal.hold button{opacity:.4}
 .card{background:var(--panel);border:1px solid #453c4c;border-radius:12px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:20px 24px;box-shadow:0 20px 60px #000}
 .card h2{font:800 24px Cinzel,serif;margin:0 0 8px}
 .card h3{font:600 15px Cinzel,serif;color:var(--gold);margin:14px 0 4px}
@@ -1427,7 +1428,15 @@ function act(a){
 
 // ================= modals =================
 let modalCb=null;
-function showModal(html,cb){const c=$('modalCard');c.innerHTML=html;$('modal').hidden=false;modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
+// A tap can land on a popup that opened under the finger. So a press that began on the map never counts on a button,
+// and a popup that opens by itself or after a choice ignores presses for a moment, with its buttons dimmed.
+const HOLD_MS=700;let holdEnd=0,holdTm=0,pressAt=0,pressMap=false,btnAt=-1e9;
+document.addEventListener('pointerdown',e=>{pressAt=performance.now();pressMap=e.target===cv;},true);
+document.addEventListener('click',e=>{if(!e.isTrusted)return;const inModal=$('modal').contains(e.target);
+  if((pressMap&&e.detail&&e.target!==cv)||(inModal&&(performance.now()<holdEnd||(e.detail&&pressAt<holdEnd)))){e.stopImmediatePropagation();e.preventDefault();return;}
+  const b=e.target.closest('button,#res');if(b&&!b.classList.contains('choice'))btnAt=performance.now();},true);
+function holdModal(){const now=performance.now(),m=$('modal');clearTimeout(holdTm);const wait=now-btnAt>60;holdEnd=wait?now+HOLD_MS:0;m.classList.toggle('hold',wait);if(wait)holdTm=setTimeout(()=>m.classList.remove('hold'),HOLD_MS);}
+function showModal(html,cb){const c=$('modalCard');c.innerHTML=html;$('modal').hidden=false;holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
 function closeModal(){$('modal').hidden=true;modalCb=null;refresh();}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
 function showInfo(title,body,btn,after){showModal(`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`,()=>{closeModal();if(after)after();});}
