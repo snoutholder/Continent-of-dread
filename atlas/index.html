@@ -489,13 +489,14 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
    cands.sort(()=>Math.random()-.5);const placed=[];
    for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
   // player start
-  const L=G.L;const spots=[[L.x,L.y]].concat(nbrs(L.x,L.y).filter(([x,y])=>TER[T(x,y).t].mv<Infinity));
-  const order=['spear','spear','bow','bow'];
-  order.forEach((ty,i)=>{const s=spots[i%spots.length];spawn(ty,'p',s[0],s[1]);});
-  // scout takes the vanguard: the free hex 2 out from the landing that lies farthest inland (east)
-  {const used=new Set(G.units.map(u=>idx(u.x,u.y)));const ring2=within(L.x,L.y,2).filter(([x,y])=>dist(x,y,L.x,L.y)===2&&TER[T(x,y).t].mv<Infinity&&!used.has(idx(x,y)));
-   ring2.sort((p,q)=>(q[0]-p[0])||(Math.abs(p[1]-L.y)-Math.abs(q[1]-L.y)));const sp=ring2[0]||spots[4%spots.length];spawn('scout','p',sp[0],sp[1]);}
-  spawn('settler','p',spots[0][0],spots[0][1]);spawn('worker','p',spots[1][0],spots[1][1]);
+  // every unit gets its own hex: the settler by the river, the builder beside it, soldiers around them, the scout farthest inland
+  const L=G.L,used=new Set(),open=within(L.x,L.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town);
+  const put=(ty,score)=>{const s=open.filter(([x,y])=>!used.has(idx(x,y))).sort((p,q)=>score(...q)-score(...p))[0]||[L.x,L.y];used.add(idx(s[0],s[1]));spawn(ty,'p',s[0],s[1]);return s;};
+  const far=(x,y)=>dist(x,y,L.x,L.y)>2?100:0,flat=(x,y)=>T(x,y).t==='grass'||T(x,y).t==='plains'?1:0;
+  const[sx,sy]=put('settler',(x,y)=>(T(x,y).river?20:0)+flat(x,y)*2-dist(x,y,L.x,L.y)*3-far(x,y));
+  put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
+  put('scout',(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));
+  for(const ty of['spear','spear','bow','bow'])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
   logMsg('Your ships beach at The Landing. Find a site for your first town.','good');
   recalcNets();assignTiles();updateVision();
   G.sel={kind:'unit',id:G.units.find(u=>u.type==='settler').id};
@@ -1274,6 +1275,14 @@ function startTurn(){
   if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
   refresh();
+  supplyWarning();
+}
+// once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
+function supplyWarning(){
+  if(G.flags.supply||G.over||!$('modal').hidden)return;
+  const lim=G.known.has('p:forage')?6:3,us=G.units.filter(u=>u.team==='p'&&u.oos>lim&&!G.supply[idx(u.x,u.y)]);if(!us.length)return;
+  G.flags.supply=true;const u=us[0],n=UT[u.type].n.toLowerCase(),many=us.length>1;
+  showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);});
 }
 function checkEnd(){
   if(G.over)return;
@@ -1650,8 +1659,8 @@ return{
   pike(g,c){FL(g,'M78 90V16',WOOD);FP(g,'M78 2L83 14H73Z',STEEL);FP(g,'M78 20Q90 14 95 20Q97 32 92 42Q87 34 78 36Z',STEEL);body(g,STEEL);FL(g,'M60 58L76 62',STEEL,5);helm(g);FP(g,'M50 22Q46 10 56 6Q62 14 53 22Z',c,3.5);FP(g,'M18 48H48V70Q46 84 33 90Q20 84 18 70Z',c);FI(g,'M33 50V86M20 63H46',3.5);},
   bow(g,c){body(g,c,60);hood(g,c,60);FL(g,'M29 14Q3 52 29 90',WOOD,4.5);FI(g,'M29 14L46 54L29 90',2.6);FL(g,'M66 58L47 54',c,5);FI(g,'M46 54H8',4);FP(g,'M2 54L13 47V61Z',STEEL,3.2);},
   xbow(g,c){body(g,c,58);helm(g,58);FL(g,'M24 38Q7 58 24 78',STEEL,5);FI(g,'M24 38L44 58L24 78',2.6);FL(g,'M12 58H70',WOOD,6);FI(g,'M56 60V70',5);},
-  scout(g,c){FP(g,'M30 90L41 50H59L72 90Q50 82 30 90Z',c);FI(g,'M44 84V92M57 84V92',7);hood(g,c);FL(g,'M41 58L25 46',c,5);FI(g,'M25 46V30',3.5);FP(g,'M17 30V14L25 6L33 14V30Z','#ffc44a');FL(g,'M78 90V34',WOOD);FL(g,'M59 58L77 60',c,5);},
-  worker(g,c){body(g,c,46);head(g,46);FP(g,'M27 31Q46 24 65 31Q46 37 27 31Z','#e0bd69');FP(g,'M36 29Q37 16 46 16Q55 16 56 29Q46 32 36 29Z','#e0bd69');FL(g,'M78 78V28',WOOD);FL(g,'M56 58L77 56',c,5);FP(g,'M62 12H94V29H62Z',STEEL);},
+  scout(g,c){FP(g,'M61 50H75Q80 50 80 56V72H61Z',WOOD);body(g,c,54);FI(g,'M39 73H69',3.5);head(g,54);FP(g,'M34 32Q40 14 60 13Q70 18 71 33Q52 27 34 32Z',c);FP(g,'M62 22Q72 4 90 5Q84 20 66 26Z',PAGE,3.5);FL(g,'M58 58L38 46',c,5);FP(g,'M10 30L14 24L43 34L41 43Z',STEEL,4);FI(g,'M28 29L26 37',3.5);},
+  worker(g,c){body(g,c,46);head(g,46);FP(g,'M27 31Q46 24 65 31Q46 37 27 31Z','#e0bd69');FP(g,'M36 29Q37 16 46 16Q55 16 56 29Q46 32 36 29Z','#e0bd69');FL(g,'M77 66L74 42',WOOD,4);FP(g,'M62 33L83 30L85 42L64 45Z',STEEL,4);FL(g,'M56 57L75 60',c,5);},
   settler(g,c){FP(g,'M14 62Q12 20 50 20Q88 20 86 62Z',PAGE);FI(g,'M38 22Q33 40 34 62M62 22Q67 40 66 62',3.2);FP(g,'M8 60H92L87 74H13Z',c);FC(g,28,79,13,WOOD);FC(g,72,79,13,WOOD);FC(g,28,79,3.5,INK,0);FC(g,72,79,3.5,INK,0);},
   axe(g,c){FL(g,'M72 90V14',WOOD);axeHead(g,74,14,1,1);body(g,c,44);FL(g,'M54 58L71 60',c,5);head(g,44);horns(g,44);FP(g,'M31 36Q32 21 44 21Q56 21 57 36Z',STEEL);},
   berserk(g,c){for(const s of[-1,1]){FL(g,`M${50+s*30} 66V16`,WOOD);axeHead(g,50+s*31,14,s,.75);}FI(g,'M43 80V92M57 80V92',7);FP(g,'M36 66L38 53Q50 45 62 53L64 66Z',PAGE);FP(g,'M35 65H65L68 83H32Z',c);FL(g,'M39 57L22 48',PAGE,5);FL(g,'M61 57L78 48',PAGE,5);head(g);horns(g);FP(g,'M37 36Q38 21 50 21Q62 21 63 36Z',c);},
@@ -1755,7 +1764,9 @@ function drawUnit(u,s,isSel){
   if(u.asleep||u.slumber>0){ctx.font=`800 ${Math.max(12,r*.5)}px ${LF}`;ctx.textAlign='center';ctx.strokeStyle='#f6ebcd';ctx.lineWidth=4;ctx.strokeText('z z',cx+r*.9,cy-r*.85);ctx.fillStyle='#4a1a72';ctx.fillText('z z',cx+r*.9,cy-r*.85);}
   if(u.team==='p'&&!civ){if(u.fort){const q=Math.max(5,r*.27);ctx.beginPath();ctx.moveTo(bx-q,by-q);ctx.lineTo(bx+q,by-q);ctx.lineTo(bx+q,by+q*.2);ctx.lineTo(bx,by+q*1.2);ctx.lineTo(bx-q,by+q*.2);ctx.closePath();ctx.fillStyle='#8fb0cc';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.stroke();}
     else if(ut.structure?!u.shot:(u.mv>0&&!u.sleep&&!u.stop))dot('#5fc04a');}
-  if(u.team==='p'&&civ){if(u.order){dot('#ffc93c',.34);ctx.fillStyle=INK;ctx.font=`700 ${Math.max(9,r*.5)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚒',bx,by+1);ctx.textBaseline='alphabetic';}else if(u.mv>0&&!u.sleep)dot('#5fc04a');}
+  if(u.team==='p'&&civ){if(u.order){// a builder at work: a hammer badge, the same size on a shared hex, where it moves left to keep the other unit clear
+      const q=Math.max(10,s*.27),shared=r<s*.5,X=shared?cx-r*.85:bx+q*.2,Y=shared?cy-r*.95:by;ctx.save();ctx.translate(X,Y);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();
+      ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(u.mv>0&&!u.sleep)dot('#5fc04a');}
 }
 
 // ================= panels =================

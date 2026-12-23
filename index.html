@@ -480,13 +480,14 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
    cands.sort(()=>Math.random()-.5);const placed=[];
    for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
   // player start
-  const L=G.L;const spots=[[L.x,L.y]].concat(nbrs(L.x,L.y).filter(([x,y])=>TER[T(x,y).t].mv<Infinity));
-  const order=['spear','spear','bow','bow'];
-  order.forEach((ty,i)=>{const s=spots[i%spots.length];spawn(ty,'p',s[0],s[1]);});
-  // scout takes the vanguard: the free hex 2 out from the landing that lies farthest inland (east)
-  {const used=new Set(G.units.map(u=>idx(u.x,u.y)));const ring2=within(L.x,L.y,2).filter(([x,y])=>dist(x,y,L.x,L.y)===2&&TER[T(x,y).t].mv<Infinity&&!used.has(idx(x,y)));
-   ring2.sort((p,q)=>(q[0]-p[0])||(Math.abs(p[1]-L.y)-Math.abs(q[1]-L.y)));const sp=ring2[0]||spots[4%spots.length];spawn('scout','p',sp[0],sp[1]);}
-  spawn('settler','p',spots[0][0],spots[0][1]);spawn('worker','p',spots[1][0],spots[1][1]);
+  // every unit gets its own hex: the settler by the river, the builder beside it, soldiers around them, the scout farthest inland
+  const L=G.L,used=new Set(),open=within(L.x,L.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town);
+  const put=(ty,score)=>{const s=open.filter(([x,y])=>!used.has(idx(x,y))).sort((p,q)=>score(...q)-score(...p))[0]||[L.x,L.y];used.add(idx(s[0],s[1]));spawn(ty,'p',s[0],s[1]);return s;};
+  const far=(x,y)=>dist(x,y,L.x,L.y)>2?100:0,flat=(x,y)=>T(x,y).t==='grass'||T(x,y).t==='plains'?1:0;
+  const[sx,sy]=put('settler',(x,y)=>(T(x,y).river?20:0)+flat(x,y)*2-dist(x,y,L.x,L.y)*3-far(x,y));
+  put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
+  put('scout',(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));
+  for(const ty of['spear','spear','bow','bow'])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
   logMsg('Your ships beach at The Landing. Find a site for your first town.','good');
   recalcNets();assignTiles();updateVision();
   G.sel={kind:'unit',id:G.units.find(u=>u.type==='settler').id};
@@ -1265,6 +1266,14 @@ function startTurn(){
   if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
   refresh();
+  supplyWarning();
+}
+// once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
+function supplyWarning(){
+  if(G.flags.supply||G.over||!$('modal').hidden)return;
+  const lim=G.known.has('p:forage')?6:3,us=G.units.filter(u=>u.team==='p'&&u.oos>lim&&!G.supply[idx(u.x,u.y)]);if(!us.length)return;
+  G.flags.supply=true;const u=us[0],n=UT[u.type].n.toLowerCase(),many=us.length>1;
+  showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);});
 }
 function checkEnd(){
   if(G.over)return;
