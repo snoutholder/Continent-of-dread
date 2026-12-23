@@ -126,6 +126,7 @@ body.compact h1{display:none}
 body.compact #turnLbl{font:700 13px Cinzel,serif;color:var(--ink);white-space:nowrap}
 body.compact .top .res{flex-wrap:nowrap;overflow:hidden;font-size:13px;gap:0 9px;min-width:0;cursor:pointer;white-space:nowrap}
 body.compact .top .res .net,body.compact .top .res small{display:none}
+body.compact .top .res>span{flex:none}
 body.compact .dread{flex:0 0 84px;min-width:64px}
 body.compact .dl{font-size:12px}body.compact .dl b{font-size:15px}
 body.compact .tools>button{display:none}
@@ -880,7 +881,7 @@ function doAttack(att,def,ranged){
 }
 function killUnit(u,by){
   removeUnit(u);
-  if(u.type==='titan'){logMsg('The titan is dead!','good');endGame(true,'The titan falls',`<p>The titan is slain on turn ${G.turn}${u.asleep?', in its sleep, before it ever woke':''}. The Dread lifts from the continent and the colony endures.</p>`);return;}
+  if(u.type==='titan'){G.kills++;logMsg('The titan is dead!','good');endGame(true,'The titan falls',`<p>The titan is slain on turn ${G.turn}${u.asleep?', in its sleep, before it ever woke':''}. The Dread lifts from the continent and the colony endures.</p>`);return;}
   if(u.team==='p'){logMsg(UT[u.type].structure?`Your tower was destroyed.`:`Your ${UT[u.type].n.toLowerCase()} has fallen.`,'bad');}
   else if(by&&by.team==='p'){G.kills++;logMsg(`Your ${UT[by.type].n.toLowerCase()} destroyed a ${UT[u.type].n.toLowerCase()}.`,'good');
     if(u.role==='wraith')logMsg('The Wraith is unbound. Your temple is safe for now.','good');
@@ -1647,7 +1648,7 @@ function drawUnit(u,s,isSel){
 // ================= panels =================
 function resHtml(stock,cap,inc){const f=(k,l)=>`<span>${l} <b>${Math.floor(stock[k])}</b>/${cap}${inc?` <small class="${inc[k]<0?'bad':''}">(${inc[k]>=0?'+':''}${Math.round(inc[k]*10)/10})</small>`:''}</span>`;return f('f','Food')+f('w','Wood')+f('s','Stone')+f('o','Ore');}
 function renderTop(){
-  $('turnLbl').textContent=`Turn ${G.turn}${G.turn>60?' · past the 60-turn checkpoint':''}`;
+  $('turnLbl').textContent=`Turn ${G.turn}${G.turn>60&&!document.body.classList.contains('compact')?' · past the 60-turn checkpoint':''}`;
   let h='';const st=selTown()&&selTown().owner==='p'?selTown():seatTown();
   if(!G.founded)h=`<span>Ship stores: Food <b>${G.camp.f}</b> · Wood <b>${G.camp.w}</b> · Stone <b>${G.camp.s}</b> · Ore <b>${G.camp.o||0}</b></span><span class="net">No upkeep until your first town is founded.</span>`;
   else if(st){const n=netOf(st);h=resHtml(n.stock,netCap(n),netIncome(n))+`<span class="net">Stockpile of ${st.name}'s network${n.towns.length>1?` (${n.towns.length} towns)`:''}${netOf(seatTown())===n?` · upkeep ${upkeep()} food${goldUpkeep()?`, ${goldUpkeep()} gold`:''} (${armySize()} units, ${FREE_UNITS} free${popGold()?`; population ${popTotal()} costs ${popGold()} of the gold`:''})${(()=>{const s=structUpkeep();return s.w||s.s?` · structures ${[s.w?s.w+' wood':'',s.s?s.s+' stone':'',s.gold?s.gold+' gold':''].filter(Boolean).join(', ')}`:''})()}`:''}${inflation()>1.001?` · <span style="color:#e07a6a">Dread prices x${inflation().toFixed(2)}</span>`:''}</span>`;}
