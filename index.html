@@ -27,6 +27,7 @@ h1{font:800 22px/1 Cinzel,serif;margin:0;letter-spacing:.03em;white-space:nowrap
 .res{display:flex;gap:2px 12px;flex-wrap:wrap;font-size:14px;flex:1 1 0;min-width:260px}
 .res span b{font-weight:700}
 .res .net{color:var(--mute);font-size:13px;width:100%}
+.res .ntag{color:#ffb35a;font-weight:700}
 .dread{flex:0 1 180px;min-width:120px}
 @media(max-width:1100px){.top{flex-wrap:wrap}}
 .dl{display:flex;justify-content:space-between;font:600 14px Cinzel,serif}
@@ -593,7 +594,7 @@ function titanSmashNear(u){
 }
 function titanCrush(u){
   const tl=T(u.x,u.y);
-  for(const cv of civsAt(u.x,u.y)){removeUnit(cv);if(cv.team==='p')logMsg(`The titan crushed your ${UT[cv.type].n.toLowerCase()}.`,'bad');}
+  for(const cv of civsAt(u.x,u.y)){removeUnit(cv);if(cv.team==='p')G.lost=(G.lost||0)+1;if(cv.team==='p')logMsg(`The titan crushed your ${UT[cv.type].n.toLowerCase()}.`,'bad');}
   if(tl.road)tl.pill=true;if(tl.imp&&!(tl.imp==='palisade'||tl.imp==='temple'))tl.pill=true;
   const tw=townAt(u.x,u.y);if(tw){
     if(tw.owner==='p'&&tw===seatTown()){removeTown(tw);recalcNets();updateVision();endGame(false,'The titan reaches your capital',`<p>The titan tore through ${tw.name}, the heart of your colony. Nothing can rally after that.</p>`);return;}
@@ -808,13 +809,15 @@ function reachable(u){
 }
 function towerSite(x,y){return G.units.some(b=>b.team==='p'&&b.order&&b.order.k==='tower'&&b.x===x&&b.y===y);}
 function canEnd(u,n,i){if(n.start)return true;if(n.end)return true;const t=G.tiles[i];const m=milAt(t.x,t.y);if(u.team==='p'&&!UT[u.type].civ&&towerSite(t.x,t.y))return false;if(UT[u.type].civ){if(civsAt(t.x,t.y).length)return false;if(m&&m.team!==u.team)return false;return true;}return!m;}
+function cryptCheck(u){
+  if(u.team==='p'&&!UT[u.type].civ&&T(u.x,u.y).crypt){const tl=T(u.x,u.y);tl.crypt=false;G.crypts=(G.crypts||[]).filter(c=>!(c.x===u.x&&c.y===u.y));G.gold+=DIFF.cryptLoot;logMsg(`Your ${UT[u.type].n.toLowerCase()} destroyed the crypt (+${DIFF.cryptLoot} gold). Its dead no longer rise.`,'good');}}
 function moveUnit(u,ni,res){
   const n=res.get(ni);if(!n||n.start)return;
   u.x=n.x;u.y=n.y;u.mv=n.end?0:n.rem;u.stop=n.stop;u.fort=false;u.sleep=false;
   if(u.team==='p'&&T(u.x,u.y).site)exploreSite(u);
-  if(u.team==='p'&&!UT[u.type].civ&&T(u.x,u.y).crypt){const tl=T(u.x,u.y);tl.crypt=false;G.crypts=(G.crypts||[]).filter(c=>!(c.x===u.x&&c.y===u.y));G.gold+=DIFF.cryptLoot;logMsg(`Your ${UT[u.type].n.toLowerCase()} destroyed the crypt (+${DIFF.cryptLoot} gold). Its dead no longer rise.`,'good');}
+  cryptCheck(u);
   if(u.order){refundOrder(u);}
-  if(n.cap==='civ'){for(const c of civsAt(u.x,u.y))if(c.team!==u.team){removeUnit(c);logMsg(`${CIV[u.team].n} killed your ${UT[c.type].n.toLowerCase()}.`,'bad');}}
+  if(n.cap==='civ'){for(const c of civsAt(u.x,u.y))if(c.team!==u.team){removeUnit(c);if(c.team==='p')G.lost=(G.lost||0)+1;logMsg(`${CIV[u.team].n} killed your ${UT[c.type].n.toLowerCase()}.`,'bad');}}
   if(n.cap==='town'){if(UT[u.type].raze)razeTown(townAt(u.x,u.y),u);else captureTown(townAt(u.x,u.y),u);}
   // civilians following a stack? no
 }
@@ -874,14 +877,15 @@ function doAttack(att,def,ranged){
     const dx=def.x,dy=def.y;killUnit(def,att);
     if(att.hp>0){addWin(att);if(att.team==='p'&&G.known.has('p:wardrums'))att.drumNext=true;
       if(!ranged&&!milAt(dx,dy)){att.x=dx;att.y=dy;
-        for(const cv of civsAt(dx,dy))if(cv.team!==att.team){removeUnit(cv);if(cv.team==='p')logMsg(`Your ${UT[cv.type].n.toLowerCase()} was killed.`,'bad');}
-        const tw=townAt(dx,dy);if(tw&&isEnemy(tw.owner,att.team)&&(!UT[att.type].ranged||UT[att.type].ma)&&!UT[att.type].noCap)captureTown(tw,att);}}
+        for(const cv of civsAt(dx,dy))if(cv.team!==att.team){removeUnit(cv);if(cv.team==='p')G.lost=(G.lost||0)+1;if(cv.team==='p')logMsg(`Your ${UT[cv.type].n.toLowerCase()} was killed.`,'bad');}
+        cryptCheck(att);const tw=townAt(dx,dy);if(tw&&isEnemy(tw.owner,att.team)&&(!UT[att.type].ranged||UT[att.type].ma)){if(!UT[att.type].noCap)captureTown(tw,att);else if(UT[att.type].raze&&tw.owner==='p')razeTown(tw,att);}}}
   }
   if(att.hp<=0){killUnit(att,def);if(def.hp>0)addWin(def);}
 }
 function killUnit(u,by){
   removeUnit(u);
   if(u.type==='titan'){G.kills++;logMsg('The titan is dead!','good');endGame(true,'The titan falls',`<p>The titan is slain on turn ${G.turn}${u.asleep?', in its sleep, before it ever woke':''}. The Dread lifts from the continent and the colony endures.</p>`);return;}
+  if(u.team==='p'&&!UT[u.type].structure)G.lost=(G.lost||0)+1;
   if(u.team==='p'){logMsg(UT[u.type].structure?`Your tower was destroyed.`:`Your ${UT[u.type].n.toLowerCase()} has fallen.`,'bad');}
   else if(by&&by.team==='p'){G.kills++;logMsg(`Your ${UT[by.type].n.toLowerCase()} destroyed a ${UT[u.type].n.toLowerCase()}.`,'good');
     if(u.role==='wraith')logMsg('The Wraith is unbound. Your temple is safe for now.','good');
@@ -1099,10 +1103,18 @@ function aiAct(u){
 async function enemyPhase(){
   FC=new Map();
   const en=G.units.filter(u=>u.team!=='p');
-  for(const u of en){if(!G.units.includes(u))continue;const nb=battles.length;try{u.mv=unitMax(u);u.stop=false;aiAct(u);if(G.over)return;
+  let lastF=null;
+  for(const u of en){if(!G.units.includes(u))continue;const nb=battles.length;
+    if(!window.__fast){const f=threatFocus(u);if(f&&!(lastF&&dist(f.x,f.y,lastF.x,lastF.y)<=3&&!(u.type==='titan'&&!lastF.ti))){lastF={x:f.x,y:f.y,ti:u.type==='titan'};updateVision();centerOn(f.x,f.y,true);draw();await sleep(u.type==='titan'?1100:850);}}
+    try{u.mv=unitMax(u);u.stop=false;aiAct(u);if(G.over)return;
     }catch(e){reportError(`${UT[u.type]?UT[u.type].n:u.type} (${u.team}) move`,e);}
     if(battles.length>nb&&battles.slice(nb).some(b=>b.vis)){try{updateVision();renderLog();draw();}catch(e){}await sleep(650);}}
 }
+// where an enemy is about to strike: the nearest of your units or towns it can reach this turn, if you can see it coming
+function threatFocus(u){const ut=UT[u.type];if(ut.civ||u.asleep||(ut.a||0)<=0)return null;const reach=(u.type==='titan'?DIFF.titanMoves:unitMax(u))+(ut.ranged?rangeOf(u):1);
+  let best=null,bd=1e9;for(const o of G.units)if(o.team==='p'){const d=dist(o.x,o.y,u.x,u.y);if(d<=reach&&d<bd){bd=d;best=o;}}
+  for(const t of pTowns()){const d=dist(t.x,t.y,u.x,u.y);if(d<=reach&&d<bd){bd=d;best=t;}}
+  if(!best)return null;if(!T(u.x,u.y).vis&&bd>2)return null;return{x:best.x,y:best.y};}
 function spawnRaid(civ){
   const ts=G.towns.filter(t=>t.owner===civ);if(!ts.length)return;
   const st=seatTown()||{x:G.L.x,y:G.L.y};
@@ -1263,7 +1275,7 @@ function checkEnd(){
   if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p>`,'Keep playing');}
 }
 function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);});}
-function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
+function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
 function showSummary(){showInfo('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
 // ================= player actions =================
@@ -1389,7 +1401,7 @@ function act(a){
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
-  else if(a.startsWith('ord:')){const k=a.slice(4);if(IS_TOUCH&&!a.endsWith('!')&&u&&orderAvail(u,k)){const c=orderCost(k);showModal(`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p><div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
+  else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&orderAvail(u,k)&&(big||LS.getItem('cod-askjobs')!=='0')){const c=orderCost(k);showModal(`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('cod-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
   else if(a.startsWith('spell:')&&u)castSpell(u,a.slice(6));
   else if(a==='cancelord'&&u){refundOrder(u);refresh();}
@@ -1651,7 +1663,7 @@ function renderTop(){
   $('turnLbl').textContent=`Turn ${G.turn}${G.turn>60&&!document.body.classList.contains('compact')?' · past the 60-turn checkpoint':''}`;
   let h='';const st=selTown()&&selTown().owner==='p'?selTown():seatTown();
   if(!G.founded)h=`<span>Ship stores: Food <b>${G.camp.f}</b> · Wood <b>${G.camp.w}</b> · Stone <b>${G.camp.s}</b> · Ore <b>${G.camp.o||0}</b></span><span class="net">No upkeep until your first town is founded.</span>`;
-  else if(st){const n=netOf(st);h=resHtml(n.stock,netCap(n),netIncome(n))+`<span class="net">Stockpile of ${st.name}'s network${n.towns.length>1?` (${n.towns.length} towns)`:''}${netOf(seatTown())===n?` · upkeep ${upkeep()} food${goldUpkeep()?`, ${goldUpkeep()} gold`:''} (${armySize()} units, ${FREE_UNITS} free${popGold()?`; population ${popTotal()} costs ${popGold()} of the gold`:''})${(()=>{const s=structUpkeep();return s.w||s.s?` · structures ${[s.w?s.w+' wood':'',s.s?s.s+' stone':'',s.gold?s.gold+' gold':''].filter(Boolean).join(', ')}`:''})()}`:''}${inflation()>1.001?` · <span style="color:#e07a6a">Dread prices x${inflation().toFixed(2)}</span>`:''}</span>`;}
+  else if(st){const n=netOf(st),other=seatTown()&&netOf(seatTown())!==n;h=(other?`<span class="ntag" title="This town is not linked to your seat by road, so it keeps its own stores and pays no unit upkeep.">${st.name} (unlinked)</span>`:'')+resHtml(n.stock,netCap(n),netIncome(n))+`<span class="net">Stockpile of ${st.name}'s network${n.towns.length>1?` (${n.towns.length} towns)`:''}${netOf(seatTown())===n?` · upkeep ${upkeep()} food${goldUpkeep()?`, ${goldUpkeep()} gold`:''} (${armySize()} units, ${FREE_UNITS} free${popGold()?`; population ${popTotal()} costs ${popGold()} of the gold`:''})${(()=>{const s=structUpkeep();return s.w||s.s?` · structures ${[s.w?s.w+' wood':'',s.s?s.s+' stone':'',s.gold?s.gold+' gold':''].filter(Boolean).join(', ')}`:''})()}`:''}${inflation()>1.001?` · <span style="color:#e07a6a">Dread prices x${inflation().toFixed(2)}</span>`:''}</span>`;}
   h=`<span>Gold <b style="color:#ffd34a">${Math.floor(G.gold)}</b>${G.founded?(()=>{const v=Math.round((goldIncome()-goldUpkeep()-structUpkeep().gold)*10)/10;return` <small style="${v<0?'color:#e07b6e':''}">(${v>=0?'+':''}${v})</small>`;})():''}</span><span title="Mana: shared by all your towns. Harvest it by working a temple on a mana site next to an enemy town.">Mana <b style="color:#8fb8ff">${Math.floor(G.mana)}</b> <small>(+${manaIncome()})</small></span>`+h;
   $('res').innerHTML=h;
   $('dreadN').textContent=Math.floor(G.dread);$('dreadBar').style.width=G.dread+'%';
@@ -1845,8 +1857,8 @@ function leaveGame(){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you l
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
   if(STANDALONE){try{window.close();}catch(e){}}
   showModal(`<h2>Game saved</h2><p>You can close this ${STANDALONE?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;});}
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="report">Send to Claude</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
-  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();});});
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="report">Send to Claude</button>${IS_TOUCH&&LS.getItem('cod-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='askjobs'){try{LS.setItem('cod-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
 function updLogBtn(){if(!G)return;if(logSeen>G.log.length)logSeen=G.log.length;const n=Math.min(99,G.log.length-logSeen);$('logBtn').innerHTML=`Log${n>0?` <span class="badge">${n}</span>`:''}`;}
