@@ -205,6 +205,12 @@ body.compact .card .row{margin-top:8px}
 .fin-s{justify-content:flex-start;gap:20px}.fin-s ol{flex-wrap:wrap;gap:16px 0}.fin-s li{flex:0 0 33.33%}.fin-s li::before{display:none}
 .fin-b{left:20px;justify-content:center;flex-wrap:wrap}.fin-s{padding-bottom:130px}}
 @media(prefers-reduced-motion:reduce){.fin *,.fin-t{animation:none!important}.fin .crk{fill:#8a5cb8}}
+/* pictures in dialogs */
+.card.arty{display:flex;padding:0;overflow:hidden;max-width:700px}.art{position:relative;flex:0 0 38%;min-height:230px;background:#0b0908}.art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.art.none,.thumb.none{display:none}
+.arty .tx{flex:1;align-self:center;padding:20px 24px;overflow:auto;max-height:90vh}body.compact .card.arty{padding:0;max-width:640px}body.compact .arty .tx{padding:12px 16px;max-height:94vh}
+.arty .stats{grid-template-columns:repeat(4,1fr)}.arty .row button{flex-basis:110px}
+.choice.pic{display:flex;gap:12px;align-items:center}.thumb{flex:0 0 84px;height:64px;border-radius:5px;overflow:hidden}.thumb canvas{display:block;width:100%;height:100%;object-fit:cover}body.compact .choice.pic{padding:5px 10px 5px 6px}body.compact .thumb{height:56px;flex-basis:76px}body.compact .art{min-height:200px}body.compact .arty td{padding:1px 6px}
+@media(max-aspect-ratio:1/1){.card.arty{flex-direction:column}.art{flex:0 0 170px;min-height:0}}
 </style>
 </head>
 <body>
@@ -989,7 +995,7 @@ function killUnit(u,by){
   if(u.team==='p'){logMsg(UT[u.type].structure?`Your tower was destroyed.`:`Your ${UT[u.type].n.toLowerCase()} has fallen.`,'bad');}
   else if(by&&by.team==='p'){G.kills++;logMsg(`Your ${UT[by.type].n.toLowerCase()} destroyed a ${UT[u.type].n.toLowerCase()}.`,'good');
     if(u.role==='wraith')logMsg('The Wraith is unbound. Your temple is safe for now.','good');
-    if(!UT[u.type].nolearn&&!G.known.has('u:'+u.type)){G.known.add('u:'+u.type);const up=Object.keys(UPG).find(k=>UPG[k]===u.type);logMsg(`You learned to train the ${UT[u.type].n}!${up?` You can also upgrade ${UT[up].n.toLowerCase().replace(/man$/,'men').replace(/(?<!men)$/,'s').replace(/mens$/,'men')} to it while they are in supply.`:''}`,'tech');toast(`New unit learned: ${UT[u.type].n}`);}}
+    if(!UT[u.type].nolearn&&!G.known.has('u:'+u.type)){const first=![...G.known].some(k=>k[0]==='u'&&!START_KNOWN.includes(k));G.known.add('u:'+u.type);LEARNT.push({g:G,ty:u.type,foe:u.team,first});const up=Object.keys(UPG).find(k=>UPG[k]===u.type);logMsg(`You learned to train the ${UT[u.type].n}!${up?` You can also upgrade ${many(up)} to it while they are in supply.`:''}`,'tech');flushLearnt(900);}}
 }
 
 // ================= towns =================
@@ -1081,10 +1087,10 @@ function changeDread(d,why){
   if(why)logMsg(`${why}. Dread is now ${Math.floor(G.dread)}.`,'dread');
   if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');toast('The dead stir: crypts may open beyond your sight.');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
-  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`);}
+  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=DIFF.signDread&&G.dread<100&&!G.flags.dsign){G.flags.dsign=true;logMsg(`Dread ${DIFF.signDread}: The titan stirs. Signs of its waking will trouble your lands.`,'dread');toast(`Dread ${DIFF.signDread}: The titan stirs in its sleep.`);}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns. Towns it walks into are destroyed.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`);}
+    if(ti){ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns. Towns it walks into are destroyed.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
     else endGame(false,'The titan wakes',`<p>The Dread meter reached 100. The titan rises from the Heart and marches west.</p>`);}
   return before;
 }
@@ -1161,7 +1167,7 @@ function signTell(n){
   if(!n||G.over)return;
   if(n.shake&&!REDUCED&&cv.animate)cv.animate([0,6,-5,4,-3,2,0].map((v,i)=>({transform:`translate(${v}px,${i%2?-v/2:v/2}px)`})),{duration:550});
   if(n.first&&$('modal').hidden){const d=SIGNS[n.first],left=Math.ceil((100-G.dread)/DIFF.dreadPerTurn);G.signSeen[n.first]=true;
-    showInfo(d.title,`<p>${d.warn(n.place)} <b>In ${DIFF.signWarn} turns, ${d.what()}.</b></p><p>${d.tip}</p><p class="m">Signs like this keep coming until the titan wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses it sooner.</p>`,'Show me',()=>centerOn(n.x,n.y));return;}
+    showInfo(d.title,`<p>${d.warn(n.place)} <b>In ${DIFF.signWarn} turns, ${d.what()}.</b></p><p>${d.tip}</p><p class="m">Signs like this keep coming until the titan wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses it sooner.</p>`,'Show me',()=>centerOn(n.x,n.y),n.first);return;}
   toast(n.msg);if($('modal').hidden)centerOn(n.x,n.y,true);
 }
 // the marked hexes go under the units and town names, the countdown on top of everything
@@ -1466,15 +1472,15 @@ function supplyWarning(){
   if(G.flags.supply||G.over||!$('modal').hidden)return;
   const lim=G.known.has('p:forage')?6:3,us=G.units.filter(u=>u.team==='p'&&u.oos>lim&&!G.supply[idx(u.x,u.y)]);if(!us.length)return;
   G.flags.supply=true;const u=us[0],n=UT[u.type].n.toLowerCase(),many=us.length>1;
-  showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);});
+  showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);},'supply');
 }
 function checkEnd(){
   if(G.over)return;
   const towns=pTowns().length,settlers=G.units.some(u=>u.team==='p'&&u.type==='settler');
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
-  if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing');}
-  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p><p>Its sleep is growing restless, and your lands will feel it.</p>`,'Keep playing');}
+  if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing',undefined,'won');}
+  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p><p>Its sleep is growing restless, and your lands will feel it.</p>`,'Keep playing',undefined,'won');}
 }
 // ================= the ending when the titan falls =================
 // Moments worth telling at the end, kept as they happen. The first of each kind is saved with the game,
@@ -1538,7 +1544,7 @@ function previewEnding(){
   lateGame();G.beats={found:{t:3,n:'Landfall'},learn:{t:9,n:UT.wolf.n},take:{t:18,n:'Cinderhold'},lose:{t:31,n:'Saltmarch'},wake:{t:47,n:''}};G.turn=53;G.lost=23;
   titan().asleep=false;killUnit(titan(),G.units.find(u=>u.team==='p'&&u.type==='wizard'&&u.wins>=5));
 }
-function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);});}
+function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);},win?'won':'lost');}
 function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
 function showSummary(){showInfo('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
@@ -1669,13 +1675,13 @@ function act(a){
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
-  else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codbold-askjobs')!=='0')){const c=orderCost(k);showModal(`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codbold-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
+  else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codbold-askjobs')!=='0')){const c=orderCost(k);showModal(withArt(k,`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codbold-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
   else if(a.startsWith('spell:')&&u)castSpell(u,a.slice(6));
   // stopping a job on the turn it was given hands back the moves it used, so a mistaken order can be changed
   else if(a==='cancelord'&&u){const o=u.order;refundOrder(u);if(o&&o.at===G.turn)u.mv=o.mv;refresh();}
   else if(a==='center'){const o=selObj();if(o)centerOn(o.x,o.y);}
-  else if(a.startsWith('buy:')&&t){const k=a.slice(4);if(IS_TOUCH){const bc=buyCost(t,k);showModal(`<h2>Train ${itemInfo(k).n}?</h2><p>Costs ${costStr(itemInfo(k).cost)}${bc.miss?`; you are short, so ${bc.gold} gold covers the gap`:''}. Ready next turn.</p><div class="row"><button data-m="ok" class="go">Train</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='ok'){closeModal();buyItem(t,k);}});}else buyItem(t,k);}
+  else if(a.startsWith('buy:')&&t){const k=a.slice(4);if(IS_TOUCH){const bc=buyCost(t,k);showModal(withArt('train/'+k.slice(2),`<h2>Train ${itemInfo(k).n}?</h2><p>Costs ${costStr(itemInfo(k).cost)}${bc.miss?`; you are short, so ${bc.gold} gold covers the gap`:''}. Ready next turn.</p><div class="row"><button data-m="ok" class="go">Train</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){closeModal();buyItem(t,k);}});}else buyItem(t,k);}
   else if(a==='cancelbuy'&&t){cancelBuy(t);}
   else if(a==='recruit'&&t){recruit(t);}
   else if(a==='pickmode'&&t){PICK=!PICK;refresh();}
@@ -1695,16 +1701,16 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const inModal=$('mo
   if((pressMap&&e.detail&&e.target!==cv)||(inModal&&(performance.now()<holdEnd||(e.detail&&pressAt<holdEnd)))){e.stopImmediatePropagation();e.preventDefault();return;}
   const b=e.target.closest('button,#res');if(b&&!b.classList.contains('choice'))btnAt=performance.now();},true);
 function holdModal(){const now=performance.now(),m=$('modal');clearTimeout(holdTm);const wait=now-btnAt>60;holdEnd=wait?now+HOLD_MS:0;m.classList.toggle('hold',wait);if(wait)holdTm=setTimeout(()=>m.classList.remove('hold'),HOLD_MS);}
-function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.toggle('end',!!full);c.innerHTML=html;$('modal').hidden=false;holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
+function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.toggle('end',!!full);c.innerHTML=html;c.classList.toggle('arty',html.startsWith('<div class="art"'));$('modal').hidden=false;mountArt();holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
 function closeModal(){$('modal').hidden=true;modalCb=null;refresh();}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
-function showInfo(title,body,btn,after){showModal(`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`,()=>{closeModal();if(after)after();});}
+function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`;showModal(art?withArt(art,h):h,()=>{closeModal();if(after)after();});}
 function showKeepRaze(){
   const pc=G.pendingCapture,t=townById(pc.town);
   const burst={f:12*t.pop,w:12*t.pop,s:6*t.pop,o:4*t.pop},bg=10*t.pop;
-  showModal(`<h2>${t.name} is yours</h2><p>${pc.wasCap?'The Ashen capital falls. ':''}Keep the town or raze it? ${CIV[pc.civ].n} are just as angry either way.</p>
+  showModal(withArt('taken/'+pc.civ,`<h2>${t.name} is yours</h2><p>${pc.wasCap?'The Ashen capital falls. ':''}Keep the town or raze it? ${CIV[pc.civ].n} are just as angry either way.</p>
   <button class="choice" data-m="keep"><b>Keep it.</b> It joins you at population ${Math.max(1,t.pop-1)}${t.wall?` with its walls (+${t.wall*100}% defense)`:''}${G.tiles.some(o=>o.mana&&o.imp==='temple'&&dist(o.x,o.y,t.x,t.y)<=1)?', and its temple on the mana site next door starts giving you mana':''}. Its civilization will try to retake it.</button>
-  <button class="choice" data-m="raze"><b>Raze it.</b> Gain ${costStr(burst)} and ${bg} gold, and lower Dread by 3. The town is gone, but you can settle the spot later.</button>`,v=>{
+  <button class="choice" data-m="raze"><b>Raze it.</b> Gain ${costStr(burst)} and ${bg} gold, and lower Dread by 3. The town is gone, but you can settle the spot later.</button>`),v=>{
     if(v==='keep'){t.pop=Math.max(1,t.pop-1);logMsg(`You keep ${t.name}.`,'good');G.sel={kind:'town',id:t.id};}
     else{const st=pTowns().filter(o=>o!==t).sort((a,b)=>b.pop-a.pop)[0];const n=st?netOf(st):null;let over=0;
       if(n){const cap=netCap(n);for(const r of RES){const v=n.stock[r]+burst[r];over+=Math.max(0,v-cap);n.stock[r]=Math.min(cap,v);}}else over=RES.reduce((a,r)=>a+burst[r],0);
@@ -1720,9 +1726,9 @@ function showTechPick(civ,wasCap){
   if(wasCap&&civ==='ashen'&&!G.known.has('p:wardrums')){G.known.add('p:wardrums');extra=`<p><b>Signature tech: War drums.</b> ${PERK.wardrums.desc}.</p>`;logMsg('Signature tech learned: War drums.','tech');}
   const opts=G.techOffer&&G.techOffer.civ===civ?G.techOffer.opts:pool.slice().sort(()=>Math.random()-.5).slice(0,3);
   if(opts.length)G.techOffer={civ,opts,wasCap:false};
-  if(!opts.length){const st=seatTown();if(st){const n=netOf(st);n.stock.w+=20;n.stock.s+=20;}showInfo('Nothing left to learn',extra+`<p>This civilization has nothing new to teach you. You loot 20 wood and 20 stone instead.</p>`);checkEnd();return;}
+  if(!opts.length){const st=seatTown();if(st){const n=netOf(st);n.stock.w+=20;n.stock.s+=20;}showInfo('Nothing left to learn',extra+`<p>This civilization has nothing new to teach you. You loot 20 wood and 20 stone instead.</p>`,undefined,undefined,'nothing');checkEnd();return;}
   showModal(`<h2>Spoils of conquest</h2>${extra}<p>Pick one thing to learn from ${CIV[civ].n}. The others stay for their next town.</p>`+
-    opts.map(k=>`<button class="choice" data-m="${k}"><b>${techName(k)}</b> <span class="m">(${techKind(k)})</span><br>${techDesc(k)}</button>`).join('')+`<div class="row"><button data-m="peek">Look at the map first</button></div>`,v=>{
+    opts.map(k=>`<button class="choice pic" data-m="${k}">${thumb(k)}<span><b>${techName(k)}</b> <span class="m">(${techKind(k)})</span><br>${techDesc(k)}</span></button>`).join('')+`<div class="row"><button data-m="peek">Look at the map first</button></div>`,v=>{
       if(v==='peek'){closeModal();showPeek();return;}
       G.techOffer=null;hidePeek();G.known.add(v);pool.splice(pool.indexOf(v),1);logMsg(`Learned from conquest: ${techName(v)}.`,'tech');closeModal();checkEnd();});
 }
@@ -2096,7 +2102,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();}
+function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -2322,6 +2328,111 @@ function trackMoves(){if(ANIM_G!==G){ANIM_G=G;LASTP.clear();ANIM.clear();PATHS.c
 function animPos(u){const a=ANIM.get(u.id);if(!a)return null;const n=a.pts.length-1,el=(performance.now()-a.t0)/a.seg;if(el>=n){ANIM.delete(u.id);return null;}
   const i=Math.floor(el),f=el-i,[ax,ay]=centerPx(a.pts[i][0],a.pts[i][1]),[bx,by]=centerPx(a.pts[i+1][0],a.pts[i+1][1]),s=SZ(),e=f<.5?2*f*f:1-(-2*f+2)**2/2;
   return[(ax+(bx-ax)*e)*s-cam.x,(ay+(by-ay)*e)*s*VK-cam.y-Math.sin(f*Math.PI)*s*.14];}
+// ================= pictures in dialogs =================
+// A dialog made with withArt(kind,html) gets a small scene beside its text; a choice made with thumb(kind) gets a little one.
+// Scenes are lists of pieces in a 320 by 260 frame, drawn once when the dialog opens: [piece, x, y of its feet, size, side, options].
+const withArt=(kind,html)=>`<div class="art" data-art="${kind}"></div><div class="tx">${html}</div>`;
+const thumb=kind=>`<span class="thumb" data-art="${kind}"></span>`;
+const SCENES={
+  start:()=>['dawn','plains',['road',160,250,0],['settler',192,206,112],['scout',78,226,112],['spear',266,234,104]],
+  farm:()=>['day','grass',['town_p',262,150,74],['farm',178,232,190],['worker',66,232,122]],
+  road:()=>['day','plains',['town_p',216,140,78],['road',160,250,0],['worker',74,234,128]],
+  mine:()=>['day','hills',['tree',40,150,56],['mine',196,214,176],['worker',70,236,118]],
+  lumber:()=>['day','forest',['tree',60,152,92],['tree',116,144,80],['tree',262,150,96],['tree',300,166,104],['tree',208,146,78],['lumber',206,228,136],['worker',84,236,122]],
+  quarry:()=>['day','hills',['quarry',206,220,158],['worker',74,236,120]],
+  pasture:()=>['day','grass',['pasture',250,166,84],['pasture',178,230,160],['worker',58,234,116]],
+  repair:()=>['ember','plains',['smoke',226,130,90],['road',160,250,0],['farm',216,216,150],['worker',84,236,140]],
+  palisade:()=>['day','grass',['palback',178,226,250],['town_p',178,172,120],['palisade',178,226,250],['worker',58,244,112]],
+  tower:()=>['day','hills',['tree',282,162,70],['tower',196,226,196],['worker',72,236,112]],
+  temple:()=>['night','plains',['glow',198,140,150],['temple',198,218,176],['worker',62,236,108]],
+  train:(ty)=>['day','grass',['town_p',74,158,100],['town_p',74,158,0],[ty,182,240,196]],
+  learn:(ty,foe)=>['dawn','plains',[ty,132,206,112,foe,{rot:-1.45}],[ty,206,242,186]],
+  taken:(civ)=>['ember','plains',['smoke',236,96,100],['smoke',120,84,80],['town_'+civ,176,190,196,civ],['banner',176,112,70],['spear',58,238,104],['bow',282,242,98]],
+  nothing:()=>['ember','plains',['lumber',104,226,120],['quarry',220,226,128]],
+  riders:()=>['dread','heart',['dwraith',66,178,92,'dread'],['dwraith',262,182,96,'dread'],['dwraith',160,238,180,'dread']],
+  titan:()=>['dread','heart',['town_p',52,236,84],['titan',182,224,236,'dread'],['spear',112,246,60]],
+  won:()=>['dawn','plains',['town_p',160,184,160],['axe',62,236,112],['spear',160,246,112],['bow',262,238,110]],
+  lost:()=>['ember','plains',['smoke',118,90,110],['smoke',226,106,90],['ruin',160,206,186],['skel',52,240,100,'undead'],['skel',276,242,98,'undead']],
+  supply:()=>['night','plains',['dead',60,176,110],['dead',272,166,96],['spear',166,238,150]],
+  tremor:()=>['dread','hills',['tower',206,216,170,'p',{rot:.16}],['crack',160,240,0],['spear',72,232,104]],
+  flood:()=>['dread','ocean',['town_p',228,152,100],['ruin',110,214,130]],
+  dead:()=>['dread','heart',['crypt',214,196,150],['skel',72,234,126,'undead'],['wight',166,242,130,'undead']],
+  // small ones, for choices
+  'o:lumber':()=>['day','forest',['tree',62,190,170],['tree',272,190,170],['lumber',164,232,210]],
+  'o:quarry':()=>['day','hills',['quarry',160,228,240]],
+  'o:pasture':()=>['day','grass',['pasture',160,232,240]],
+  'p:forage':()=>['day','forest',['tree',60,196,180],['tree',276,186,170],['scout',164,244,220]],
+  'p:masonry':()=>['day','plains',['palback',160,238,330],['tower',160,206,200],['palisade',160,238,330]],
+  'p:engineering':()=>['day','plains',['town_p',206,136,130],['road',160,250,0,'p',{w:1.7}]],
+  'p:ballista':()=>['ember','hills',['tower',90,238,220],['xbow',226,244,210]],
+  'p:leylore':()=>['night','heart',['glow',160,130,260],['temple',160,232,230]],
+  'p:wardrums':()=>['ember','plains',['drum',160,226,180]]
+};
+const ART_W=320,ART_H=260;let ART_UP=0,ART_DN=0;// extra sky and ground, in frame units, when the space is taller than the frame
+function mountArt(){for(const el of $('modalCard').querySelectorAll('[data-art]')){const[a,...r]=el.dataset.art.split('/'),f=SCENES[a];if(!f)continue;
+  const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
+  const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
+  try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}}
+// ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
+const LEARNT=[];let learnTm=0;
+const many=ty=>UT[ty].n.toLowerCase().replace(/(?<!sha)man$/,'men').replace(/([^n]|[^e]n|[^m]en)$/,'$1s');
+function flushLearnt(wait){clearTimeout(learnTm);while(LEARNT.length&&LEARNT[0].g!==G)LEARNT.shift();if(LEARNT.length)learnTm=setTimeout(showLearnt,wait);}
+// waits its turn behind the enemy phase and any dialog that is already open
+function showLearnt(){if(!LEARNT.length||LEARNT[0].g!==G||BUSY||G.over||G.techOffer||!$('modal').hidden)return;
+  const{ty,foe,first}=LEARNT.shift(),u=UT[ty],up=Object.keys(UPG).find(k=>UPG[k]===ty),better=UPG[ty]&&G.known.has('u:'+UPG[ty])?UPG[ty]:null;
+  showInfo(`You learned to train ${many(ty)}`,`<p>${first?`You destroyed your first ${u.n.toLowerCase()}, and your people studied how it fights. <b>Every new kind of enemy you beat this way teaches you its unit.</b>`:`You destroyed one in battle, and your people studied how it fights.`}</p>`+
+    `<p>${better?`Your towns already train the stronger ${UT[better].n.toLowerCase()}, so they will keep to that.`:`Your towns can now train ${many(ty)} for ${costStr(unitCost(ty))}.`}${up&&!better?` You can also upgrade ${many(up)} to ${many(ty)} while they are in supply.`:''}</p>`+
+    `<div class="stats"><div>Attack<b>${u.a}</b></div><div>Defense<b>${u.d}</b></div><div>Range<b>${u.r}</b></div><div>Moves<b>${u.mv}</b></div></div>`,'Continue',null,`learn/${ty}/${foe}`);}
+// ---------- the painter: flat shapes and ink lines, like the pieces ----------
+const PAINT={line:0,shade:'rgba(11,9,8,.45)',tree:'#2f6a3c',road:'#d8b27a',stone:'#a87f4c',wood:'#b27a40',wood2:'#96622f',rope:'#e6cf9a',farm:['#a8702f','#5f8a35','#6f4720','#96bb4c','#ffc94a'],
+  sky:{day:{b:['#27506a','#3b7486','#6ba395','#b9c98c','#f3d98a'],sun:'#fff4d2',m:['#3d4a63','#f0c48e'],smoke:'#3a3440'},dawn:{b:['#1b1026','#3a1838','#7a2030','#c53a26','#f07c2a','#f9b43e'],sun:'#fff0cf',m:['#4a3558','#ffb078'],smoke:'#2a1a2c'},
+    ember:{b:['#170b12','#34121c','#5f1a22','#97291f','#cf4f25'],sun:'#ffc46a',m:['#38202e','#c9684a'],smoke:'#1a0f14'},night:{b:['#0b1022','#131f3d','#1d3560','#2c5488'],sun:'#e6f0ff',m:['#232c4c','#7d9cc8'],smoke:'#1a2036'},dread:{b:['#0d0815','#1d1030','#341a52','#54298a','#8145c4'],sun:'#e3c4ff',m:['#2a1a40','#a67ad8'],smoke:'#150c20'}},
+  land:{grass:['#7c9440','#637a34','#4d6229'],plains:['#cda255','#b08542','#8c6732'],hills:['#9c7746','#7f5f37','#614827'],forest:['#44703f','#345832','#264426'],heart:['#5b2f6c','#43214f','#2f1639'],ocean:['#2f7a92','#246276','#7fd4ff'],
+    ember:{plains:['#8a4a34','#6a3527','#4a241d'],hills:['#7a4a38','#5c362a','#40251e']},night:{plains:['#4a5a7c','#38466a','#27324f'],heart:['#3b3a78','#2b2a5c','#1d1c42']},dread:{hills:['#5f4568','#473350','#32233a']}}};
+const jag=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
+function poly(g,pts,fill,lw,close=true){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.stroke();}}
+function paintScene(g,sky,land,ps,k){
+  const S=PAINT.sky[sky],L=(PAINT.land[sky]||{})[land]||PAINT.land[land],W=ART_W,H=ART_H,sx=S.x||200,sy=S.y||84;
+  g.fillStyle=S.b[0];g.fillRect(-20,-ART_UP-9,W+40,H+ART_UP+ART_DN+60);
+  S.b.slice(1).forEach((c,i)=>{const r=250-i*(190/(S.b.length-1)),n=26,pts=[];for(let j=0;j<n;j++){const a=j/n*Math.PI*2,q=r*(.9+.2*jag(j,i));pts.push([sx+q*Math.cos(a)*1.15,sy+q*Math.sin(a)]);}poly(g,pts,c);});
+  g.beginPath();g.arc(sx,sy,34,0,7);g.fillStyle=S.sun;g.fill();if(PAINT.line){g.strokeStyle=INK;g.lineWidth=2;g.stroke();}
+  // mountains, lit on the side that faces the light
+  for(const[x,h,w]of[[18,74,62],[92,50,48],[250,46,50],[306,80,66],[146,34,40]]){const y=148,p=y-h,l=x<sx?1:-1;poly(g,[[x-w,y],[x,p],[x+w,y]],S.m[0],0);
+    poly(g,[[x,p],[x+l*w*.52,y-h*.48],[x+l*w*.3,y-h*.56],[x+l*w*.1,y-h*.3]],S.m[1],0);poly(g,[[x-w,y],[x,p],[x+w,y]],null,3);}
+  const edge=(y,a,s)=>{const pts=[[-6,H+ART_DN+6]];for(let i=0;i<=8;i++)pts.push([-6+i*42,y+a*Math.sin(i*1.1+s)]);pts.push([W+6,H+ART_DN+6]);return pts;};
+  poly(g,edge(136,4,1),L[0],4);poly(g,edge(182,5,3),L[1],0);
+  g.fillStyle=L[2];for(let i=0;i<13;i++){const x=jag(i,5)*W,y=150+jag(i,6)*96,w=8+jag(i,7)*16;g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-1.8);g.lineTo(x+w,y);g.lineTo(x,y+1.8);g.fill();}
+  for(const[n,x,y,s,team='p',o={}]of ps){g.save();const X=EXTRA[n];
+    if(X)X(g,x,y,s,o,S);else{
+      if(!o.rot){g.beginPath();g.ellipse(x,y-s*.005,s*.42,s*.06,0,0,7);g.fillStyle=PAINT.shade;g.fill();}
+      g.translate(x,y);if(o.rot)g.rotate(o.rot);const c=figure(n,team,3,s*k);g.drawImage(c,-s/2,-s*.91,s,s);}
+    g.restore();}
+  // dark grass along the bottom frames the scene
+  g.translate(0,ART_DN);g.fillStyle=INK;g.beginPath();g.moveTo(-2,H+2);g.lineTo(-2,H-7);for(let x=0;x<W;x+=9){const t=jag(x,9)>.62?9+jag(x,8)*9:0;g.lineTo(x,H-6);if(t){g.lineTo(x+3,H-7-t);g.lineTo(x+5,H-6);}}g.lineTo(W+2,H-6);g.lineTo(W+2,H+2);g.fill();
+}
+// pieces that are not on the map as figures
+const EXTRA={
+  palback(){},
+  tree(g,x,y,s){for(const[w,a,b]of[[.3,.2,.62],[.24,.42,.84],[.17,.64,1.04]])poly(g,[[x-s*w,y-s*a],[x,y-s*b],[x+s*w,y-s*a]],PAINT.tree,s*.035+1);poly(g,[[x-s*.04,y-s*.19],[x-s*.04,y],[x+s*.04,y],[x+s*.04,y-s*.19]],'#6b4a2c',s*.025+1);},
+  dead(g,x,y,s){for(const[c,w]of[[INK,s*.11+3],['#7a6a78',s*.07]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${x} ${y}L${x-s*.03} ${y-s*.5}L${x-s*.2} ${y-s*.85}M${x-s*.03} ${y-s*.45}L${x+s*.2} ${y-s*.8}M${x-s*.1} ${y-s*.64}L${x-s*.28} ${y-s*.66}M${x+s*.1} ${y-s*.63}L${x+s*.27} ${y-s*.6}`));}},
+  farm(g,x,y,s){const F=PAINT.farm,h=s*.42,t=.62,at=(u,v)=>[x+(u-.5)*s*(t+(1-t)*v),y-h+h*v];
+    for(let r=0;r<2;r++)for(let c=0;c<2;c++){const q=(u,v)=>at((c+u)/2,(r+v)/2);poly(g,[q(0,0),q(1,0),q(1,1),q(0,1)],F[r^c?0:1],4);
+      g.strokeStyle=F[r^c?2:3];g.lineWidth=3;for(let i=1;i<5;i++){const a=q(i/5,.12),b=q(i/5,.88);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}}
+    g.fillStyle=F[4];g.strokeStyle=INK;g.lineWidth=2;for(let i=0;i<9;i++){const[a,b]=at(.54+i*.052,.94);poly(g,[[a-3,b],[a-5,b-13],[a,b-21],[a+5,b-13],[a+3,b]],F[4],2);}},
+  road(g,x,y,s,o){const w=o.w||1;for(const[c,e]of[[INK,5],[PAINT.road,0]])poly(g,[[214-7*w-e*.5,140],[196-9*w-e*.7,162],[214-14*w-e,184],[150-32*w-e,264],[150+34*w+e,264],[222+15*w+e,186],[208+9*w+e*.7,162],[218+7*w+e*.5,140]],c);
+    g.fillStyle=PAINT.stone;for(let i=0;i<9;i++){const v=i/9;g.beginPath();g.ellipse(212-60*v*v+(i%2?1:-1)*(3+13*v)*w,172+84*v,(2+6*v)*w,(1+2.4*v)*w,0,0,7);g.fill();}},
+  palisade(g,x,y,s){const n=13,w=s/n;for(let i=0;i<n;i++){const a=x-s/2+i*w,h=52+jag(i,2)*7,b=y+Math.sin(i/(n-1)*Math.PI)*8;poly(g,[[a,b],[a,b-h],[a+w/2,b-h-13],[a+w,b-h],[a+w,b]],i%4===2?PAINT.wood2:PAINT.wood,3.6);}
+    for(const d of[16,38]){g.strokeStyle=INK;g.lineWidth=8;g.beginPath();g.moveTo(x-s/2,y-d);g.quadraticCurveTo(x,y-d+15,x+s/2,y-d);g.stroke();g.strokeStyle=PAINT.rope;g.lineWidth=3.4;g.stroke();}},
+  smoke(g,x,y,s,o,S){g.globalAlpha=.75;g.fillStyle=S.smoke;for(const[a,b,r]of[[0,.42,.13],[.09,.2,.18],[-.04,-.06,.23],[.14,-.32,.28],[.34,-.56,.3]]){g.beginPath();g.arc(x+a*s,y+b*s,r*s,0,7);g.fill();}},
+  glow(g,x,y,s){for(const[r,a]of[[.62,.18],[.46,.24],[.3,.34]]){g.globalAlpha=a;g.fillStyle='#5fa8ff';const pts=[];for(let i=0;i<24;i++){const q=s*r*(i%2?.82:1.06),t=i/24*Math.PI*2;pts.push([x+q*Math.cos(t),y+q*Math.sin(t)]);}poly(g,pts,'#5fa8ff');}},
+  banner(g,x,y,s){const c=CIV.p.f||CIV.p.c;for(const[k,w]of[[INK,9],['#a8743c',4]]){g.strokeStyle=k;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-s*1.02);g.stroke();}
+    const p=new Path2D(`M${x} ${y-s}Q${x+s*.3} ${y-s*1.12} ${x+s*.5} ${y-s*.98}T${x+s} ${y-s*1.02}L${x+s*.84} ${y-s*.78}L${x+s*.98} ${y-s*.52}Q${x+s*.7} ${y-s*.44} ${x+s*.48} ${y-s*.5}T${x} ${y-s*.48}Z`);g.fillStyle=c;g.fill(p);g.strokeStyle=INK;g.lineWidth=4.5;g.stroke(p);},
+  crack(g){for(const[c,w]of[[INK,13],['#ffb04a',4]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D('M-4 214L52 226L92 206L128 236L176 222L212 246L262 228L324 240M128 236L118 262M92 206L104 186M212 246L236 264'));}},
+  drum(g,x,y,s){const w=s*.46,h=s*.46,t=y-h-s*.1,P=(d,f,l=5)=>{const p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p);}g.strokeStyle=INK;g.lineWidth=l;g.stroke(p);};
+    P(`M${x-w} ${t}L${x-w*.86} ${y-s*.06}Q${x} ${y+s*.08} ${x+w*.86} ${y-s*.06}L${x+w} ${t}Z`,'#c0392b',6);const z=[];for(let i=0;i<=8;i++)z.push(`${i?'L':'M'}${x-w*.95+i*w*1.9/8} ${i%2?y-s*.07+Math.sin(i/8*Math.PI)*s*.06:t+Math.sin(i/8*Math.PI)*s*.13}`);
+    g.strokeStyle='#f3e2b8';g.lineWidth=4;g.stroke(new Path2D(z.join('')));g.beginPath();g.ellipse(x,t,w,s*.15,0,0,7);g.fillStyle='#f6e7c4';g.fill();g.strokeStyle=INK;g.lineWidth=6;g.stroke();
+    for(const d of[-1,1]){const a=[x+d*s*.66,t-s*.42],b=[x+d*s*.14,t-s*.02];for(const[c,l]of[[INK,13],['#a8743c',7]]){g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();}g.beginPath();g.arc(...b,s*.06,0,7);g.fillStyle='#f3e2b8';g.fill();g.strokeStyle=INK;g.lineWidth=4;g.stroke();}}
+};
 applyLayout();
 
 // ---- send a screenshot and the game state to Claude (stored with the artifact) ----
@@ -2350,12 +2461,12 @@ function latestSlot(){const ss=saveSlots();return ss.sort((a,b)=>(b.ts||0)-(a.ts
 newGame();
 refresh();
 requestAnimationFrame(()=>{centerOn(G.L.x+4,G.L.y);if(PREVIEW){previewEnding();return;}
-  showModal(IS_TOUCH?`<h2>Continent of Dread</h2><p><b>Black Ink Board test copy.</b> New art, one unit per hex, its own save.</p><p>Your colony has landed on a hostile coast. Found a town, learn from the enemies you beat, and kill the titan that wakes at Dread 100.</p><p><b>Tap a unit to select it, then double-tap a hex to move it there.</b> Tap any hex to see what's there. The ☰ Menu has the cheat sheet.</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button></div>`:`<h2>Continent of Dread</h2><p><b>Black Ink Board test copy.</b> New art, one unit per hex, its own save.</p><p>Your colony has landed on a hostile coast. Every civilization inland is stronger than you, and at the continent's heart a titan is waking.</p>
+  showModal(withArt('start',IS_TOUCH?`<h2>Continent of Dread</h2><p><b>Black Ink Board test copy.</b> New art, one unit per hex, its own save.</p><p>Your colony has landed on a hostile coast. Found a town, learn from the enemies you beat, and kill the titan that wakes at Dread 100.</p><p><b>Tap a unit to select it, then double-tap a hex to move it there.</b> Tap any hex to see what's there. The ☰ Menu has the cheat sheet.</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button></div>`:`<h2>Continent of Dread</h2><p><b>Black Ink Board test copy.</b> New art, one unit per hex, its own save.</p><p>Your colony has landed on a hostile coast. Every civilization inland is stronger than you, and at the continent's heart a titan is waking.</p>
   <ul><li>${TX(`Move your <b>settler</b> to a good site and press <kbd>B</kbd> to found your first town. Hover tiles with the settler selected to preview a site.`,`Tap your <b>settler</b>, then tap a hex to see a preview of the site and move there. Tap <b>Found town</b> in the panel to found your first town.`)}</li>
   <li>Scout east. The <b>Ashen Clans</b> hold the Marches; the <b>Iron Reach</b> lies past the mountains.</li>
   <li>You can't research. You learn units by destroying them and builder skills and perks by capturing towns.</li><li>Towns only train units. Your <b>builder</b> builds roads, farms, palisades, towers and temples.</li><li>Every enemy town sits on a <b>mana site</b>. Take one to power shamans and wizards.</li>
   <li>Raids start around turn ${DIFF.firstRaid}. Dread rises every turn; at 50 the Hollow Riders come, and at 100 the titan wakes. Kill the titan to win.</li></ul>
-  <p>${TX('Open the cheat sheet any time with <kbd>H</kbd> or the button at the top.','Open the cheat sheet any time from the ☰ Menu. Drag to pan, pinch to zoom, hold a hex for details.')}</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}${IS_TOUCH&&document.fullscreenEnabled?'<button data-m="fs">Begin full screen</button>':''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button><button data-m="help">Open cheat sheet</button></div>`,v=>{if(v==='help')showModal(helpHtml());else if(v==='fs'){closeModal();goFS();}else if(v==='cont'){const s=latestSlot();closeModal();loadGame(s.key);}});
+  <p>${TX('Open the cheat sheet any time with <kbd>H</kbd> or the button at the top.','Open the cheat sheet any time from the ☰ Menu. Drag to pan, pinch to zoom, hold a hex for details.')}</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}${IS_TOUCH&&document.fullscreenEnabled?'<button data-m="fs">Begin full screen</button>':''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button><button data-m="help">Open cheat sheet</button></div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='fs'){closeModal();goFS();}else if(v==='cont'){const s=latestSlot();closeModal();loadGame(s.key);}});
 });
 window.__G=()=>G;
 window.addEventListener('error',e=>{if(G)reportError('play',e.error||e.message);});
