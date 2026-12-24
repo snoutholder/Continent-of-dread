@@ -1782,6 +1782,9 @@ let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();})
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
+// targets in reach: a red circle on top of the pieces, edged in dark and white so it shows against red units and towns
+function drawTargets(s){if(BUSY||!selUnit())return;for(const{t}of TARGETS.values()){const[cx,cy]=w2s(t.x,t.y),r=s*(t.type==='titan'?1.3:.84);
+  for(const[c,lw]of[['#0b0908',.25],['#fff',.18],['#ff2a1c',.1]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(lw*30,s*lw);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();}}}
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
@@ -1801,7 +1804,7 @@ function draw(){
       if(lk.has(i)){const px=cx+s*.42,py=cy-s*.5;ctx.fillStyle='#f0c94a';ctx.strokeStyle='#1a1408';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,Math.max(3.5,s*.13),0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(px,py+s*.13);ctx.lineTo(px,py+s*.3);ctx.stroke();}}
     for(const[x,y]of within(stown.x,stown.y,stown.pop>=4?2:1)){const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.98);ctx.fillStyle='rgba(224,184,86,.08)';ctx.fill();}}
   if(sel&&REACH){for(const[i,n]of REACH){if(n.start)continue;if(!canEnd(sel,n,i))continue;const[cx,cy]=w2s(n.x,n.y);hexPath(cx,cy,s*.9);ctx.fillStyle=n.cap?'rgba(220,60,40,.3)':'rgba(255,255,255,.2)';ctx.fill();ctx.strokeStyle=n.cap?'rgba(255,110,90,.8)':'rgba(255,255,255,.75)';ctx.lineWidth=1.8;ctx.stroke();}
-    for(const[i,tg]of TARGETS){const[cx,cy]=w2s(tg.t.x,tg.t.y);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(255,60,40,.38)';ctx.fill();ctx.strokeStyle='#ff5140';ctx.lineWidth=Math.max(3,s*.1);ctx.stroke();}}
+    for(const tg of TARGETS.values()){const[cx,cy]=w2s(tg.t.x,tg.t.y);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(255,60,40,.38)';ctx.fill();}}
   {const ring=(x,y,r,col,fill)=>{for(const[a,b]of within(x,y,r)){const[cx,cy]=w2s(a,b);hexPath(cx,cy,s*.98);if(fill){ctx.fillStyle=fill;ctx.fill();}if(dist(x,y,a,b)===r||!fill){ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();}}};
     if(sel&&UT[sel.type].ranged)ring(sel.x,sel.y,rangeOf(sel),'rgba(240,200,80,.55)','rgba(240,200,80,.06)');
     if(false&&sel&&sel.type==='worker'){for(const tw of G.units)if(tw.team==='p'&&tw.type==='tower'){for(const[a,b]of within(tw.x,tw.y,TOWER_GAP-1)){if(!T(a,b).explored)continue;const[cx,cy]=w2s(a,b);hexPath(cx,cy,s*.9);ctx.fillStyle='rgba(220,60,50,.22)';ctx.fill();}ring(tw.x,tw.y,UT.tower.r,'rgba(150,190,240,.45)',null);}
@@ -1824,7 +1827,7 @@ function draw(){
     for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(176,92,255,.22)';ctx.fill();ctx.strokeStyle='rgba(214,150,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     TAGS.heart=[hx,hy-s*(VK<1?1.7:1.4)];}}
-  trackMoves();for(const u of[...G.units].sort(byDepth)){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}flushMarks();flushTags();if(ANIM.size)kick();
+  trackMoves();for(const u of[...G.units].sort(byDepth)){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}drawTargets(s);flushMarks();flushTags();if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   drawSignLabel(s);
   // ping: expanding rings when a unit is picked from the list or with N
