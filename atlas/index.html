@@ -1567,6 +1567,10 @@ function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
+// one of your units with nothing left to do this turn: drawn darkened. Fortified units and working builders have their own badges.
+const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
+// the titan and its glow go underneath, so they never cover the units around it
+const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
@@ -1620,7 +1624,7 @@ function draw(){
     for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(93,31,143,.2)';ctx.fill();ctx.strokeStyle='rgba(93,31,143,.7)';ctx.lineWidth=1.5;ctx.stroke();}
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(93,31,143,.6)');g.addColorStop(1,'rgba(93,31,143,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     ctx.font=`700 ${Math.max(10,s*.3)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#f4e8c8';ctx.strokeText('DREAD HEART',hx,hy+s*1.5);ctx.fillStyle='#4a1a72';ctx.fillText('DREAD HEART',hx,hy+s*1.5);}}
-  trackMoves();for(const u of[...G.units].sort((a,b)=>(a.type==='titan')-(b.type==='titan')||a.y-b.y||(UT[a.type].civ||0)-(UT[b.type].civ||0))){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}if(ANIM.size)kick();
+  trackMoves();for(const u of[...G.units].sort(byDepth)){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#f4e8c8';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#24502a';ctx.fillText('CRYPT',cx,cy+s*.7);}
   // ping: expanding rings when a unit is picked from the list or with N
   if(PING){const age=performance.now()-PING.t0;if(age>1400||!G.units.some(u=>u.id===PING.id))PING=null;else{const pu=G.units.find(u=>u.id===PING.id);const[cx,cy]=w2s(pu.x,pu.y);
@@ -1742,8 +1746,10 @@ const FCACHE=new Map();
 // figures are inked at stepped sizes and scaled down a touch, so zooming doesn't redraw them all
 function figure(n,team,tier,px){let q=16;while(q<px)q=Math.ceil(q*1.2);const k=n+(SIDED.has(n)?'':team)+tier+'@'+q;let c=FCACHE.get(k);if(c)return c;if(FCACHE.size>260)FCACHE.clear();
   c=document.createElement('canvas');c.width=c.height=q;const g=c.getContext('2d');g.scale(q/108,q/108);g.translate(4,5);g.lineCap=g.lineJoin='round';FIG[n](g,CIV[team].f,tier);FCACHE.set(k,c);return c;}
+const DIMMED=new WeakMap();
+function dimmed(c){let d=DIMMED.get(c);if(!d){d=document.createElement('canvas');d.width=d.height=c.width;const g=d.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(48,36,22,.62)';g.fillRect(0,0,d.width,d.height);DIMMED.set(c,d);}return d;}
 // draws one figure so that its feet sit at (x,y); size is the width of its square cell
-function spr(n,x,y,size,team='p',tier=0){if(!FIG[n])return;ctx.drawImage(figure(n,team,tier,size*(window.devicePixelRatio||1)),x-size/2,y-size*.91,size,size);}
+function spr(n,x,y,size,team='p',tier=0,dim=false){if(!FIG[n])return;let c=figure(n,team,tier,size*(window.devicePixelRatio||1));if(dim)c=dimmed(c);ctx.drawImage(c,x-size/2,y-size*.91,size,size);}
 // the same figure, for the panels
 const PORTRAITS=new Map();
 function portrait(type,team){const k=type+team;if(!FIG[type])return'';if(!PORTRAITS.has(k))PORTRAITS.set(k,figure(type,team,0,150).toDataURL());return`<i class="por" style="background-image:url(${PORTRAITS.get(k)})"></i>`;}
@@ -1807,9 +1813,10 @@ function drawUnit(u,s,isSel){
   const rim=Math.max(2.4,r*.17);
   if(isSel){ctx.beginPath();ctx.arc(cx,cy,r+rim*1.5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.stroke();}
   if(!ut.structure&&!ti){ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle='#f6ebcd';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=rim*1.75;ctx.stroke();ctx.strokeStyle=c.f;ctx.lineWidth=rim;ctx.stroke();}
-  if(ti)spr('titan',cx,cy+r*.95,r*2.5);else spr(u.type,cx,cy+r*(ut.structure?.95:.86),r*(ut.structure?2.5:2.15),u.team);
+  if(ti)spr('titan',cx,cy+r*.95,r*2.5);else spr(u.type,cx,cy+r*(ut.structure?.95:.86),r*(ut.structure?2.5:2.15),u.team,0,!!ut.structure&&isSpent(u));
+  if(isSpent(u)&&!ut.structure){ctx.beginPath();ctx.arc(cx,cy,r+rim*.9,0,7);ctx.fillStyle='rgba(48,36,22,.62)';ctx.fill();}
   const rk=rankOf(u);if(rk){const bw=r*.62,x=cx-r*1.02,y=cy-r*.95;ctx.lineJoin='miter';for(let i=0;i<rk;i++){const y0=y+i*r*.26;ctx.beginPath();ctx.moveTo(x,y0+r*.24);ctx.lineTo(x+bw/2,y0);ctx.lineTo(x+bw,y0+r*.24);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4,r*.27);ctx.stroke();ctx.strokeStyle='#ffc93c';ctx.lineWidth=Math.max(2,r*.14);ctx.stroke();}}
-  const mh=maxHp(u);if(u.hp<mh){const f=u.hp/mh,bw=r*1.7,h=Math.max(4,r*.2),y=cy+r*.98;ctx.fillStyle=INK;ctx.fillRect(cx-bw/2-1.5,y-1.5,bw+3,h+3);ctx.fillStyle='#d8c496';ctx.fillRect(cx-bw/2,y,bw,h);ctx.fillStyle=f>.6?'#3f8a34':f>.3?'#d98a12':'#c42114';ctx.fillRect(cx-bw/2,y,bw*f,h);}
+  const mh=maxHp(u);if(u.hp<mh){const f=u.hp/mh,bw=r*1.7,h=Math.max(4,r*.2),y=cy+r*(ti?.62:.98);ctx.fillStyle=INK;ctx.fillRect(cx-bw/2-1.5,y-1.5,bw+3,h+3);ctx.fillStyle='#d8c496';ctx.fillRect(cx-bw/2,y,bw,h);ctx.fillStyle=f>.6?'#3f8a34':f>.3?'#d98a12':'#c42114';ctx.fillRect(cx-bw/2,y,bw*f,h);}
   const bx=cx+r*.8,by=cy-r*.78,dot=(col,q)=>{ctx.beginPath();ctx.arc(bx,by,Math.max(3.5,r*(q||.2)),0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.stroke();};
   if(u.asleep||u.slumber>0){ctx.font=`800 ${Math.max(12,r*.5)}px ${LF}`;ctx.textAlign='center';ctx.strokeStyle='#f6ebcd';ctx.lineWidth=4;ctx.strokeText('z z',cx+r*.9,cy-r*.85);ctx.fillStyle='#4a1a72';ctx.fillText('z z',cx+r*.9,cy-r*.85);}
   if(u.team==='p'&&!civ){if(u.fort){const q=Math.max(5,r*.27);ctx.beginPath();ctx.moveTo(bx-q,by-q);ctx.lineTo(bx+q,by-q);ctx.lineTo(bx+q,by+q*.2);ctx.lineTo(bx,by+q*1.2);ctx.lineTo(bx-q,by+q*.2);ctx.closePath();ctx.fillStyle='#8fb0cc';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.stroke();}

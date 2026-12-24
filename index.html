@@ -1519,6 +1519,10 @@ function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
+// one of your units with nothing left to do this turn: drawn darkened. Fortified units and working builders have their own badges.
+const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
+// the titan and its glow go underneath, so they never cover the units around it
+const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
@@ -1587,7 +1591,7 @@ function draw(){
     for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(176,92,255,.22)';ctx.fill();ctx.strokeStyle='rgba(214,150,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     ctx.font=`700 ${Math.max(10,s*.3)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText('DREAD HEART',hx,hy+s*1.05);ctx.fillStyle='#e6c8ff';ctx.fillText('DREAD HEART',hx,hy+s*1.05);}}
-  trackMoves();for(const u of G.units){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}if(ANIM.size)kick();
+  trackMoves();for(const u of[...G.units].sort((a,b)=>(b.type==='titan')-(a.type==='titan'))){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   // ping: expanding rings when a unit is picked from the list or with N
   if(PING){const age=performance.now()-PING.t0;if(age>1400||!G.units.some(u=>u.id===PING.id))PING=null;else{const pu=G.units.find(u=>u.id===PING.id);const[cx,cy]=w2s(pu.x,pu.y);
@@ -1648,7 +1652,7 @@ function drawTown(t,s){
   ctx.textBaseline='alphabetic';
 }
 function drawUnit(u,s,isSel){
-  const ut=UT[u.type];let[cx,cy]=animPos(u)||w2s(u.x,u.y);const c=CIV[u.team];
+  const ut=UT[u.type];let[cx,cy]=animPos(u)||w2s(u.x,u.y);const c=isSpent(u)?{c:'#85713f',dark:'#17140e'}:CIV[u.team];
   const civ=!!ut.civ;const tw=T(u.x,u.y).town;
   let r=s*.42;if(civ){r=s*.3;cx-=s*.38;cy+=s*.3;}else if(tw){cy-=s*.05;r=s*.38;}
   if(u.type==='titan'){r=s*.66;ctx.fillStyle='rgba(176,92,255,.25)';ctx.beginPath();ctx.arc(cx,cy,r+6,0,7);ctx.fill();}
