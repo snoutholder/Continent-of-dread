@@ -2097,6 +2097,19 @@ window.__G=()=>G;
 window.addEventListener('error',e=>{if(G)reportError('play',e.error||e.message);});
 window.addEventListener('unhandledrejection',e=>{if(G)reportError('play',e.reason);});
 </script>
+<script>
+// A phone can keep a page open for days, so look for a newer build when the game starts and each time it comes back into view.
+// Only on the website: compares this page's own script with the one the site serves now.
+if(location.hostname.endsWith('.github.io')){const own=document.currentScript.previousElementSibling.textContent;let last=0,seen=Date.parse(document.lastModified)||0,busy=false;
+  const check=async()=>{if(busy||$('updBtn')||Date.now()-last<60000)return;busy=true;last=Date.now();
+    try{const h=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),m=Date.parse(h.headers.get('last-modified'))||0;
+      if(h.ok&&m>seen+1000){const r=await fetch(location.pathname,{cache:'no-store'});if(r.ok){const t=(await r.text()).replace(/\r\n?/g,'\n');if(t.includes('</html>')){if(t.includes(own))seen=m;else offer();}}}}catch(e){}busy=false;};
+  const offer=()=>{const b=document.createElement('button');b.id='updBtn';b.className='mob';b.textContent='Update';b.style.cssText='display:inline-block;background:var(--blood);color:#fff;font-weight:700';
+    b.addEventListener('click',()=>{if(BUSY)return;showModal('<h2>A newer version is ready</h2><p>Your game is saved first. After the update, tap Continue to carry on.</p><div class="row"><button data-m="go">Update now</button><button data-m="close">Later</button></div>',v=>{
+      if(v!=='go')return;try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){toast('Could not save, so the update was not started.');return;}location.reload();});});
+    $('menuBtn').parentNode.insertBefore(b,$('menuBtn').parentNode.firstChild);};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});window.addEventListener('pageshow',check);setInterval(()=>{if(document.visibilityState==='visible')check();},900000);}
+</script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
