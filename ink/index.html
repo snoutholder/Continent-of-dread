@@ -1936,6 +1936,8 @@ function drawRivers(s,layers){ctx.lineCap='round';ctx.lineJoin='round';const P=[
   const X=p=>p[0]*s-cam.x,Y=p=>p[1]*s*VK-cam.y;for(const[col,lw]of layers){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();for(const r of P){ctx.moveTo(X(r[0]),Y(r[0]));for(let i=1;i<r.length-1;i++)ctx.quadraticCurveTo(X(r[i]),Y(r[i]),(X(r[i])+X(r[i+1]))/2,(Y(r[i])+Y(r[i+1]))/2);const q=r[r.length-1];ctx.lineTo(X(q),Y(q));}ctx.stroke();}ctx.lineJoin='miter';ctx.lineCap='butt';}
 // what a unit is doing and how healthy it is, drawn the same way on both boards
 // health bars and badges go on after every unit is drawn, so a neighbor can't cover them
+// in a town the health bar sits just above the name plate, whose top is q hexes below the center
+const townBar=(on,u,s,r,y,q)=>on?Math.min(y,w2s(u.x,u.y)[1]+s*q-Math.max(4,r*.2)-3):y;
 const MARKS=[];function flushMarks(){for(const a of MARKS)marks(...a);MARKS.length=0;}
 function marks(u,s,cx,cy,r,by0,barY,badgeY=by0+r*.06){const ut=UT[u.type],civ=!!ut.civ,rk=rankOf(u);
   if(rk){const bw=r*.62,x=cx-r*1.08,y=by0-r*.1;ctx.lineJoin='miter';for(let i=0;i<rk;i++){const y0=y+i*r*.27;ctx.beginPath();ctx.moveTo(x,y0+r*.24);ctx.lineTo(x+bw/2,y0);ctx.lineTo(x+bw,y0+r*.24);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4.5,r*.28);ctx.stroke();ctx.strokeStyle='#ffcf4a';ctx.lineWidth=Math.max(2,r*.14);ctx.stroke();}}
@@ -2003,7 +2005,7 @@ function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),c=CIV[u.team],tow
   hexPath(cx,cy+r*.1,r*1.08);ctx.fillStyle=INK;ctx.fill();hexPath(cx,cy,r);ctx.fillStyle=c.f;ctx.fill();hexPath(cx,cy,r*.83);ctx.fillStyle=c.pl;ctx.fill();
   if(ti)spr('titan',cx,cy+r*.84,r*2.1);else spr(u.type,cx,cy+r*.72,r*1.86,u.team);
   if(isSpent(u)){hexPath(cx,cy,r*1.01);ctx.fillStyle='rgba(8,6,10,.62)';ctx.fill();}
-  MARKS.push([u,s,cx,cy,r*.82,cy-r*.62,cy+r*.72]);}
+  MARKS.push([u,s,cx,cy,r*.82,cy-r*.62,townBar(town&&!an,u,s,r*.82,cy+r*.72,.58)]);}
 
 // ================= panels =================
 function resHtml(stock,cap,inc){const f=(k,l)=>`<span>${l} <b>${Math.floor(stock[k])}</b>/${cap}${inc?` <small class="${inc[k]<0?'bad':''}">(${inc[k]>=0?'+':''}${Math.round(inc[k]*10)/10})</small>`:''}</span>`;return f('f','Food')+f('w','Wood')+f('s','Stone')+f('o','Ore');}
