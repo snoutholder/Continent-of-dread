@@ -1579,7 +1579,7 @@ function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a)*VK;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
-// one of your units with nothing left to do this turn: drawn darkened. Fortified units and working builders have their own badges.
+// one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
@@ -1665,7 +1665,7 @@ function pc(n,k,x,y,z){const S=SHEET[n],m=S.m[k],a=ART[n];if(!a||!m)return false
 // pieces redrawn every frame are first scaled to a stepped size, so each frame only copies small pictures
 const SMALL=new Map();
 function pf(n,k,x,y,z,dim){const S=SHEET[n],m=S.m[k],a=ART[n];if(!a||!m)return;const want=z*(window.devicePixelRatio||1);let q=16;while(q<want)q=Math.ceil(q*1.15);const id=n+k+q+(dim?'d':'');let c=SMALL.get(id);
-  if(!c){if(SMALL.size>140)SMALL.clear();const e=q/S.u;c=document.createElement('canvas');c.width=Math.ceil(m[2]*e);c.height=Math.ceil(m[3]*e);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(a,m[0],m[1],m[2],m[3],0,0,m[2]*e,m[3]*e);if(dim){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(8,7,10,.62)';g.fillRect(0,0,c.width,c.height);}SMALL.set(id,c);}
+  if(!c){if(SMALL.size>140)SMALL.clear();const e=q/S.u;c=document.createElement('canvas');c.width=Math.ceil(m[2]*e);c.height=Math.ceil(m[3]*e);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(a,m[0],m[1],m[2],m[3],0,0,m[2]*e,m[3]*e);if(dim){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(8,7,10,.18)';g.fillRect(0,0,c.width,c.height);}SMALL.set(id,c);}
   const f=z/q;ctx.drawImage(c,x-m[4]*z/S.u,y-m[5]*z/S.u,c.width*f,c.height*f);}
 const unitKey=(type,team)=>{const m=SHEET.units.m;for(const k of[type+'_'+team,type,type+'_ashen',type+'_p'])if(m[k])return k;return null;};
 const PORTRAITS=new Map();
@@ -1700,11 +1700,12 @@ function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hex
   if(d>0){hexPath(cx,cy,s*.8);ctx.strokeStyle=d>=1?'#c4c0cc':'#a8703a';ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();}
   pf('land',SHEET.land.m['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.04,s*(t.pop>=5?1:t.pop>=3?.94:.86));TAGS.push([cx,cy+s*.5,s,t.name,c,t.pop,t.cap]);}
 // a unit stands on a disc in its side's colour
-function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),c=CIV[u.team],town=T(u.x,u.y).town,ti=u.type==='titan';if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),k=1;
+const SPENT={f:'#7d745f',pl:'#37322b'};
+function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),dim=isSpent(u),c=dim?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town,ti=u.type==='titan';if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),k=1;
   if(!an&&town){k=.78;cx+=s*.5;cy+=s*.02;}
-  const r=(ti?1.45:.6)*s*k,dim=isSpent(u),gy=cy+s*(ti?.2:.24)*k,el=(q,col)=>{ctx.beginPath();ctx.ellipse(cx,gy,r*q,r*q*VK*.92,0,0,7);ctx.fillStyle=col;ctx.fill();};
+  const r=(ti?1.45:.6)*s*k,gy=cy+s*(ti?.2:.24)*k,el=(q,col)=>{ctx.beginPath();ctx.ellipse(cx,gy,r*q,r*q*VK*.92,0,0,7);ctx.fillStyle=col;ctx.fill();};
   if(ti){const g=ctx.createRadialGradient(cx,cy,r*.2,cx,cy,r*1.4);g.addColorStop(0,'rgba(180,90,255,.7)');g.addColorStop(1,'rgba(150,60,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.4,0,7);ctx.fill();}
-  else{if(isSel)el(1.24,'#fff');el(1.1,INK);el(1,c.f);el(.8,c.pl);if(dim)el(1.01,'rgba(8,7,10,.62)');}
+  else{if(isSel)el(1.24,'#fff');el(1.1,INK);el(1,c.f);el(.8,c.pl);}
   const z=s*k*(ti?.86:ut.structure?1.05:.86);if(ti)pf('land','titan',cx,cy+s*.5,z);else if(ut.structure)pf('land','tower',cx,gy+s*.1,z,dim);else{const key=unitKey(u.type,u.team);if(key)pf('units',key,cx,gy+s*.12*k,z,dim);}
   MARKS.push([u,s,cx,cy,s*(ti?1.2:.62)*k,cy-s*(ti?1.3:.62)*k,townBar(town&&!an,u,s,s*(ti?1.2:.62)*k,gy+r*VK*.72,.5),ti?undefined:gy-s*.02]);}
 // ---------- shared by the dark boards: name plates, badges, and a landscape sheet that is drawn once and reused ----------

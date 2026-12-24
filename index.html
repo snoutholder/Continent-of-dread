@@ -1537,7 +1537,7 @@ function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
-// one of your units with nothing left to do this turn: drawn darkened. Fortified units and working builders have their own badges.
+// one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
@@ -1673,7 +1673,7 @@ function drawTown(t,s){
   ctx.textBaseline='alphabetic';
 }
 function drawUnit(u,s,isSel){
-  const ut=UT[u.type];let[cx,cy]=animPos(u)||w2s(u.x,u.y);const c=isSpent(u)?{c:'#85713f',dark:'#17140e'}:CIV[u.team];
+  const ut=UT[u.type];let[cx,cy]=animPos(u)||w2s(u.x,u.y);const c=isSpent(u)?{c:'#ad9760',dark:'#221d13'}:CIV[u.team];
   const civ=!!ut.civ;const tw=T(u.x,u.y).town;
   let r=s*.42;if(civ){r=s*.3;cx-=s*.38;cy+=s*.3;}else if(tw){cy-=s*.05;r=s*.38;}
   if(u.type==='titan'){r=s*.66;ctx.fillStyle='rgba(176,92,255,.25)';ctx.beginPath();ctx.arc(cx,cy,r+6,0,7);ctx.fill();}

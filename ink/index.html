@@ -1778,7 +1778,7 @@ function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a)*VK;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
-// one of your units with nothing left to do this turn: drawn darkened. Fortified units and working builders have their own badges.
+// one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
@@ -2001,13 +2001,14 @@ function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hex
   if(d>0){hexPath(cx,cy-s*.02,s*.74);ctx.strokeStyle=d>=1?'#b9b4c4':'#b27a40';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
   spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap]);}
 // a unit is a bold figure on a thick six-sided counter in its side's colour
-function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),c=CIV[u.team],town=T(u.x,u.y).town;if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),r=s*.7;const ti=u.type==='titan';
+const SPENT={f:'#85795f',pl:'#ddd5c4'};
+function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),spent=isSpent(u),c=spent?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town;if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),r=s*.7;const ti=u.type==='titan';
   if(!an&&town){r=s*.5;cx+=s*.46;cy-=s*.06;}
   if(ti){r=s*1.15;const g=ctx.createRadialGradient(cx,cy,r*.3,cx,cy,r*1.6);g.addColorStop(0,'rgba(180,90,255,.75)');g.addColorStop(1,'rgba(150,60,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.6,0,7);ctx.fill();}
   if(isSel){hexPath(cx,cy,r*1.2);ctx.fillStyle='#fff';ctx.fill();}
   hexPath(cx,cy+r*.1,r*1.08);ctx.fillStyle=INK;ctx.fill();hexPath(cx,cy,r);ctx.fillStyle=c.f;ctx.fill();hexPath(cx,cy,r*.83);ctx.fillStyle=c.pl;ctx.fill();
   if(ti)spr('titan',cx,cy+r*.84,r*2.1);else spr(u.type,cx,cy+r*.72,r*1.86,u.team);
-  if(isSpent(u)){hexPath(cx,cy,r*1.01);ctx.fillStyle='rgba(8,6,10,.62)';ctx.fill();}
+  if(spent){hexPath(cx,cy,r*1.01);ctx.fillStyle='rgba(8,6,10,.12)';ctx.fill();}
   MARKS.push([u,s,cx,cy,r*.82,cy-r*.62,townBar(town&&!an,u,s,r*.82,cy+r*.72,.58)]);}
 
 // ================= panels =================
