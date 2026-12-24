@@ -275,6 +275,10 @@ const DIFF={
   gateRiders:1,           // riders through each gate
   hollowEvery:5,          // a Hollowed town raises a rider this often
   hollowCap:2,            // most riders each Hollowed town keeps
+  signDread:75,           // signs of waking start at this Dread, or as soon as the last clan town falls
+  signGap:[8,6,4],        // turns from one sign to the next: below Dread 75, from 75, from 90
+  signWarn:2,             // turns of warning before each sign strikes
+  signTower:8,signUnit:3, // HP a tremor takes from towers and from units (it never kills)
   dreadPerTurn:.8,        // Dread added every turn
   titanHp:140,             // the titan's hit points
   titanRegenAwake:10,      // HP the titan regains each turn once awake
@@ -1078,11 +1082,96 @@ function changeDread(d,why){
   if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');toast('The dead stir: crypts may open beyond your sight.');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`);}
+  if(G.dread>=DIFF.signDread&&G.dread<100&&!G.flags.dsign){G.flags.dsign=true;logMsg(`Dread ${DIFF.signDread}: The titan stirs. Signs of its waking will trouble your lands.`,'dread');toast(`Dread ${DIFF.signDread}: The titan stirs in its sleep.`);}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
     if(ti){ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns. Towns it walks into are destroyed.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`);}
     else endGame(false,'The titan wakes',`<p>The Dread meter reached 100. The titan rises from the Heart and marches west.</p>`);}
   return before;
 }
+
+// ================= signs of waking =================
+// While the titan sleeps, its dreams trouble the land every few turns, so the wait for it is never safe.
+// G.sign is the sign on its way: {k, x, y, hexes, at}. Each one is marked on the map before it strikes.
+const SIGNS={
+  tremor:{n:'Tremor',c:'#ffb04a',title:'A sign of waking: the ground cracks',
+    warn:w=>`The titan turns in its sleep, and cracks spread ${w}.`,
+    what:()=>`a tremor hits the marked hexes. It breaks palisades, roads and fields, and takes ${DIFF.signTower} HP from towers and ${DIFF.signUnit} HP from units, though it never kills`,
+    tip:'Move your troops off the marked hexes, and keep a builder close to repair what breaks.'},
+  flood:{n:'Flood',c:'#7fd4ff',title:'A sign of waking: the river swells',
+    warn:w=>`The titan groans in its sleep, and the river turns black and swells ${w}.`,
+    what:()=>'a flood washes out the marked roads. Towns may lose their link, and troops farther on may fall out of supply',
+    tip:'Send a builder to repair the road as soon as the water drops.'},
+  dead:{n:'Dead rise',c:'#8dff86',title:'A sign of waking: the graves stir',
+    warn:w=>`The titan mutters in its sleep, and the graves stir ${w}.`,
+    what:()=>`${deadCount()} of the restless dead climb out around the marked town. They burn any town they find undefended`,
+    tip:'Make sure a soldier is standing in the town by then.'}
+};
+const deadCount=()=>G.dread>=85?3:2;
+const clansGone=()=>!G.towns.some(t=>t.owner==='ashen'||t.owner==='iron');
+function signPlace(x,y){const t=pTowns().sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0];
+  if(t&&dist(t.x,t.y,x,y)===0)return`at ${t.name}`;
+  if(G.heart&&dist(G.heart.x,G.heart.y,x,y)<=5&&!(t&&dist(t.x,t.y,x,y)<=2))return'near the Dread Heart';
+  return t?`near ${t.name}`:'in the wilds';}
+const ownRoad=t=>t.road&&!t.town&&!t.pill&&(t.ro||'p')==='p';
+// where a sign of this kind would strike, or null if there is nothing for it to trouble
+function signSpot(k){
+  const last=G.signLast&&G.signLast[k];let best=null,bs=-1e9;const offer=(x,y,s,hexes)=>{s+=Math.random()*2-(last===idx(x,y)?4:0);if(s>bs){bs=s;best={k,x,y,hexes};}};
+  if(k==='tremor'){ // where you have dug in: forts first, then massed troops, the closer to the Heart the likelier
+    for(const t of G.tiles){if(!t.explored||t.t==='ocean')continue;const hx=within(t.x,t.y,1);let forts=0,men=0;
+      for(const[x,y]of hx){const o=T(x,y);if(o.imp==='palisade'&&!o.pill&&(o.io||'p')==='p')forts++;for(const u of G.units)if(u.team==='p'&&u.x===x&&u.y===y){if(UT[u.type].structure)forts++;else if(!UT[u.type].civ)men++;}}
+      if(!forts&&men<3)continue;offer(t.x,t.y,forts*3+men-(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)*.3:0),hx);}}
+  else if(k==='flood'){
+    for(const t of G.tiles){if(!t.river||!ownRoad(t))continue;const hx=within(t.x,t.y,1).filter(([x,y])=>T(x,y).river&&ownRoad(T(x,y)));offer(t.x,t.y,hx.length,hx);}}
+  else for(const t of pTowns()){ // the town you are watching least
+    const near=G.units.filter(u=>u.team==='p'&&!UT[u.type].civ&&dist(u.x,u.y,t.x,t.y)<=2).length;offer(t.x,t.y,(milAt(t.x,t.y)?0:3)-near+(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)*.15:0),[[t.x,t.y]]);}
+  return best;
+}
+// runs at the start of each turn, before the autosave. Returns what to tell the player, if anything
+function signStep(){
+  const ti=titan();if(!ti||!ti.asleep||G.over||!G.founded){G.sign=null;return null;}
+  if(G.sign){if(G.turn<G.sign.at)return null;const g=G.sign;G.sign=null;return signStrike(g);}
+  if(!clansGone()&&G.dread<DIFF.signDread)return null;
+  if(G.signAt==null)G.signAt=G.turn+1;
+  if(G.turn<G.signAt||100-G.dread<=DIFF.dreadPerTurn*DIFF.signWarn)return null; // no sign that the waking would cut short
+  const kinds=Object.keys(SIGNS).sort(()=>Math.random()-.5).sort((a,b)=>(a===G.signKind)-(b===G.signKind));let g=null;for(const k of kinds)if((g=signSpot(k)))break;
+  if(!g){G.signAt=G.turn+2;return null;}
+  g.at=G.turn+DIFF.signWarn;G.sign=g;G.signKind=g.k;(G.signLast=G.signLast||{})[g.k]=idx(g.x,g.y);
+  G.signAt=G.turn+DIFF.signGap[G.dread>=90?2:G.dread>=75?1:0];
+  const d=SIGNS[g.k],w=signPlace(g.x,g.y),msg=`${d.warn(w)} In ${DIFF.signWarn} turns, ${d.what()}.`;logMsg(msg,'dread');
+  const seen=G.signSeen=G.signSeen||{},first=!seen[g.k];
+  return{x:g.x,y:g.y,first:first?g.k:null,msg:`${d.n} in ${DIFF.signWarn} turns ${w}`,place:w};
+}
+function signStrike(g){
+  const w=signPlace(g.x,g.y),d=SIGNS[g.k];let msg;
+  if(g.k==='dead'){const tw=townAt(g.x,g.y);if(!tw||tw.owner!=='p')return null;
+    const spots=within(g.x,g.y,2).filter(([x,y])=>dist(x,y,g.x,g.y)===2&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!milAt(x,y)&&!civsAt(x,y).length).sort(()=>Math.random()-.5).slice(0,deadCount());
+    if(!spots.length)return null;
+    spots.forEach(([x,y],i)=>spawn(i===2?'wight':'skel','undead',x,y,{role:'raider'}));msg=`The dead rise around ${tw.name}: ${spots.length} of them claw out of the ground.`;}
+  else{let broke=0,hurt=0;
+    for(const[x,y]of g.hexes){const t=T(x,y);
+      if(g.k==='flood'){if(ownRoad(t)){t.pill=true;broke++;}continue;}
+      if(!t.pill&&((t.road&&!t.town&&(t.ro||'p')==='p')||(t.imp&&(t.io||'p')==='p'))){t.pill=true;broke++;}
+      for(const u of G.units)if(u.x===x&&u.y===y&&u.type!=='titan'){const h=Math.min(u.hp-1,UT[u.type].structure?DIFF.signTower:DIFF.signUnit);if(h>0){u.hp-=h;if(u.team==='p')hurt++;if(t.vis)floatText(x,y,'-'+h,d.c);}}}
+    msg=g.k==='flood'?broke?`The river bursts its banks ${w} and washes out ${broke} road${broke>1?'s':''}. A builder can repair ${broke>1?'them':'it'}.`:`The river bursts its banks ${w}, but finds no road to break.`
+      :`The ground heaves ${w}: ${broke||hurt?[broke?`${broke} hex${broke>1?'es':''} of your works broken`:'',hurt?`${hurt} of your units and towers hurt`:''].filter(Boolean).join(', '):'nothing of yours was harmed'}.`;}
+  logMsg(msg,'bad');recalcNets();assignTiles();updateVision();
+  return{x:g.x,y:g.y,msg,shake:g.k==='tremor'};
+}
+function signTell(n){
+  if(!n||G.over)return;
+  if(n.shake&&!REDUCED&&cv.animate)cv.animate([0,6,-5,4,-3,2,0].map((v,i)=>({transform:`translate(${v}px,${i%2?-v/2:v/2}px)`})),{duration:550});
+  if(n.first&&$('modal').hidden){const d=SIGNS[n.first],left=Math.ceil((100-G.dread)/DIFF.dreadPerTurn);G.signSeen[n.first]=true;
+    showInfo(d.title,`<p>${d.warn(n.place)} <b>In ${DIFF.signWarn} turns, ${d.what()}.</b></p><p>${d.tip}</p><p class="m">Signs like this keep coming until the titan wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses it sooner.</p>`,'Show me',()=>centerOn(n.x,n.y));return;}
+  toast(n.msg);if($('modal').hidden)centerOn(n.x,n.y,true);
+}
+// the marked hexes go under the units and town names, the countdown on top of everything
+function drawSignHexes(s){const g=G.sign;if(!g)return;const d=SIGNS[g.k];
+  for(const[x,y]of g.hexes){const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.93);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(5,s*.2);ctx.stroke();ctx.strokeStyle=d.c;ctx.lineWidth=Math.max(2.5,s*.1);ctx.setLineDash([s*.24,s*.12]);ctx.stroke();ctx.setLineDash([]);}
+}
+function drawSignLabel(s){const g=G.sign;if(!g)return;const d=SIGNS[g.k],left=g.at-G.turn;
+  const[cx,cy]=w2s(g.x,g.y),y=cy-s*.98,txt=`${d.n.toUpperCase()} IN ${left}`,f=Math.max(12,s*.34);
+  ctx.font=`800 ${f}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+f*.9;
+  ctx.fillStyle=INK;ctx.fillRect(cx-w/2,y-f*.95,w,f*1.35);ctx.strokeStyle=d.c;ctx.lineWidth=2;ctx.strokeRect(cx-w/2,y-f*.95,w,f*1.35);ctx.fillStyle=d.c;ctx.fillText(txt,cx,y+f*.08);}
 
 // ================= AI =================
 let FC=new Map();
@@ -1363,11 +1452,13 @@ function startTurn(){
   FC=new Map();
   for(const u of G.units.slice())if(u.team==='p'&&u.goto){if(zocAt(u.x,u.y,'p')){u.goto=null;logMsg(`Your ${UT[u.type].n.toLowerCase()} stopped travelling: enemies nearby.`);continue;}stepGoto(u);}
   titanProximityCheck();updateVision();
+  const sign=signStep();
   checkEnd();
   autoSave();
   if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
   refresh();
+  signTell(sign);
   supplyWarning();
 }
 // once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
@@ -1383,7 +1474,7 @@ function checkEnd(){
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
   if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing');}
-  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p>`,'Keep playing');}
+  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p><p>Its sleep is growing restless, and your lands will feel it.</p>`,'Keep playing');}
 }
 // ================= the ending when the titan falls =================
 // Moments worth telling at the end, kept as they happen. The first of each kind is saved with the game,
@@ -1660,7 +1751,7 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <section><h3>Founding and towns</h3><ul><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 5 stone and 1 gold, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
 <section><h3>The titan</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>It wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of it or strike it. ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> it wakes. It picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in its way is struck twice, so one defender can hold it a turn at most. It keeps its target until that town falls, and it doesn't show its route.</li><li><b>It grows</b>: every ${DIFF.titanLevelEvery} turns it gains a level (+20 HP, +1 attack), so waking it early means a weaker titan.</li><li><b>Hollow Riders</b> (mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per titan level; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once the titan wakes, one tears out of it every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>It smashes your palisades and temples on and next to its path, pounds an adjacent tower, and destroys any town it walks into. If it reaches your capital, you lose.</li><li><b>Titan spells</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): it sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit on it wakes it.</li></ul></section>
-<section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> the titan wakes.</li></ul></section>
+<section><h3>Dread</h3><ul><li><b>Signs of waking:</b> from Dread ${DIFF.signDread}, or once every Ashen and Iron Reach town has fallen, the sleeping titan troubles your lands every ${DIFF.signGap[0]} turns, then every ${DIFF.signGap[1]} (Dread 75) and ${DIFF.signGap[2]} (Dread 90). Each sign is marked on the map ${DIFF.signWarn} turns ahead. A <b>tremor</b> breaks palisades, roads and fields and takes ${DIFF.signTower} HP from towers and ${DIFF.signUnit} from units. A <b>flood</b> washes out roads by a river. The <b>dead rise</b> around one of your towns and burn it if nobody holds it. They stop once the titan wakes.</li><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>${DIFF.signDread}:</b> signs of waking begin. <b>100:</b> gates open near your towns. <b>100:</b> the titan wakes.</li></ul></section>
 <section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> this sheet</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
@@ -1726,6 +1817,7 @@ function draw(){
   for(const t of G.towns){const tl=T(t.x,t.y);if(!tl.explored)continue;drawTown(t,s);}
   // selected unit's hex: bright fill and outline under the units
   if(sel){const[cx,cy]=w2s(sel.x,sel.y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(255,236,170,.28)';ctx.fill();ctx.strokeStyle='#fff3c4';ctx.lineWidth=3.5;ctx.stroke();}
+  drawSignHexes(s);
   // units
   const civDrawn=new Set();
   {const ti=titan();if(ti&&ti.asleep&&G.heart&&T(G.heart.x,G.heart.y).explored){
@@ -1734,6 +1826,7 @@ function draw(){
     TAGS.heart=[hx,hy-s*(VK<1?1.7:1.4)];}}
   trackMoves();for(const u of[...G.units].sort(byDepth)){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}flushMarks();flushTags();if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
+  drawSignLabel(s);
   // ping: expanding rings when a unit is picked from the list or with N
   if(PING){const age=performance.now()-PING.t0;if(age>1400||!G.units.some(u=>u.id===PING.id))PING=null;else{const pu=G.units.find(u=>u.id===PING.id);const[cx,cy]=w2s(pu.x,pu.y);
     for(let k=0;k<2;k++){const a=((age/700)+k*.5)%1;ctx.strokeStyle=`rgba(255,240,190,${(1-a)*.95})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,s*(.5+a*1.3),0,7);ctx.stroke();}kick();}}
@@ -2014,8 +2107,9 @@ function updateTip(){
   if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}Yield ${yy.f}f ${yy.w}w ${yy.s}s${yy.o?' '+yy.o+' ore':''}${yy.g?' '+yy.g+'g':''}${yy.m?' '+yy.m+' mana':''} · Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold)</div>`;
+  if(G.sign&&G.sign.hexes.some(([a,b])=>a===x&&b===y)){const d=SIGNS[G.sign.k],n=G.sign.at-G.turn;h+=`<div style="color:${d.c}">In ${n} turn${n>1?'s':''}, ${d.what()}</div>`;}
   if(t.site)h+=`<div style="color:#ffd34a">${t.site==='ruin'?'Ancient ruins':'A village'}: move a unit here to explore</div>`;
-  if(t.road||t.imp)h+=`<div>${t.road?'Road':''}${t.road&&t.imp?', ':''}${t.imp?ORD[t.imp].n:''}${t.pill?' <span class="bad">(pillaged)</span>':''}</div>`;
+  if(t.road||t.imp)h+=`<div>${t.road?'Road':''}${t.road&&t.imp?', ':''}${t.imp?ORD[t.imp].n:''}${t.pill?' <span class="bad">(broken: a builder can repair it)</span>':''}</div>`;
   const tw=townAt(x,y);if(tw){h+=`<div><b>${tw.name}</b> (${CIV[tw.owner].n}, pop ${tw.pop}${tw.cap?', capital':''})</div>`;if(tw.owner==='p')h+=`<hr style="border-color:#333"><div class="m">Income per turn</div>${incomeHtml(tw)}`;}
   if(t.vis){for(const u of G.units)if(u.x===x&&u.y===y){const ut=UT[u.type];h+=`<div><b style="color:${CIV[u.team].c}">${ut.n}</b> ${u.hp}/${maxHp(u)} HP · ${atkOf(u)}/${ut.d+(u.pow||0)}${ut.ranged?' rng '+rangeOf(u):''} · mv ${ut.mv}</div>`;}}
   const su=selUnit();
