@@ -2049,13 +2049,18 @@ $('ordRow').addEventListener('click',e=>{const b=e.target.closest('button[data-a
 function toggleFS(){const no=()=>toast('Full screen is not available here.');try{if(document.fullscreenElement){document.exitFullscreen();return;}const el=document.documentElement;if(!el.requestFullscreen){no();return;}
   const p=el.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}).catch(no);}catch(e){no();}}
 // immersive: on a phone, any tap goes full screen (hides the browser's and Android's bars) until you leave the game
-const STANDALONE=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;let leftGame=false;
-document.addEventListener('pointerup',e=>{if(!IS_TOUCH||STANDALONE||leftGame||document.fullscreenElement||!document.fullscreenEnabled)return;
-  try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}catch(_){}},true);
-function leaveGame(){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}leftGame=true;
+// Checked at each tap, never remembered from page load: a tab that reloads while full screen can still report display-mode fullscreen for a moment.
+let leftGame=false,fsAsked=-1e9;
+const mode=m=>matchMedia(`(display-mode: ${m})`).matches;
+const isApp=()=>mode('standalone')||(mode('fullscreen')&&!document.fullscreenElement);
+const barsHidden=()=>!!document.fullscreenElement||(mode('fullscreen')&&innerHeight>=screen.height-40);
+function goFS(){if(!IS_TOUCH||leftGame||barsHidden()||!document.fullscreenEnabled||performance.now()-fsAsked<1000)return;fsAsked=performance.now();
+  try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{fsAsked=-1e9;});}catch(_){fsAsked=-1e9;}}
+document.addEventListener('pointerup',goFS,true);document.addEventListener('click',goFS,true);
+function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}leftGame=true;
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
-  if(STANDALONE){try{window.close();}catch(e){}}
-  showModal(`<h2>Game saved</h2><p>You can close this ${STANDALONE?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;});}
+  if(app){try{window.close();}catch(e){}}
+  showModal(`<h2>Game saved</h2><p>You can close this ${app?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;goFS();});}
 $('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH&&LS.getItem('codatlas-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}else if(v==='askjobs'){try{LS.setItem('codatlas-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
 let logSeen=0;
@@ -2186,7 +2191,7 @@ requestAnimationFrame(()=>{centerOn(G.L.x+4,G.L.y);
   <li>Scout east. The <b>Ashen Clans</b> hold the Marches; the <b>Iron Reach</b> lies past the mountains.</li>
   <li>You can't research. You learn units by destroying them and builder skills and perks by capturing towns.</li><li>Towns only train units. Your <b>builder</b> builds roads, farms, palisades, towers and temples.</li><li>Every enemy town sits on a <b>mana site</b>. Take one to power shamans and wizards.</li>
   <li>Raids start around turn ${DIFF.firstRaid}. Dread rises every turn; at 50 the Hollow Riders come, and at 100 the titan wakes. Kill the titan to win.</li></ul>
-  <p>${TX('Open the cheat sheet any time with <kbd>H</kbd> or the button at the top.','Open the cheat sheet any time from the ☰ Menu. Drag to pan, pinch to zoom, hold a hex for details.')}</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}${IS_TOUCH&&document.fullscreenEnabled?'<button data-m="fs">Begin full screen</button>':''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button><button data-m="help">Open cheat sheet</button></div>`,v=>{if(v==='help')showModal(helpHtml());else if(v==='fs'){closeModal();toggleFS();}else if(v==='cont'){const s=latestSlot();closeModal();loadGame(s.key);}});
+  <p>${TX('Open the cheat sheet any time with <kbd>H</kbd> or the button at the top.','Open the cheat sheet any time from the ☰ Menu. Drag to pan, pinch to zoom, hold a hex for details.')}</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}${IS_TOUCH&&document.fullscreenEnabled?'<button data-m="fs">Begin full screen</button>':''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button><button data-m="help">Open cheat sheet</button></div>`,v=>{if(v==='help')showModal(helpHtml());else if(v==='fs'){closeModal();goFS();}else if(v==='cont'){const s=latestSlot();closeModal();loadGame(s.key);}});
 });
 window.__G=()=>G;
 window.addEventListener('error',e=>{if(G)reportError('play',e.error||e.message);});
