@@ -952,7 +952,7 @@ function killUnit(u,by){
   if(u.team==='p'){logMsg(UT[u.type].structure?`Your tower was destroyed.`:`Your ${UT[u.type].n.toLowerCase()} has fallen.`,'bad');}
   else if(by&&by.team==='p'){G.kills++;logMsg(`Your ${UT[by.type].n.toLowerCase()} destroyed a ${UT[u.type].n.toLowerCase()}.`,'good');
     if(u.role==='wraith')logMsg('The Wraith is unbound. Your temple is safe for now.','good');
-    if(!UT[u.type].nolearn&&!G.known.has('u:'+u.type)){const first=![...G.known].some(k=>k[0]==='u'&&!START_KNOWN.includes(k));G.known.add('u:'+u.type);LEARNT.push({g:G,ty:u.type,foe:u.team,first});const up=Object.keys(UPG).find(k=>UPG[k]===u.type);logMsg(`You learned to train the ${UT[u.type].n}!${up?` You can also upgrade ${many(up)} to it while they are in supply.`:''}`,'tech');flushLearnt(900);}}
+    if(!UT[u.type].nolearn&&!G.known.has('u:'+u.type)){const first=![...G.known].some(k=>k[0]==='u'&&!START_KNOWN.includes(k));G.known.add('u:'+u.type);LEARNT.push({g:G,ty:u.type,foe:u.team,by:by.type,first});const up=Object.keys(UPG).find(k=>UPG[k]===u.type);logMsg(`You learned to train the ${UT[u.type].n}!${up?` You can also upgrade ${many(up)} to it while they are in supply.`:''}`,'tech');flushLearnt(900);}}
 }
 
 // ================= towns =================
@@ -2183,7 +2183,8 @@ const SCENES={
   tower:()=>['day','hills',['tree',282,162,70],['tower',196,226,196],['worker',72,236,112]],
   temple:()=>['night','plains',['glow',198,140,150],['temple',198,218,176],['worker',62,236,108]],
   train:(ty)=>['day','grass',['town_p',74,158,100],['town_p',74,158,0],[ty,182,240,196]],
-  learn:(ty,foe)=>['dawn','plains',[ty,132,206,112,foe,{rot:-1.45}],[ty,206,242,186]],
+  // whoever won the fight stands over the enemy; a unit type with no figure yet is stood in for by the learned one
+  learn:(ty,foe,by)=>['dawn','plains',[ty,132,206,112,foe,{rot:-1.45}],[hasArt(by)?by:ty,206,242,186]],
   taken:(civ)=>['ember','plains',['smoke',236,96,100],['smoke',120,84,80],['town_'+civ,176,190,196,civ],['banner',176,112,70],['spear',58,238,104],['bow',282,242,98]],
   nothing:()=>['ember','plains',['lumber',104,226,120],['quarry',220,226,128]],
   riders:()=>['dread','heart',['dwraith',66,178,92,'dread'],['dwraith',262,182,96,'dread'],['dwraith',160,238,180,'dread']],
@@ -2216,10 +2217,10 @@ const many=ty=>UT[ty].n.toLowerCase().replace(/(?<!sha)man$/,'men').replace(/([^
 function flushLearnt(wait){clearTimeout(learnTm);while(LEARNT.length&&LEARNT[0].g!==G)LEARNT.shift();if(LEARNT.length)learnTm=setTimeout(showLearnt,wait);}
 // waits its turn behind the enemy phase and any dialog that is already open
 function showLearnt(){if(!LEARNT.length||LEARNT[0].g!==G||BUSY||G.over||G.techOffer||!$('modal').hidden)return;
-  const{ty,foe,first}=LEARNT.shift(),u=UT[ty],up=Object.keys(UPG).find(k=>UPG[k]===ty),better=UPG[ty]&&G.known.has('u:'+UPG[ty])?UPG[ty]:null;
-  showInfo(`You learned to train ${many(ty)}`,`<p>${first?`You destroyed your first ${u.n.toLowerCase()}, and your people studied how it fights. <b>Every new kind of enemy you beat this way teaches you its unit.</b>`:`You destroyed one in battle, and your people studied how it fights.`}</p>`+
+  const{ty,foe,by,first}=LEARNT.shift(),u=UT[ty],up=Object.keys(UPG).find(k=>UPG[k]===ty),better=UPG[ty]&&G.known.has('u:'+UPG[ty])?UPG[ty]:null;
+  showInfo(`You learned to train ${many(ty)}`,`<p>${first?`Your ${UT[by].n.toLowerCase()} destroyed the first ${u.n.toLowerCase()}, and your people studied how it fights. <b>Every new kind of enemy you beat this way teaches you its unit.</b>`:`Your ${UT[by].n.toLowerCase()} destroyed one in battle, and your people studied how it fights.`}</p>`+
     `<p>${better?`Your towns already train the stronger ${UT[better].n.toLowerCase()}, so they will keep to that.`:`Your towns can now train ${many(ty)} for ${costStr(unitCost(ty))}.`}${up&&!better?` You can also upgrade ${many(up)} to ${many(ty)} while they are in supply.`:''}</p>`+
-    `<div class="stats"><div>Attack<b>${u.a}</b></div><div>Defense<b>${u.d}</b></div><div>Range<b>${u.r}</b></div><div>Moves<b>${u.mv}</b></div></div>`,'Continue',null,`learn/${ty}/${foe}`);}
+    `<div class="stats"><div>Attack<b>${u.a}</b></div><div>Defense<b>${u.d}</b></div><div>Range<b>${u.r}</b></div><div>Moves<b>${u.mv}</b></div></div>`,'Continue',null,`learn/${ty}/${foe}/${by}`);}
 // ---------- the painter: flat shapes and ink lines, like the pieces ----------
 const PAINT={line:1,shade:'rgba(34,21,13,.28)',tree:'#7f8d55',road:'#f0dcae',stone:'#b39a6c',wood:'#a8743c',wood2:'#8a6238',rope:'#f0dcae',farm:['#b98a4a','#9aa258','#7d5a2e','#c5c581','#e0b046'],
   sky:{day:{b:['#cfc49a','#dccfa4','#e8dab1','#f2e6c3'],sun:'#fbf3da',m:['#c4b18c','#efe0ba'],smoke:'#8a7a62'},dawn:{b:['#c9a184','#dab48c','#e8c997','#f3deac'],sun:'#fff3d0',m:['#b8977c','#f2dcae'],smoke:'#8a6a56'},
@@ -2228,6 +2229,7 @@ const PAINT={line:1,shade:'rgba(34,21,13,.28)',tree:'#7f8d55',road:'#f0dcae',sto
     ember:{plains:['#d0a07a','#ba8762','#8a5c40'],hills:['#c79a78','#b08060','#80563e']},night:{plains:['#bcc0b0','#a6ac9e','#757d74'],heart:['#a5a8c4','#8f92b2','#63668a']}}};
 const jag=(i,k)=>{const v=Math.sin(i*127.1+k*311.7)*43758.5453;return v-Math.floor(v);};
 function poly(g,pts,fill,lw,close=true){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(lw){g.strokeStyle=INK;g.lineWidth=lw;g.stroke();}}
+const hasArt=ty=>!!FIG[ty];
 function paintScene(g,sky,land,ps,k){
   const S=PAINT.sky[sky],L=(PAINT.land[sky]||{})[land]||PAINT.land[land],W=ART_W,H=ART_H,sx=S.x||200,sy=S.y||84;
   g.fillStyle=S.b[0];g.fillRect(-20,-ART_UP-9,W+40,H+ART_UP+ART_DN+60);
