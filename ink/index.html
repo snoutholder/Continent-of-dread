@@ -1790,8 +1790,8 @@ const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot
 // the titan and its glow go underneath, so they never cover the units around it
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
 // targets in reach: a red circle on top of the pieces, edged in dark and white so it shows against red units and towns
-function drawTargets(s){if(BUSY||!selUnit())return;for(const{t}of TARGETS.values()){const[cx,cy]=w2s(t.x,t.y),r=s*(t.type==='titan'?1.3:.84);
-  for(const[c,lw]of[['#0b0908',.25],['#fff',.18],['#ff2a1c',.1]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(lw*30,s*lw);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();}}}
+function drawTargets(s){if(BUSY||!selUnit())return;for(const{t}of TARGETS.values()){const[cx,cy]=w2s(t.x,t.y),r=s*(t.type==='titan'?1.3:.8);
+  for(const[c,lw]of[['#0b0908',.17],['#fff',.125],['#ff2a1c',.075]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(lw*22,s*lw);ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();}}}
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
@@ -1811,7 +1811,7 @@ function draw(){
       if(lk.has(i)){const px=cx+s*.42,py=cy-s*.5;ctx.fillStyle='#f0c94a';ctx.strokeStyle='#1a1408';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,Math.max(3.5,s*.13),0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(px,py+s*.13);ctx.lineTo(px,py+s*.3);ctx.stroke();}}
     for(const[x,y]of within(stown.x,stown.y,stown.pop>=4?2:1)){const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.98);ctx.fillStyle='rgba(224,184,86,.08)';ctx.fill();}}
   if(sel&&REACH){for(const[i,n]of REACH){if(n.start)continue;if(!canEnd(sel,n,i))continue;const[cx,cy]=w2s(n.x,n.y);hexPath(cx,cy,s*.9);ctx.fillStyle=n.cap?'rgba(220,60,40,.3)':'rgba(255,255,255,.2)';ctx.fill();ctx.strokeStyle=n.cap?'rgba(255,110,90,.8)':'rgba(255,255,255,.75)';ctx.lineWidth=1.8;ctx.stroke();}
-    for(const tg of TARGETS.values()){const[cx,cy]=w2s(tg.t.x,tg.t.y);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(255,60,40,.38)';ctx.fill();}}
+    for(const tg of TARGETS.values()){const[cx,cy]=w2s(tg.t.x,tg.t.y);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(255,60,40,.25)';ctx.fill();}}
   {const ring=(x,y,r,col,fill)=>{for(const[a,b]of within(x,y,r)){const[cx,cy]=w2s(a,b);hexPath(cx,cy,s*.98);if(fill){ctx.fillStyle=fill;ctx.fill();}if(dist(x,y,a,b)===r||!fill){ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();}}};
     if(sel&&UT[sel.type].ranged)ring(sel.x,sel.y,rangeOf(sel),'rgba(240,200,80,.55)','rgba(240,200,80,.06)');
     if(false&&sel&&sel.type==='worker'){for(const tw of G.units)if(tw.team==='p'&&tw.type==='tower'){for(const[a,b]of within(tw.x,tw.y,TOWER_GAP-1)){if(!T(a,b).explored)continue;const[cx,cy]=w2s(a,b);hexPath(cx,cy,s*.9);ctx.fillStyle='rgba(220,60,50,.22)';ctx.fill();}ring(tw.x,tw.y,UT.tower.r,'rgba(150,190,240,.45)',null);}

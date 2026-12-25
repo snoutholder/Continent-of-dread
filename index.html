@@ -1551,7 +1551,7 @@ const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
 // targets in reach: a red circle on top of the pieces, edged in dark and white so it shows against red units and towns;
 // over a town it stays open at the bottom, clear of the name
 function drawTargets(s){if(BUSY||!selUnit())return;for(const{t}of TARGETS.values()){const[cx,cy]=w2s(t.x,t.y),r=s*(t.type==='titan'?.9:.72),gap=T(t.x,t.y).town?Math.PI*.18:0;
-  for(const[c,lw]of[['#0b0908',.25],['#fff',.18],['#ff2a1c',.1]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(lw*30,s*lw);ctx.beginPath();ctx.arc(cx,cy,r,Math.PI-gap,Math.PI*2+gap+(gap?0:Math.PI));ctx.stroke();}}}
+  for(const[c,lw]of[['#0b0908',.17],['#fff',.125],['#ff2a1c',.075]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(lw*22,s*lw);ctx.beginPath();ctx.arc(cx,cy,r,Math.PI-gap,Math.PI*2+gap+(gap?0:Math.PI));ctx.stroke();}}}
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
