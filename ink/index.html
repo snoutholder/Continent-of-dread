@@ -259,6 +259,7 @@ const TER={
   heart:{n:'The Dread Heart',f:0,w:0,s:0,def:.25,mv:1,c:'#4a2457'},
   ocean:{n:'Sea',f:0,w:0,s:0,def:0,mv:Infinity,c:'#1f5a6c'}
 };
+const ROCK_SITES=10; // rock deposits on a new map
 const RINGS=['The Landing','The Marches','The Iron Reach'];
 // ================= difficulty knobs =================
 // The prototype is tuned easy. Raise these to make the game harder.
@@ -359,7 +360,7 @@ const ORD={
   tower:{n:'Tower',struct:1,desc:'A stationary ranged defender (attack 5, defense 7, range 2, 20 HP). Replaces any improvement on its hex, and nobody can work that hex. Must be 3+ hexes from your other towers. Upkeep 1 stone and 1 gold a turn'},
   temple:{n:'Temple',struct:1,desc:'Only on a mana site. When one of your towns works the site, it gives mana every turn'},
   lumber:{n:'Lumber camp',desc:'+1 wood on forest'},
-  quarry:{n:'Quarry',desc:'+1 stone on hills'},
+  quarry:{n:'Quarry',desc:'+1 stone on hills, or +2 on a rock deposit'},
   pasture:{n:'Pasture',desc:'+2 gold on plains or hills (a farm gives food instead)'}
 };
 // structures: cost rises with how many you have now (built plus under way), plus upkeep each turn
@@ -546,6 +547,9 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
    cands.sort(()=>Math.random()-.5);const placed=[];
    for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
+  // rock deposits: rare, on open flat ground, with one a short walk from the landing
+  {const c=G.tiles.filter(t=>(t.t==='grass'||t.t==='plains')&&!t.town&&!t.mana&&!t.iron&&!t.site&&!t.imp&&!t.road&&dist(t.x,t.y,G.L.x,G.L.y)>=2).sort(()=>Math.random()-.5),near=t=>dist(t.x,t.y,G.L.x,G.L.y)<=5,placed=[];
+   for(const t of c.filter(near).slice(0,1).concat(c)){if(placed.length>=ROCK_SITES)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.rock=true;placed.push(t);}}
   // player start
   // every unit gets its own hex: the settler by the river, the builder beside it, soldiers around them, the scout farthest inland
   const L=G.L,used=new Set(),open=within(L.x,L.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town);
@@ -749,6 +753,8 @@ function netOf(t){return t&&t.owner==='p'?G.nets[t.net]:null;}
 function seatTown(){const ts=pTowns();return ts.find(t=>t.seat)||ts.sort((a,b)=>b.pop-a.pop)[0]||null;}
 function connBonus(t){const n=netOf(t);return n?Math.min(3,n.towns.length-1):0;}
 function manaYield(tl){return tl.mana&&tl.imp==='temple'&&!tl.pill&&(tl.io||'p')==='p'?DIFF.manaPerTemple+(G&&G.known.has('p:leylore')?1:0):0;}
+// a rock deposit gives stone to the town that works it, and a quarry on it digs out more than one on hills
+const ROCK_STONE=2,quarryStone=tl=>tl.rock?2:1;
 function tileYield(tl,town){
   const tr=TER[tl.t];let f=tr.f,w=tr.w,s=tr.s;
   if(tl.pill)return{f:0,w:0,s:0,o:0,g:0,m:0};
@@ -756,7 +762,8 @@ function tileYield(tl,town){
   if(tl.river)f+=1;
   if(tl.imp==='farm')f+=1;
   if(tl.imp==='lumber')w+=1;
-  if(tl.imp==='quarry')s+=1;
+  if(tl.rock)s+=ROCK_STONE;
+  if(tl.imp==='quarry')s+=quarryStone(tl);
   if(tl.imp==='pasture')g+=2;
   const m=manaYield(tl);
   return{f,w,s,o,g,m};
@@ -790,9 +797,9 @@ function incomeParts(t){
   const rows=new Map(),cnt=new Map();const add=(label,k,v)=>{if(!v&&!/pillaged/.test(label))return;if(!rows.has(label))rows.set(label,{label,f:0,w:0,s:0,o:0,g:0,m:0});rows.get(label)[k]+=v;const ck=label+'|'+k;cnt.set(ck,(cnt.get(ck)||0)+1);};
   const tileParts=(tl,pre)=>{if(tl.pill){add(pre+'pillaged (nothing until repaired)','f',0);return;}const tr=TER[tl.t];
     add(pre+tr.n,'f',tr.f);add(pre+tr.n,'w',tr.w);add(pre+tr.n,'s',tr.s);
-    if(tl.river)add(pre+'River','f',1);if(tl.iron)add(pre+'Iron deposit','o',1);
+    if(tl.river)add(pre+'River','f',1);if(tl.iron)add(pre+'Iron deposit','o',1);if(tl.rock)add(pre+'Rock deposit','s',ROCK_STONE);
     if(tl.imp==='mine'){add(pre+'Mine','o',2);add(pre+'Mine','g',1);}if(tl.imp==='farm')add(pre+'Farm','f',1);
-    if(tl.imp==='lumber')add(pre+'Lumber camp','w',1);if(tl.imp==='quarry')add(pre+'Quarry','s',1);if(tl.imp==='pasture')add(pre+'Pasture','g',2);
+    if(tl.imp==='lumber')add(pre+'Lumber camp','w',1);if(tl.imp==='quarry')add(pre+'Quarry','s',quarryStone(tl));if(tl.imp==='pasture')add(pre+'Pasture','g',2);
     const m=manaYield(tl);if(m)add(pre+'Temple on mana site','m',m);};
   const ct=Object.assign({},T(t.x,t.y),{pill:false});tileParts(ct,'Town hex: ');add('Town hex: town bonus','f',1);add('Town hex: town bonus','w',1);add('Town hex: town bonus','s',1);
   for(const i of t.worked)tileParts(G.tiles[i],'Worked ');
@@ -1620,7 +1627,7 @@ function orderWhy(u,k){const t=T(u.x,u.y);
   if(k==='tower'){if(t.town)return'not on a town';if(milAt(u.x,u.y))return'a unit is standing here';if(towerBlocked(u.x,u.y))return`too close to another tower (needs ${TOWER_GAP}+ hexes apart)`;return'';}
   if(k==='temple')return!t.mana?'only on a mana site (blue swirl)':t.pill?'repair the pillaged temple instead':'already has a temple';
   if(t.town)return'not on a town tile';if(k==='road')return t.road?'already has a road':'';if(k==='repair')return'nothing pillaged or damaged here';if(t.pill)return'repair it first';if(t.imp===k)return'already built';if(t.imp==='temple')return'would destroy the temple';
-  return{farm:'needs grassland, plains or river (not forest or hills)',lumber:'needs forest',quarry:'needs hills',pasture:'needs plains or hills',mine:'needs hills or an iron deposit'}[k]||'';}
+  return{farm:'needs grassland, plains or river (not forest or hills)',lumber:'needs forest',quarry:'needs hills or a rock deposit',pasture:'needs plains or hills',mine:'needs hills or an iron deposit'}[k]||'';}
 function orderAvail(u,k){
   const t=T(u.x,u.y);if(!G.known.has('o:'+k))return null;
   const mas=G.known.has('p:masonry')?1:0;
@@ -1635,7 +1642,7 @@ function orderAvail(u,k){
   if(t.imp===k||t.imp==='temple')return null;
   if(k==='farm')return(t.t==='grass'||t.t==='plains'||(t.river&&t.t!=='forest'&&t.t!=='hills'))?2:null;
   if(k==='lumber')return t.t==='forest'?2:null;
-  if(k==='quarry')return t.t==='hills'?3:null;
+  if(k==='quarry')return(t.t==='hills'||t.rock)?3:null;
   if(k==='pasture')return(t.t==='plains'||t.t==='hills')?2:null;
   if(k==='mine')return(t.t==='hills'||t.iron)?3:null;
   return null;
@@ -1912,12 +1919,14 @@ return{
   crypt(g){FP(g,'M20 92V46Q20 20 50 20Q80 20 80 46V92Z',STONE);FP(g,'M37 92V60Q37 48 50 48Q63 48 63 60V92Z','#4fae55');FI(g,'M50 14V4M45 8H55M50 26V40M44 32H56',4.5);FI(g,'M10 92H90',5);},
   ruin(g){FP(g,'M12 40V30H54V40Z',PAGE);for(const x of[20,46])FP(g,`M${x-6} 40H${x+6}V84H${x-6}Z`,PAGE);FP(g,'M66 84V60L72 54L78 62V84Z',PAGE);FP(g,'M6 84H94V92H6Z',STONE);},
   village(g){for(const[x,w,h]of[[34,48,58],[73,38,44]]){FI(g,`M${x-5} ${92-h-9}L${x+3} ${92-h+4}M${x+5} ${92-h-9}L${x-3} ${92-h+4}`,4);FP(g,`M${x-w/2} 92L${x} ${92-h}L${x+w/2} 92Z`,'#f0cf7c');FP(g,`M${x-7} 92L${x} ${92-h*.42}L${x+7} 92Z`,INK,0);}},
+  ore(g){const bar=(x,y,c,t)=>{FP(g,`M${x} ${y}L${x+7} ${y-20}H${x+37}L${x+44} ${y}Z`,c);FP(g,`M${x+7} ${y-20}L${x+13} ${y-28}H${x+31}L${x+37} ${y-20}Z`,t);};bar(4,90,'#6f93b3','#cfe3f2');bar(52,90,'#6f93b3','#cfe3f2');bar(28,61,'#8fb0cb','#eaf4fb');},
+  rocks(g){FP(g,'M20 72L26 38L46 22L70 28L84 52L82 74Z','#b9b2a4');FP(g,'M46 22L70 28L60 44L38 42Z','#e9e3d4',3);FP(g,'M4 92L8 70L24 62L42 72L46 92Z','#9d9688');FP(g,'M8 70L24 62L42 72L26 78Z','#d8d1c1',3);FP(g,'M50 92L54 72L72 62L92 72L96 92Z','#aaa396');FP(g,'M54 72L72 62L92 72L74 78Z','#e2dbcb',3);},
   mine(g){FP(g,'M6 92Q14 34 50 32Q86 34 94 92Z','#a59c8b');FP(g,'M30 92V58H70V92Z',INK);FL(g,'M30 90V56M70 90V56M24 54H76',WOOD,6);FL(g,'M40 88L60 70',WOOD,3);FP(g,'M48 66Q62 62 68 78Q62 71 48 66Z',STEEL,3);},
   lumber(g){for(const[x,y]of[[26,78],[52,78],[39,56]]){FC(g,x,y,13,'#e5bf7c');FC(g,x,y,5,'#e5bf7c',2.6);}FL(g,'M84 90L72 36',WOOD);axeHead(g,72,32,1,.62);},
   quarry(g){FP(g,'M8 62H44V92H8Z',PAGE);FP(g,'M50 62H92V92H50Z',STONE);FP(g,'M28 32H66V60H28Z',PAGE);FI(g,'M58 70V82M20 72H32',3);},
   pasture(g){FI(g,'M41 60V74M61 60V74',6);FP(g,'M34 62Q20 60 24 46Q26 34 38 36Q44 24 56 29Q68 26 71 38Q84 42 78 54Q74 64 62 60Q52 68 44 60Q40 64 34 62Z',PAGE);FP(g,'M32 36Q18 34 13 46Q12 54 21 54Q30 52 32 36Z',INK,0);FL(g,'M12 92V66M50 92V72M88 92V66M6 74H94M6 85H94',WOOD,3);}
 };})();
-const SIDED=new Set(['skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture']);
+const SIDED=new Set(['skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks']);
 const FCACHE=new Map();
 // figures are inked at stepped sizes and scaled down a touch, so zooming doesn't redraw them all
 function figure(n,team,tier,px){let q=16;while(q<px)q=Math.ceil(q*1.2);const k=n+(SIDED.has(n)?'':team)+tier+'@'+q;let c=FCACHE.get(k);if(c)return c;if(FCACHE.size>260)FCACHE.clear();
@@ -1961,7 +1970,7 @@ function marks(u,s,cx,cy,r,by0,barY,badgeY=by0+r*.06){const ut=UT[u.type],civ=!!
 const hidden=(u,isSel,an)=>{if(!T(u.x,u.y).town||an||isSel||u.team!=='p')return false;const o=G.units.filter(q=>q!==u&&q.team==='p'&&q.x===u.x&&q.y===u.y&&!animPos(q));return o.length>0&&(!!UT[u.type].civ||o.some(q=>q===selUnit()));};
 let LAND=null,LAND_T=0;
 // changes whenever anything drawn on the landscape sheet changes
-function landKey(){let k=0;for(let i=0;i<G.tiles.length;i++){const t=G.tiles[i];if(!t.explored)continue;const v=1+(t.road?2:0)+(t.pill?4:0)+(t.town?8:0)+(t.crypt?16:0)+(t.iron?32:0)+(t.site?64:0)+(t.imp?128*(1+t.imp.charCodeAt(0)+t.imp.length):0)+(t.io?t.io.length*65536:0)+(t.ro?t.ro.length*524288:0);k=(Math.imul(k,31)+Math.imul(v,i+7))|0;}return k;}
+function landKey(){let k=0;for(let i=0;i<G.tiles.length;i++){const t=G.tiles[i];if(!t.explored)continue;const v=1+(t.road?2:0)+(t.pill?4:0)+(t.town?8:0)+(t.crypt?16:0)+(t.iron?32:0)+(t.site?64:0)+(t.rock?1073741824:0)+(t.imp?128*(1+t.imp.charCodeAt(0)+t.imp.length):0)+(t.io?t.io.length*65536:0)+(t.ro?t.ro.length*524288:0);k=(Math.imul(k,31)+Math.imul(v,i+7))|0;}return k;}
 function blitLand(w,h,s,dpr){
   const key=landKey(),mx=Math.round(w*.25),my=Math.round(h*.3),L=LAND,same=L&&L.g===G&&L.n===key&&L.art===ARTV&&L.w===w&&L.h===h&&L.dpr===dpr,now=performance.now();
   if(same&&L.s!==s){const k=s/L.s,x0=L.x*k-cam.x,y0=L.y*k-cam.y;if(L.want!==s){L.want=s;LAND_T=now;}
@@ -1976,7 +1985,8 @@ function blitLand(w,h,s,dpr){
 const onScreen=(w,h,s)=>{const v=[];for(const t of G.tiles){if(!t.explored)continue;const[cx,cy]=w2s(t.x,t.y);if(cx<-s*2||cy<-s*2.5||cx>w+s*2||cy>h+s*2.5)continue;v.push([t,cx,cy]);}return v;};
 const crn=(cx,cy,s,i)=>{const a=Math.PI/180*(60*i-30);return[cx+s*Math.cos(a),cy+s*Math.sin(a)*VK];};
 function regions(v,s){ctx.strokeStyle='rgba(255,96,72,.6)';ctx.lineWidth=Math.max(1.5,s*.07);ctx.setLineDash([s*.2,s*.15]);ctx.beginPath();const EV=[[0,1],[5,0],[4,5],[3,4],[2,3],[1,2]];for(const[t,cx,cy]of v){if(t.t==='ocean')continue;DIRS[t.y&1].forEach(([dx,dy],d)=>{const nx=t.x+dx,ny=t.y+dy;if(!inb(nx,ny))return;const o=T(nx,ny);if(o.ring>t.ring&&o.t!=='ocean'){const A=crn(cx,cy,s,EV[d][0]),B=crn(cx,cy,s,EV[d][1]);ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);}});}ctx.stroke();ctx.setLineDash([]);}
-function ironMark(cx,cy,s){const ix=cx-s*.52,iy=cy-s*.36*VK,r=Math.max(7,s*.21);ctx.fillStyle='#cfe0ee';ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ix,iy-r);ctx.lineTo(ix+r,iy);ctx.lineTo(ix,iy+r);ctx.lineTo(ix-r,iy);ctx.closePath();ctx.stroke();ctx.fill();ctx.fillStyle=INK;ctx.font=`800 ${r*.95}px ${LF}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Fe',ix,iy+1);ctx.textBaseline='alphabetic';}
+// a bare deposit fills much of its hex; beside a building it is smaller, in the upper left
+function depositMark(t,cx,cy,s){const z=s*(t.iron?.76:.9)*(t.imp?1:1.4),x=cx-s*(t.imp?.46:.24),y=cy-s*(t.imp?.34:.2),n=t.iron?'ore':'rocks';spr(n,x,y+z*.41,z);}
 const VK=1,TABLE='#050406',ARTV=0;
 // terrain symbols are drawn once per zoom level, then stamped
 const STAMPS=new Map();let STAMP_S=0;
@@ -1998,7 +2008,7 @@ const SYM={
 function drawLand(w,h,s){const v=onScreen(w,h,s);
   for(const[t,cx,cy]of v){const c=stamp(t.t,hash(t.x,t.y,2)*3|0,s),z=s*2.4;ctx.drawImage(c,cx-z/2,cy-z/2,z,z);}
   regions(v,s);drawRivers(s,[[INK,Math.max(5,s*.3)],['#3f9fe8',Math.max(3,s*.19)]]);drawRoads(w,h,s);
-  for(const[t,cx,cy]of v){if(t.imp)drawImp(t,cx,cy,s);if(t.crypt){hexPath(cx,cy,s*.84);ctx.strokeStyle='#7fe07a';ctx.lineWidth=Math.max(2,s*.08);ctx.setLineDash([s*.14,s*.1]);ctx.stroke();ctx.setLineDash([]);spr('crypt',cx,cy+s*.5,s*1.35);}if(t.site)spr(t.site==='ruin'?'ruin':'village',cx,cy+s*.5,s*1.35);if(t.iron)ironMark(cx,cy,s);}}
+  for(const[t,cx,cy]of v){if(t.imp)drawImp(t,cx,cy,s);if(t.crypt){hexPath(cx,cy,s*.84);ctx.strokeStyle='#7fe07a';ctx.lineWidth=Math.max(2,s*.08);ctx.setLineDash([s*.14,s*.1]);ctx.stroke();ctx.setLineDash([]);spr('crypt',cx,cy+s*.5,s*1.35);}if(t.site)spr(t.site==='ruin'?'ruin':'village',cx,cy+s*.5,s*1.35);if(t.iron||t.rock)depositMark(t,cx,cy,s);}}
 function drawImp(t,cx,cy,s){const k=t.imp,io=t.io||'p';ctx.save();if(t.pill)ctx.globalAlpha=.5;
   if(k==='farm'){const F=['#e6b23c','#7fa03c','#8a5a2c','#7fa03c','#8a5a2c','#e6b23c'],w=s*.56,h=s*.25;for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=cx-w+c*w,y=cy-h*1.5+r*h;ctx.fillStyle=F[r*2+c];ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.6,s*.06);ctx.strokeRect(x,y,w,h);}}
   else if(k==='palisade'){for(let i=0;i<18;i++){const a=i/18*Math.PI*2-Math.PI/2,px=cx+Math.cos(a)*s*.74,py=cy+Math.sin(a)*s*.68,w=s*.08,h=s*.14;ctx.beginPath();ctx.moveTo(px-w,py+h);ctx.lineTo(px-w,py-h*.5);ctx.lineTo(px,py-h*1.3);ctx.lineTo(px+w,py-h*.5);ctx.lineTo(px+w,py+h);ctx.closePath();ctx.fillStyle=i%6===0?CIV[io].f:'#b27a40';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();ctx.fill();}}
@@ -2073,7 +2083,7 @@ function townPanel(t){
   if(t.owner!=='p'){const g=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;return`<h2>${t.name}${t.cap?' ★':''}</h2><div class="m">${CIV[t.owner].n}${t.cap?' · capital':''}${t.str!=null?' · '+['weak','middling','strong'][t.str]+' town':''}</div><p>Population ${t.pop}. Built on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}. Walls: ${t.wall?'+'+t.wall*100+'% defense':'none'}.</p><p class="m">Garrison seen: ${g} unit${g!==1?'s':''} nearby. Kill the unit in the town, then walk a melee unit in to take it.</p>`;}
   const n=netOf(t),y=townOutput(t),need=growthNeed(t);
   let h=`<h2>${t.name}${t.seat?' <small class="m">(seat)</small>':''}</h2><div class="m tut">Population ${t.pop}/8 · works radius ${t.pop>=4?2:1} · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}${t.orig?` · taken from ${CIV[t.orig].n}`:''}</div>`;
-  let bot='';const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more.</div></div></details>`;
+  let bot='';const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more. A rock deposit gives 2 stone, and a quarry on it adds 2 more.</div></div></details>`;
   bot+=`<div class="stats"><div>Food<b>${y.f}</b></div><div>Wood<b>${y.w}</b></div><div>Stone<b>${y.s}</b></div><div>Ore<b>${y.o}</b></div><div>Gold<b>${Math.round(y.g*10)/10}</b></div>${y.m?`<div>Mana<b>${y.m}</b></div>`:''}</div>`+incomeBox;
   const gr=growthRate(t,y);
   bot+=`<div class="m">Growth ${Math.floor(t.growth)}/${need} (+${Math.round(gr*10)/10}/turn${connBonus(t)?`, +${connBonus(t)*10}% from roads`:''}${T(t.x,t.y).river?', +20% river':''})</div><div class="bar2"><i style="width:${Math.min(100,t.growth/need*100)}%"></i></div>`;
@@ -2117,7 +2127,7 @@ function updateTip(){
   if(IS_TOUCH&&tg0){const fr=REACH.get(tg0.from),c=combatCalc(su0,tg0.t,tg0.ranged,fr.x,fr.y),e=tg0.t,et=UT[e.type];
     h=`<h4>${tg0.ranged?'Shoot':'Attack'}: deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg0.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</h4>${c.dmg>=e.hp?'<div class="good">Can kill</div>':''}<div><b style="color:${CIV[e.team].c}">${et.n}</b> ${e.hp}/${maxHp(e)} HP · ${atkOf(e)}/${et.d+(e.pow||0)}</div><div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;}
   else{h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4>`;
-  if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}Yield ${yy.f}f ${yy.w}w ${yy.s}s${yy.o?' '+yy.o+' ore':''}${yy.g?' '+yy.g+'g':''}${yy.m?' '+yy.m+' mana':''} · Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
+  if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}${t.rock?'<b>Rock deposit</b> · ':''}Yield ${yy.f}f ${yy.w}w ${yy.s}s${yy.o?' '+yy.o+' ore':''}${yy.g?' '+yy.g+'g':''}${yy.m?' '+yy.m+' mana':''} · Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold)</div>`;
   if(G.sign&&G.sign.hexes.some(([a,b])=>a===x&&b===y)){const d=SIGNS[G.sign.k],n=G.sign.at-G.turn;h+=`<div style="color:${d.c}">In ${n} turn${n>1?'s':''}, ${d.what()}</div>`;}
