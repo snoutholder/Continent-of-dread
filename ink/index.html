@@ -205,6 +205,8 @@ body.compact .card .row{margin-top:8px}
 .fin-s{justify-content:flex-start;gap:20px}.fin-s ol{flex-wrap:wrap;gap:16px 0}.fin-s li{flex:0 0 33.33%}.fin-s li::before{display:none}
 .fin-b{left:20px;justify-content:center;flex-wrap:wrap}.fin-s{padding-bottom:130px}}
 @media(prefers-reduced-motion:reduce){.fin *,.fin-t{animation:none!important}.fin .crk{fill:#8a5cb8}}
+/* a small figure in each training button */
+.opt.fig,body.compact .opt.fig{position:relative;padding-left:46px}.opt.fig .por{position:absolute;float:none;left:5px;top:50%;margin:0;width:36px;height:36px;transform:translateY(-50%)}
 /* pictures in dialogs */
 .card.arty{display:flex;padding:0;overflow:hidden;max-width:700px}.art{position:relative;flex:0 0 38%;min-height:230px;background:#0b0908}.art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.art.none,.thumb.none{display:none}
 .arty .tx{flex:1;align-self:center;padding:20px 24px;overflow:auto;max-height:90vh}body.compact .card.arty{padding:0;max-width:640px}body.compact .arty .tx{padding:12px 16px;max-height:94vh}
@@ -2100,7 +2102,7 @@ function townPanel(t){
   {const rc=recruitCost(t),rb=recruitBlock(t);h+=`<button class="opt" data-a="recruit" ${rb?'disabled':''} title="Coax locals to join: +1 population now. Gets pricier every time you do it, in any town."><span>Recruit locals (+1 pop)</span><small>${rb&&rb!=='Not enough resources'&&rb!=='Not enough gold'?rb:costStr(rc)}</small></button>`;}
   h+=`<h3>Units</h3><div class="m tut">Every unit except the scout takes 1 population from the town. Once you have 2 of a type, each extra one costs 25% more (builders 40%).</div>`;
   for(const k of PLAYER_UNITS){if(!G.known.has('u:'+k))continue;const b=buildBlock(t,'u:'+k);const ut=UT[k];const soft=b&&b.startsWith('Needs population');
-    h+=`<button class="opt" data-a="buy:u:${k}" ${b?'disabled':''} title="${ut.note}"><span>${ut.n}${unitCount(k)?` <small class="m">(have ${unitCount(k)}${unitMult(k)>1?`, +${Math.round((unitMult(k)-1)*100)}%`:''})</small>`:''}</span><small>${b||priceStr(t,'u:'+k)}</small></button>`;}
+    h+=`<button class="opt fig" data-a="buy:u:${k}" ${b?'disabled':''} title="${ut.note}">${portrait(k,'p')}<span>${ut.n}${unitCount(k)?` <small class="m">(have ${unitCount(k)}${unitMult(k)>1?`, +${Math.round((unitMult(k)-1)*100)}%`:''})</small>`:''}</span><small>${b||priceStr(t,'u:'+k)}</small></button>`;}
   return h+`<h3>Town</h3><div class="m">Population ${t.pop}/8 · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}</div>`+bot;
 }
 function overviewPanel(){
