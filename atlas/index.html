@@ -935,10 +935,53 @@ function combatCalc(att,def,ranged,fx,fy){
 }
 const floaters=[],battles=[];let BUSY=false;const sleep=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
 function floatText(x,y,text,color){floaters.push({x,y,text,color,t0:performance.now()});kick();}
+// ---------- missiles: arrows from bows and towers, bolts from crossbows, energy bolts from casters ----------
+const SHOTS={arrow:{ms:400,arc:.2},bolt:{ms:260,arc:.04},spell:{ms:420,arc:0}},SHOT_FLAT=true,SHOT_HIT=400;
+const shotKind=type=>UT[type].caster||type==='wraith'||type==='dwraith'?'spell':type==='xbow'?'bolt':'arrow';
+const SPELL_COL={mana:{glow:'70,150,255',c:'#3f92ff',lite:'#d8ecff'},dread:{glow:'168,80,255',c:'#a04cf0',lite:'#f0dcff'}};
+const spellCol=b=>SPELL_COL[b.type==='wraith'||b.type==='dwraith'?'dread':'mana'];
+// a shooter that moves first lets fly only once it has stopped gliding
+function gliding(id){const a=ANIM.get(id);return!!a&&performance.now()<a.t0+a.seg*(a.pts.length-1);}
+function drawShot(b,ax,ay,dx,dy,k,s){
+  const S=SHOTS[b.kind],L=Math.hypot(dx-ax,dy-ay)||1,ux=(dx-ax)/L,uy=(dy-ay)/L,p=.12+.88*k,arc=S.arc*L;
+  const x=ax+(dx-ax)*p,y=ay+(dy-ay)*p-Math.sin(p*Math.PI)*arc,ang=Math.atan2(uy*L-Math.cos(p*Math.PI)*Math.PI*arc,ux*L);
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.lineCap='round';ctx.lineJoin='round';
+  if(b.kind==='spell')drawSpellBolt(b,s,Math.min(1,k*3));else drawArrow(b,s,b.kind==='bolt');
+  ctx.restore();}
+// drawn pointing right with the tip at 0,0; one unit is the length of the missile
+function drawArrow(b,s,bolt){
+  const u=bolt?Math.max(17,s*.62):Math.max(25,s*.98),w=bolt?.13:.06,ink=bolt?.1:.055,hl=bolt?.36:.22,hw=bolt?.17:.1,vl=bolt?.3:.24,vh=bolt?.17:.12;
+  ctx.scale(u,u);
+  const len=bolt?1.9:.8,g=ctx.createLinearGradient(-1-len,0,-.9,0),tc=SHOT_FLAT?'34,21,13':'255,250,235';g.addColorStop(0,`rgba(${tc},0)`);g.addColorStop(1,`rgba(${tc},${bolt?.6:.35})`);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-1-len,0);ctx.lineTo(-.9,-w*.9);ctx.lineTo(-.9,w*.9);ctx.closePath();ctx.fill();
+  const line=(c,lw)=>{ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(-1,0);ctx.lineTo(-hl*.7,0);ctx.stroke();};
+  ctx.strokeStyle=INK;ctx.lineWidth=ink*1.6;ctx.fillStyle=CIV[b.team].f||CIV[b.team].c;
+  for(const d of[-1,1]){ctx.beginPath();ctx.moveTo(-1+vl,0);ctx.lineTo(-1+vl*.55,d*vh);ctx.lineTo(-1.08,d*vh);ctx.lineTo(-1,0);ctx.closePath();ctx.stroke();ctx.fill();}
+  line(INK,w+ink*1.6);line(bolt?'#8a5a30':'#d9a765',w);
+  ctx.beginPath();if(bolt){ctx.moveTo(0,0);ctx.lineTo(-hl*.45,-hw);ctx.lineTo(-hl,-hw*.6);ctx.lineTo(-hl,hw*.6);ctx.lineTo(-hl*.45,hw);}else{ctx.moveTo(0,0);ctx.lineTo(-hl,-hw);ctx.lineTo(-hl*.72,0);ctx.lineTo(-hl,hw);}
+  ctx.closePath();ctx.strokeStyle=INK;ctx.lineWidth=ink*1.6;ctx.stroke();ctx.fillStyle='#dfe6ec';ctx.fill();}
+// a crackling dart of energy: the zigzag tail changes shape as it flies
+function drawSpellBolt(b,s,grow){
+  const u=Math.max(30,s*1.25),C=spellCol(b),f=Math.floor((performance.now()-b.t0)/45),r=i=>{const v=Math.sin(f*12.9898+i*78.233)*43758.5453;return v-Math.floor(v);};
+  ctx.scale(u,u);
+  if(!SHOT_FLAT){const g=ctx.createRadialGradient(-.12,0,0,-.12,0,.5);g.addColorStop(0,`rgba(${C.glow},.85)`);g.addColorStop(1,`rgba(${C.glow},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(-.12,0,.5,0,7);ctx.fill();}
+  const zig=(o,amp,n,end)=>{ctx.beginPath();ctx.moveTo(-.12,0);for(let i=1;i<=n;i++)ctx.lineTo(-.12-end*grow*i/n,i===n?0:(i%2?1:-1)*amp*(.45+.55*r(o+i)));};
+  const tail=(o,amp,n,end,lw)=>{zig(o,amp,n,end);ctx.strokeStyle=INK;ctx.lineWidth=lw+.07;ctx.stroke();ctx.strokeStyle=C.c;ctx.lineWidth=lw;ctx.stroke();ctx.strokeStyle=C.lite;ctx.lineWidth=lw*.4;ctx.stroke();};
+  tail(1,.2,5,.8,.06);tail(9,.12,6,1.05,.085);
+  const dart=k=>{ctx.beginPath();ctx.moveTo(.1*k,0);ctx.quadraticCurveTo(-.06,-.17*k,-.18-.22*k,0);ctx.quadraticCurveTo(-.06,.17*k,.1*k,0);ctx.closePath();};
+  dart(1.15);ctx.strokeStyle=INK;ctx.lineWidth=.06;ctx.stroke();ctx.fillStyle=C.c;ctx.fill();dart(.62);ctx.fillStyle='#fff';ctx.fill();}
+// where a spell lands: a ring and forks of energy that fade
+function drawSpellHit(b,x,y,k,s){const C=spellCol(b),R=s*(.25+.65*k);ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-k;ctx.lineCap='round';ctx.lineJoin='round';
+  const go=()=>{ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4,s*.13);ctx.stroke();ctx.strokeStyle=C.lite;ctx.lineWidth=Math.max(2,s*.06);ctx.stroke();};
+  ctx.beginPath();for(let i=0;i<7;i++){const a=i*.9+b.t0%6,c=Math.cos(a),n=Math.sin(a),j=s*.1*(i%2?1:-1);ctx.moveTo(c*R*.45,n*R*.45);ctx.lineTo(c*R*.75-n*j,n*R*.75+c*j);ctx.lineTo(c*R*1.1,n*R*1.1);}go();
+  ctx.beginPath();ctx.arc(0,0,R*.6,0,7);ctx.strokeStyle=C.c;ctx.lineWidth=Math.max(2,s*.09)*(1-k*.6);ctx.stroke();ctx.restore();}
 function doAttack(att,def,ranged){
   const c=combatCalc(att,def,ranged);const wasSlumber=def.type==='titan'&&def.slumber>0;
-  battles.push({ax:att.x,ay:att.y,dx:def.x,dy:def.y,ranged,t0:performance.now(),vis:T(att.x,att.y).vis||T(def.x,def.y).vis});G.lastBattle=performance.now();kick();
-  const dmg=Math.max(1,c.dmg+rnd(3)-1);def.hp-=dmg;floatText(def.x,def.y,'-'+dmg,'#ff6a5a');
+  const shot={ax:att.x,ay:att.y,dx:def.x,dy:def.y,ranged,t0:performance.now(),vis:T(att.x,att.y).vis||T(def.x,def.y).vis},flies=ranged&&shot.vis,was=flies?{...def}:null;
+  if(ranged)Object.assign(shot,{kind:shotKind(att.type),type:att.type,team:att.team,uid:att.id,held:true});battles.push(shot);G.lastBattle=performance.now();kick();
+  const dmg=Math.max(1,c.dmg+rnd(3)-1);def.hp-=dmg;
+  // the damage number, and a killed target leaving the board, wait for the missile to land
+  if(flies){shot.dmg=dmg;if(def.hp<=0)shot.ghost=was;}else floatText(def.x,def.y,'-'+dmg,'#ff6a5a');
   if(wasSlumber&&def.hp>0){def.slumber=0;logMsg('The blow jolts the titan out of its slumber!','dread');}
   let cd=0;if(!ranged&&c.counter>0){cd=Math.max(1,c.counter+rnd(3)-1);att.hp-=cd;if(cd)floatText(att.x,att.y,'-'+cd,'#ffb35a');}
   att.mv=0;att.stop=true;att.fort=false;att.sleep=false;att.shot=true;
@@ -1672,12 +1715,14 @@ function draw(){
     const u=selUnit();if(u&&REACH){const i=idx(hover[0],hover[1]);let n=REACH.get(i);const tg=TARGETS.get(i);if(tg&&!tg.start)n=REACH.get(tg.from);
       if(n&&!n.start){ctx.strokeStyle='rgba(34,21,13,.8)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();let c=n;let[px,py]=w2s(c.x,c.y);ctx.moveTo(px,py);while(c.prev>=0){c=REACH.get(c.prev);[px,py]=w2s(c.x,c.y);ctx.lineTo(px,py);}ctx.stroke();ctx.setLineDash([]);}}}
   // battles
-  {const now=performance.now();for(let i=battles.length-1;i>=0;i--){const b=battles[i],age=now-b.t0;if(age>750){battles.splice(i,1);continue;}if(!b.vis)continue;
+  {const now=performance.now();for(let i=battles.length-1;i>=0;i--){const b=battles[i];if(b.held){if(gliding(b.uid))b.t0=now;else b.held=false;}
+    const age=now-b.t0,fly=b.ranged?SHOTS[b.kind].ms:0;if(b.dmg&&age>=fly){floatText(b.dx,b.dy,'-'+b.dmg,'#ff6a5a');b.dmg=0;}
+    if(age>(fly?fly+SHOT_HIT:750)){battles.splice(i,1);continue;}if(!b.vis)continue;
     const[ax,ay]=w2s(b.ax,b.ay),[dx,dy]=w2s(b.dx,b.dy);const on=Math.floor(age/90)%2===0;
-    if(b.ranged&&age<350){const k=age/350;ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.fillStyle='#c42c1c';ctx.beginPath();ctx.arc(ax+(dx-ax)*k,ay+(dy-ay)*k-Math.sin(k*Math.PI)*s*.6,Math.max(4,s*.15),0,7);ctx.fill();ctx.stroke();}
+    if(b.ranged&&age<fly){if(b.ghost&&T(b.dx,b.dy).vis)drawUnit(b.ghost,s,false);if(!b.held)drawShot(b,ax,ay,dx,dy,age/fly,s);}
     else{ctx.strokeStyle=on?'rgba(255,255,255,.9)':'rgba(255,70,50,.9)';ctx.lineWidth=Math.max(3,s*.14);
       if(!b.ranged){ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(dx,dy);ctx.stroke();hexPath(ax,ay,s*.92);ctx.stroke();}
-      hexPath(dx,dy,s*.92);ctx.stroke();ctx.fillStyle=on?'rgba(255,80,60,.35)':'rgba(255,255,255,.2)';ctx.fill();}}
+      hexPath(dx,dy,s*.92);ctx.stroke();ctx.fillStyle=on?'rgba(255,80,60,.35)':'rgba(255,255,255,.2)';ctx.fill();if(b.kind==='spell')drawSpellHit(b,dx,dy,(age-fly)/SHOT_HIT,s);}}
    if(battles.length)kick();}
   // floaters
   const now=performance.now();for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];const age=(now-f.t0)/1200;if(age>1){floaters.splice(i,1);continue;}const[cx,cy]=w2s(f.x,f.y);ctx.globalAlpha=1-age;ctx.fillStyle=f.color;ctx.font=`700 ${Math.max(13,s*.6)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.strokeText(f.text,cx,cy-s*.6-age*s*.8);ctx.lineJoin='miter';ctx.fillText(f.text,cx,cy-s*.6-age*s*.8);ctx.globalAlpha=1;}
