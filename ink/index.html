@@ -1346,13 +1346,29 @@ function aiAct(u){
 async function enemyPhase(){
   FC=new Map();
   const en=G.units.filter(u=>u.team!=='p');
-  let lastF=null;await settle();
-  for(const u of en){if(!G.units.includes(u))continue;const nb=battles.length;
-    if(!window.__fast){const f=threatFocus(u);if(f&&!(lastF&&dist(f.x,f.y,lastF.x,lastF.y)<=3&&!(u.type==='titan'&&!lastF.ti))){lastF={x:f.x,y:f.y,ti:u.type==='titan'};updateVision();centerOn(f.x,f.y,true);draw();await sleep(u.type==='titan'?1100:850);}}
-    try{u.mv=unitMax(u);u.stop=false;aiAct(u);if(G.over)return;
+  let lastF=null,struck=false;await settle();
+  for(const u of en){if(!G.units.includes(u))continue;const nb=battles.length,nf=floaters.length,big=u.type==='titan',f=window.__fast?null:threatFocus(u),seen=G.tiles.map(t=>t.vis),was=holdings();
+    try{u.mv=unitMax(u);u.stop=false;aiAct(u);
     }catch(e){reportError(`${UT[u.type]?UT[u.type].n:u.type} (${u.team}) move`,e);}
-    if(battles.length>nb&&battles.slice(nb).some(b=>b.vis)){try{updateVision();renderLog();draw();}catch(e){}await settle();}}
+    // what your fallen could see stays lit until the fight has been shown
+    G.tiles.forEach((t,i)=>{t.vis=t.vis||seen[i];});
+    const fights=battles.slice(nb).filter(b=>b.vis),spot=fights.length?fights.flatMap(b=>[[b.ax,b.ay],[b.dx,b.dy]]):holdings()!==was&&T(u.x,u.y).vis?[[u.x,u.y]]:null;
+    if(G.over){if(spot)bringIntoView(spot);return;}
+    if(window.__fast){if(spot)updateVision();continue;}
+    // the view goes to what the enemy just did, or else to what it threatens, and only then does the move play out
+    const at=spot?spot[spot.length-1]:f&&[f.x,f.y];if(!at)continue;
+    const fresh=!(lastF&&dist(at[0],at[1],lastF.x,lastF.y)<=3&&!(big&&!lastF.ti)),away=(spot||fresh)&&!inView(spot||[at]);let wait=0;
+    if(fresh||away){lastF={x:at[0],y:at[1],ti:big};wait=big?1100:850;trackMoves();
+      const a=ANIM.get(u.id),fl=floaters.slice(nf),start=t=>{if(a)a.t0=t;for(const b of fights)b.t0=t;};
+      if(away){start(Infinity);for(const q of fl)q.t0=Infinity;await linger(fights,u.id);bringIntoView(spot||[at]);for(const q of fl)q.t0=performance.now();}
+      start(performance.now()+wait);}
+    renderLog();draw();
+    if(fights.length)await settle();else{const a=ANIM.get(u.id);await sleep(wait+(spot?450+(a?a.seg*(a.pts.length-1):0):0));}
+    if(spot){struck=true;if(fights.some(b=>b.ghost))await linger();updateVision();draw();}}
+  if(struck)await linger();
 }
+// a number that changes when you lose or are hurt in any way: units, health, towns, roads and improvements
+function holdings(){let n=pTowns().length*1e6;for(const u of G.units)if(u.team==='p')n+=1e3+u.hp+u.wins*.01;for(const t of G.tiles)if(!t.pill)n+=(t.road&&(t.ro||'p')==='p'?1e3:0)+(t.imp&&(t.io||'p')==='p'?1e3:0);return n;}
 // where an enemy is about to strike: the nearest of your units or towns it can reach this turn, if you can see it coming
 function threatFocus(u){const ut=UT[u.type];if(ut.civ||u.asleep||(ut.a||0)<=0)return null;const reach=(u.type==='titan'?DIFF.titanMoves:unitMax(u))+(ut.ranged?rangeOf(u):1);
   let best=null,bd=1e9;for(const o of G.units)if(o.team==='p'){const d=dist(o.x,o.y,u.x,u.y);if(d<=reach&&d<bd){bd=d;best=o;}}
@@ -1834,6 +1850,9 @@ function w2s(x,y){const[px,py]=centerPx(x,y);return[px*SZ()-cam.x,py*SZ()*VK-cam
 function s2h(sx,sy){const s=SZ(),px=(sx+cam.x)/s,py=(sy+cam.y)/s/VK;const q=SQ3/3*px-py/3,r=2/3*py;const c=cubeRound(q,r,-q-r);const[x,y]=fromCube(c[0],c[1]);return inb(x,y)?[x,y]:null;}
 function centerOn(x,y,soft){const[px,py]=centerPx(x,y);const s=SZ();const nx=px*s-cv.clientWidth/2,ny=py*s*VK-cv.clientHeight/2;
   if(soft){const[sx,sy]=w2s(x,y);if(sx>60&&sy>60&&sx<cv.clientWidth-60&&sy<cv.clientHeight-60)return;}cam.x=nx;cam.y=ny;draw();}
+function inView(pts){const w=cv.clientWidth,h=cv.clientHeight;return pts.every(p=>{const[x,y]=w2s(...p);return x>60&&y>60&&x<w-60&&y<h-60;});}
+// centers the view on all of these hexes together, unless they are in view already
+function bringIntoView(pts){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),mid=i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2;cam.x+=mid(0)-cv.clientWidth/2;cam.y+=mid(1)-cv.clientHeight/2;draw();}
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a)*VK;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
@@ -2430,7 +2449,7 @@ function trackMoves(){if(ANIM_G!==G){ANIM_G=G;LASTP.clear();ANIM.clear();PATHS.c
     LASTP.set(u.id,k);}
   PATHS.clear();}
 // how far along its path a gliding unit is, in hexes: a gentle start and stop, steady in between
-function glideAt(a){const n=a.pts.length-1,t=(performance.now()-a.t0)/(a.seg*n);return t>=1?null:n*(t*.6+t*t*(3-2*t)*.4);}
+function glideAt(a){const n=a.pts.length-1,t=Math.max(0,(performance.now()-a.t0)/(a.seg*n));return t>=1?null:n*(t*.6+t*t*(3-2*t)*.4);}
 function animPos(u){const a=ANIM.get(u.id),el=a?glideAt(a):null;
   if(el==null){const b=battles.find(b=>b.then&&b.uid===u.id);return b?w2s(b.ax,b.ay):null;}
   const i=Math.min(a.pts.length-2,Math.floor(el)),f=el-i,[ax,ay]=w2s(...a.pts[i]),[bx,by]=w2s(...a.pts[i+1]);
@@ -2454,6 +2473,8 @@ const standing=()=>[...G.units,...fallen()].sort(byDepth);
 function shownHp(u){for(const b of battles)if(b.vis){if(b.did===u.id&&b.dmg)return b.hp0;if(b.uid===u.id&&b.cd)return b.ahp0;}return u.hp;}
 // the enemy turn goes on once the last blow of a fight has landed, while the fighters are still stepping back
 async function settle(){const busy=b=>b.vis&&(b.held||performance.now()-b.t0<(b.counter?backAt(b):landAt(b))+140);for(let i=0;i<120&&!window.__fast&&!document.hidden&&battles.some(busy);i++)await sleep(40);}
+// before the view leaves a fight: wait until its fallen, its winner and its numbers have been seen. Moves that have yet to start (new fights, unit uid) do not count
+async function linger(skip=[],uid){const now=()=>performance.now(),busy=()=>battles.some(b=>b.vis&&!skip.includes(b))||[...ANIM.keys()].some(id=>id!==uid)||floaters.some(f=>now()>=f.t0&&now()-f.t0<700);for(let i=0;i<75&&!window.__fast&&!document.hidden&&busy();i++)await sleep(40);}
 const COWERS=new Set(['bow','xbow','scout','worker','settler']),WARDS=new Set(['shaman','wizard']),SHIELDS=new Set(['spear','pike','skel']),REARS=new Set(['knight','dknight','dwraith']),GHOSTLY=new Set(['wraith']);
 // What a unit is doing right now, or null. w: stride 0 to 1; s: weapon, -1 drawn back to 1 at full reach (up: swinging down from -1);
 // b: how far it has ducked or raised its shield; hit: jolt from a blow; fall: 0 to 1; ox, oy: shift in hex radii; d: side it faces
