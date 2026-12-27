@@ -400,7 +400,7 @@ const STRUCT={
   temple:{base:{w:15,s:15},step:{},turns:3,up:{}}
 };
 function structCount(k){let n=0;if(k==='tower')n=G.units.filter(u=>u.team==='p'&&u.type==='tower').length;else n=G.tiles.filter(t=>t.imp===k&&!t.pill&&(t.io||'p')==='p').length;
-  return n+G.units.filter(u=>u.team==='p'&&u.order&&u.order.k===k).length;}
+  return n+G.units.filter(u=>u.team==='p'&&u.order&&u.order.k===k).length+G.tiles.filter(t=>{const w=t[wipSlot(k)];return w&&w.k===k&&!G.units.some(u=>u.team==='p'&&u.order&&u.order.k===k&&u.order.x===t.x&&u.order.y===t.y);}).length;}
 function inflation(){return 1+DIFF.inflationAt100*Math.min(100,(G&&G.dread)||0)/100;}
 function inflate(c){if(!c)return c;const m=inflation(),o={};for(const k in c)o[k]=k==='m'?c[k]:Math.round(c[k]*m);return o;}
 function structCost(k){const s=STRUCT[k],n=structCount(k),o={};for(const r in s.base)o[r]=s.base[r]+(s.step[r]||0)*n;return inflate(o);}
@@ -746,7 +746,7 @@ function castSpell(u,k){const b=spellBlock(u,k);if(b){toast(b);return;}const ti=
   refresh();}
 function hollowTown(t,u){
   const was=t.owner;t.base=t.base||t.name;t.name='Hollowed '+t.base;t.owner='dread';t.pop=Math.max(1,t.pop-1);t.queue=[];t.order=null;t.seat=false;t.cap=false;t.locked=[];t.hollowT=0;t.garAt=0;
-  {const tl=T(t.x,t.y);if(tl.imp==='palisade')tl.imp=null;}
+  {const tl=T(t.x,t.y);if(tl.imp==='palisade')tl.imp=null;tl.wip=null;}
   for(const e of G.units)if(e.home===t.id&&e.team!=='dread'){e.role=e.team==='p'?e.role:'raider';e.home=null;}
   if(u){u.role='garrison';u.home=t.id;}
   if(was==='p'){if(!pTowns().some(o=>o.seat)){const s=pTowns().sort((a,b)=>b.pop-a.pop)[0];if(s)s.seat=true;}logMsg(`${t.base} has been Hollowed! It will raise Hollow Riders until you take it back.`,'bad');toast(`${t.base} has been Hollowed!`);}
@@ -988,7 +988,7 @@ function moveUnit(u,ni,res){
   if(n.cap==='town'){if(UT[u.type].raze)razeTown(townAt(u.x,u.y),u);else captureTown(townAt(u.x,u.y),u);}
   // civilians following a stack? no
 }
-function removeUnit(u){const i=G.units.indexOf(u);if(i>=0)G.units.splice(i,1);if(G.sel&&G.sel.kind==='unit'&&G.sel.id===u.id)G.sel=null;}
+function removeUnit(u){if(u.team==='p'&&u.order&&unfinished(u.order.x,u.order.y,u.order.k))saysUnfinished(u.order);const i=G.units.indexOf(u);if(i>=0)G.units.splice(i,1);if(G.sel&&G.sel.kind==='unit'&&G.sel.id===u.id)G.sel=null;}
 
 // ================= ruins and villages =================
 // Villages in the second tier's land, beyond the inner border, always add gold. Any unit they send is a random one of these, known or not
@@ -1213,7 +1213,7 @@ function foundTown(u){
   G.towns.push(t);const tl=T(u.x,u.y);tl.town=id;tl.imp=null;tl.pill=false;
   if(first){G.pending[id]=G.camp;G.founded=true;logMsg(`${name} is founded. The ships' stores are unloaded into it. From now on every unit eats 1 food a turn.`,'good');}
   else logMsg(`${name} is founded.`,'good');
-  removeUnit(u);recalcNets();assignTiles();updateVision();G.sel={kind:'town',id};sfx('founded');if(first)tellStory('town',{name});
+  removeUnit(u);recalcNets();clearWork(tl,'wipRoad');if(tl.wip&&tl.wip.k!=='palisade')clearWork(tl,'wip');assignTiles();updateVision();G.sel={kind:'town',id};sfx('founded');if(first)tellStory('town',{name});
 }
 function canAfford(stock,c){return RES.every(k=>(stock[k]||0)>=(c[k]||0));}
 function pay(stock,c){for(const k of RES)stock[k]-=(c[k]||0);}
@@ -1268,7 +1268,7 @@ function captureTown(t,u){
   }else{
     if(u.team==='dread'){hollowTown(t,u);return;}
     {const own=t.orig===u.team;t.owner=u.team;t.pop=Math.max(1,t.pop-1);t.queue=[];t.order=null;t.seat=false;t.locked=[];t.wall=t.wall||0;t.garCap=Math.max(t.garCap||0,1);t.garTimer=0;
-     {const tl=T(t.x,t.y);if(tl.imp==='palisade')tl.imp=null;}u.role='garrison';u.home=t.id;
+     {const tl=T(t.x,t.y);if(tl.imp==='palisade')tl.imp=null;tl.wip=null;}u.role='garrison';u.home=t.id;
      // within a turn or two the new owners train a defender, if the town has 2+ population
      t.garAt=G.turn+1+rnd(2);
      if(G.towns.some(o=>o.owner==='p'))for(const o of G.towns)if(o.seat&&o.owner!=='p')o.seat=false;if(!pTowns().some(o=>o.seat)){const s=pTowns().sort((a,b)=>b.pop-a.pop)[0];if(s)s.seat=true;}
@@ -1634,13 +1634,13 @@ async function endTurn(force){
   if(BUSY||G.over||!$('modal').hidden)return;
   if(!force){const{us,ts}=pendingOrders();if(us.length||ts.length){showPending(us,ts);return;}}
   // worker progress
-  for(const u of G.units.slice())if(u.team==='p'&&u.order){const o=u.order;if(o.x!==u.x||o.y!==u.y){refundOrder(u);continue;}o.left--;
+  for(const u of G.units.slice())if(u.team==='p'&&u.order){const o=u.order;if(o.x!==u.x||o.y!==u.y){refundOrder(u);continue;}o.left--;if(o.left>0)markWork(T(u.x,u.y),o);
     if(o.left<=0){const t=T(u.x,u.y);
       if(o.k==='tower'){const m=milAt(u.x,u.y);if(m){const s=freeNear(u.x,u.y,2,'p');if(s){m.x=s[0];m.y=s[1];logMsg(`Your ${UT[m.type].n.toLowerCase()} stepped off the tower site.`);}else{o.left=1;logMsg('The tower is finished but there is no room to move the unit off its site.','bad');continue;}}
         if(t.imp){logMsg(`The tower replaced the ${ORD[t.imp].n.toLowerCase()} on its hex.`);t.imp=null;t.pill=false;}
         spawn('tower','p',u.x,u.y,{hp:20,maxhp:20,shot:true});recalcNets();assignTiles();}
       else if(o.k==='road'){t.road=true;t.ro='p';}else if(o.k==='repair'){const tw=G.units.find(q=>q.type==='tower'&&q.team==='p'&&q.x===u.x&&q.y===u.y);if(tw&&tw.hp<maxHp(tw)){tw.hp=maxHp(tw);tw.wear=0;logMsg('Your builder repaired the tower.','good');}t.pill=false;if(t.road)t.ro='p';if(t.imp)t.io='p';}else{t.imp=o.k;t.io='p';t.pill=false;t.decay=0;}
-      u.order=null;sfx('built',.2);logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
+      markWork(t,o);u.order=null;sfx('built',.2);logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
   recalcNets();
   // towers that did not shoot this turn fire at the best target in range
   for(const tw of G.units.slice())if(tw.team==='p'&&tw.type==='tower'&&!tw.shot&&G.units.includes(tw)){let best=null,bs=-1e9;
@@ -1998,7 +1998,22 @@ function orderWhy(u,k){const t=T(u.x,u.y);
   if(k==='temple')return!t.mana?'only on a mana site (blue swirl)':t.pill?'repair the pillaged temple instead':'already has a temple';
   if(t.town)return'not on a town tile';if(k==='road')return t.road?'already has a road':'';if(k==='repair')return'nothing pillaged or damaged here';if(t.pill)return'repair it first';if(t.imp===k)return'already built';if(t.imp==='temple')return'would destroy the temple';
   return{farm:'needs grassland, plains or river (not forest or hills)',lumber:'needs forest',quarry:'needs hills or a rock deposit',pasture:'needs plains or hills',mine:'needs hills or an iron deposit'}[k]||'';}
-function orderAvail(u,k){
+// ================= unfinished work =================
+// Whatever a builder has done so far stays on the hex, already paid for, until some builder finishes it or starts something else there.
+// A road keeps its own place, because it can share a hex with a building. Each is {k: the job, left: turns to go, of: turns in all, paid: what a structure cost}
+const wipSlot=k=>k==='road'?'wipRoad':'wip';
+const wipsOn=t=>[t.wip,t.wipRoad].filter(Boolean);
+function unfinished(x,y,k){const w=T(x,y)[wipSlot(k)];return w&&w.k===k?w:null;}
+function wipTxt(w){return`${w.of-w.left} of ${w.of} turns done`;}
+function giveBack(at,paid){const st=payNetFor(at,null);for(const r of RES)if(paid[r])st[r]=(st[r]||0)+paid[r];G.gold+=paid.gold||0;}
+function clearWork(t,slot){const w=t[slot];t[slot]=null;if(w&&w.paid){giveBack(t,w.paid);logMsg(`The unfinished ${ORD[w.k].n.toLowerCase()} was cleared away. Its cost is refunded.`);}}
+// a turn of work was done, or the job is finished
+function markWork(t,o){if(o.k==='repair')return;const s=wipSlot(o.k);if(t[s]&&t[s].k!==o.k)clearWork(t,s);const w=t[s];t[s]=o.left>0?{k:o.k,left:o.left,of:o.of||o.left+1,paid:o.paid||(w?w.paid:null)}:null;}
+function saysUnfinished(o){logMsg(`Work on the ${ORD[o.k].n.toLowerCase()} has stopped. What is built so far stays there, and any builder can finish it.`);}
+// jobs under way in saves from before unfinished work was kept
+function adoptWork(){for(const u of G.units)if(u.team==='p'&&u.order&&!u.order.of){const o=u.order,n=o.x===u.x&&o.y===u.y&&jobTurns(u,o.k);if(n>o.left){o.of=n;markWork(T(o.x,o.y),o);}}}
+function orderAvail(u,k){const n=jobTurns(u,k),w=n&&unfinished(u.x,u.y,k);return w?Math.min(n,w.left):n;}
+function jobTurns(u,k){
   const t=T(u.x,u.y);if(!G.known.has('o:'+k))return null;
   const mas=G.known.has('p:masonry')?1:0;
   if(k==='repair')return(t.pill||G.units.some(o=>o.type==='tower'&&o.team==='p'&&o.x===u.x&&o.y===u.y&&o.hp<maxHp(o)))?1:null;
@@ -2020,8 +2035,9 @@ function orderAvail(u,k){
 // a builder needs a move left to start a job, so rough ground slows building as well as walking
 function buildTired(u){return u.mv<=0||u.stop;}
 const TIRED_MSG='This builder has no moves left. It can start work next turn.';
-function orderCost(k){return STRUCT[k]?structCost(k):k==='road'?inflate({s:ROAD_PRICE.s,gold:ROAD_PRICE.gold}):null;}
-function refundOrder(u){const o=u.order;u.order=null;if(!o||!o.paid)return;const st=payNetFor(u,null);for(const r of RES)if(o.paid[r])st[r]=(st[r]||0)+o.paid[r];G.gold+=o.paid.gold||0;if(STRUCT[o.k])logMsg(`The ${ORD[o.k].n.toLowerCase()} was abandoned. Its cost is refunded.`);}
+// finishing what is already there costs nothing more
+function orderCost(k,u){if(u&&unfinished(u.x,u.y,k))return null;return STRUCT[k]?structCost(k):k==='road'?inflate({s:ROAD_PRICE.s,gold:ROAD_PRICE.gold}):null;}
+function refundOrder(u){const o=u.order;u.order=null;if(!o)return;if(unfinished(o.x,o.y,o.k)){saysUnfinished(o);return;}if(!o.paid)return;giveBack(u,o.paid);if(STRUCT[o.k])logMsg(`The ${ORD[o.k].n.toLowerCase()} was abandoned. Its cost is refunded.`);}
 function canPlayerPillage(u){if(!u||UT[u.type].civ||u.mv<=0)return false;const t=T(u.x,u.y);if(t.town||t.pill)return false;return(t.road&&t.ro&&t.ro!=='p')||(t.imp&&t.io&&t.io!=='p');}
 const PILLAGE_LOOT={farm:{heal:5,f:10},pasture:{heal:5,f:10},mine:{gold:15,o:5},lumber:{w:15},quarry:{s:10},temple:{gold:5,m:3},palisade:{gold:5},road:{gold:5}};
 const CIV_TIER={ashen:1,iron:1.5,dread:2,barb:1};
@@ -2036,10 +2052,11 @@ function shortMsg(u,k,c){const near=payTownFor(u,null);if(!near)return`${ORD[k].
   const miss=RES.filter(r=>(c[r]||0)>n.stock[r]).map(r=>`${Math.ceil(c[r]-n.stock[r])} ${RES_N[r]}`).join(', ');const nets=new Set(pTowns().map(t=>netOf(t)));
   return`${ORD[k].n} costs ${costStr(c)}. ${near.name}'s stockpile${n.towns.length>1?` (shared by ${n.towns.length} linked towns)`:''} is short ${miss}${nets.size>1?', and no other network can pay either':''}.`;}
 function giveOrder(k){const u=selUnit();if(!u||u.type!=='worker')return;if(!ORD[k]||!G.known.has('o:'+k))return;if(buildTired(u)){toast(TIRED_MSG);return;}const turns=orderAvail(u,k);if(!turns){toast(`Can't build ${ORD[k].n.toLowerCase()} here: ${orderWhy(u,k)}.`);return;}
-  const c=orderCost(k),st=payNetFor(u,c);let paid=null;
+  const c=orderCost(k,u),st=payNetFor(u,c),had=unfinished(u.x,u.y,k);let paid=null;
   if(c){if(!canAfford(st,c)||G.gold<(c.gold||0)){const pt=payTownFor(u,c);toast(G.gold<(c.gold||0)?`${ORD[k].n} costs ${costStr(c)}: you have only ${Math.floor(G.gold)} gold.`:shortMsg(u,k,c));return;}pay(st,c);G.gold-=c.gold||0;paid=c;}
   const t=T(u.x,u.y);if(t.imp&&k!=='road'&&k!=='repair'&&t.imp!==k){logMsg(`The ${ORD[t.imp].n.toLowerCase()} here will be replaced.`);if(k==='tower')toast(`The tower will replace the ${ORD[t.imp].n.toLowerCase()} here.`);}
-  u.order={k,left:turns,x:u.x,y:u.y,paid:STRUCT[k]?paid:null,src:st,at:G.turn,mv:u.mv};u.mv=0;u.sleep=false;hearJob(k);refresh();nextUnit(true);}
+  {const w=t[wipSlot(k)];if(w&&!had&&k!=='repair'){const m=`The unfinished ${ORD[w.k].n.toLowerCase()} here will be cleared away${w.paid?' and refunded':''}.`;logMsg(m);toast(m);}}
+  u.order={k,left:turns,of:had?had.of:turns,x:u.x,y:u.y,paid:STRUCT[k]?paid:null,src:st,at:G.turn,mv:u.mv};u.mv=0;u.sleep=false;hearJob(k);refresh();nextUnit(true);}
 function upgradeBlock(u){const to=UPG[u.type];if(!to)return'No upgrade';if(!G.known.has('u:'+to))return`Learn the ${UT[to].n} first (defeat one)`;
   if(!G.supply[idx(u.x,u.y)])return'Must be in supply';if(u.mv<=0||u.stop)return'No moves left';const c=UPG_COST[to];if(G.gold<(c.gold||0))return`Needs ${c.gold} gold`;if(c.m&&G.mana<c.m)return`Needs ${c.m} mana`;return null;}
 function upgradeUnit(u){const b=upgradeBlock(u);if(b){toast(b);return;}const to=UPG[u.type],c=UPG_COST[to];G.gold-=c.gold||0;G.mana-=c.m||0;const from=UT[u.type].n;u.type=to;u.mv=0;u.stop=true;u.fort=false;
@@ -2055,7 +2072,7 @@ function act(a){
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
-  else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codbold-askjobs')!=='0')){const c=orderCost(k);showModal(withArt(k,`<h2>${ORD[k].n}?</h2><p>${c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">Build</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codbold-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
+  else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codbold-askjobs')!=='0')){const c=orderCost(k,u),had=unfinished(u.x,u.y,k);showModal(withArt(k,`<h2>${had?`Finish the ${ORD[k].n.toLowerCase()}`:ORD[k].n}?</h2><p>${had?`${wipTxt(had)[0].toUpperCase()+wipTxt(had).slice(1)}, and already paid for. `:c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">${had?'Finish it':'Build'}</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codbold-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
   else if(a.startsWith('spell:')&&u)castSpell(u,a.slice(6));
   // stopping a job on the turn it was given hands back the moves it used, so a mistaken order can be changed
@@ -2128,7 +2145,8 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <li><b>Palisade</b> (${STRUCT.palisade.turns} turns, anywhere, towns too): +75% defense on the hex, +25% for your units next to it, and a supply point. Upkeep 1 wood.</li>
 <li><b>Tower</b> (${STRUCT.tower.turns} turns, not on a town): a stationary ranged defender, attack 5, defense 7, range 2, 20 HP, sees 3. Fires once a turn: right-click a target, or it fires on its own. Replaces any improvement on its hex, and nobody can work that hex. Must be ${TOWER_GAP}+ hexes from your other towers (red hexes show where you can't). Upkeep 1 stone + 1 gold.</li>
 <li><b>Temple</b> (${STRUCT.temple.turns} turns): only on a mana site.</li>
-<li>Palisades and towers cost more for each one you have now (palisade +5 wood +5 stone, tower +10 stone). Losing one lowers the price. You pay when you give the order; moving the builder off or stopping refunds it.</li>
+<li>Palisades and towers cost more for each one you have now (palisade +5 wood +5 stone, tower +10 stone). Losing one lowers the price. You pay when you give the order, and get it back if the builder stops before the turn ends.</li>
+<li><b>Unfinished work:</b> if a builder stops partway, moves off or is killed, what it built so far stays on the hex, already paid for. Any of your builders can go there and finish it. Starting something else there clears it away and refunds a palisade, tower or temple.</li>
 <li>Unpaid upkeep: towers lose 3 HP a turn (they mend 3 a turn once it is paid again); palisades rot away after 3 unpaid turns in a row. A ⚠ by your stone, gold or wood counts down the last ${TOWER_WARN} turns before you can't pay. Damage from enemies needs a builder's Repair.</li>
 <li>Enemies destroy your palisades, towers and temples; they never capture them. They keep towns they take, and raise a defender there within a turn or two if it has 2+ population.</li>
 <li>Roads, farms and mines as before; lumber camps, quarries and pastures are learned from the Ashen Clans.</li></ul></section>
@@ -2363,6 +2381,13 @@ return{
   town_dread(g,c){for(const s of[-1,1])FP(g,`M${50+s*20} 92Q${50+s*46} 70 ${50+s*30} 26Q${50+s*56} 66 ${50+s*42} 92Z`,DARK);FP(g,'M34 92L40 42L50 4L60 42L66 92Z',DARK);FC(g,50,48,5,'#d08cff',3);FP(g,'M44 92V76Q50 68 56 76V92Z',c,3);},
   temple(g){FP(g,'M10 34L50 10L90 34Z',STONE);for(const x of[20,80])FP(g,`M${x-7} 36H${x+7}V82H${x-7}Z`,STONE);FP(g,'M8 82H92V92H8Z',STONE);FP(g,'M50 38L63 58L50 78L37 58Z',BLUE);},
   crypt(g){FP(g,'M20 92V46Q20 20 50 20Q80 20 80 46V92Z',STONE);FP(g,'M37 92V60Q37 48 50 48Q63 48 63 60V92Z','#4fae55');FI(g,'M50 14V4M45 8H55M50 26V40M44 32H56',4.5);FI(g,'M10 92H90',5);},
+  // half-built work: raw timber scaffolding, so it never looks like the old white ruins. t is how far along it is, 1 or 2
+  site_tower(g,c,t){const y=t>1?44:63;FL(g,`M17 90V${y-24}M83 90V${y-24}`,WOOD,4);FP(g,`M32 92L${t>1?36:34} ${y+7}H43V${y}H53V${y+9}H${t>1?63:65}L68 92Z`,STONE);FI(g,t>1?'M35 66H50M50 66V56M51 66H65M36 79H42M58 79H66':'M35 79H42M58 79H66',3);FP(g,'M43 92V80Q50 72 57 80V92Z',INK,0);
+    FL(g,`M17 88L36 ${y+2}M83 88L64 ${y+2}`,WOOD,3);FL(g,`M8 ${y-9}H92`,WOOD,5);FP(g,`M60 ${y-13}V${y-24}H76V${y-13}Z`,STONE,3.5);FP(g,'M2 93V82H15V93Z',PAGE,3.5);},
+  site_temple(g,c,t){FP(g,'M8 82H92V92H8Z',STONE);for(const[x,h]of t>1?[[22,36],[50,50],[78,36]]:[[22,56],[78,68]])FP(g,`M${x-7} 82V${h}L${x-1} ${h+5}L${x+7} ${h-2}V82Z`,STONE);FL(g,`M8 90V${t>1?24:40}M92 90V${t>1?24:40}`,WOOD,4);FL(g,`M4 ${t>1?30:46}H96`,WOOD,5);FL(g,`M10 80L36 ${t>1?33:49}`,WOOD,3);if(t<2)FP(g,'M40 82V70H58V82Z',PAGE,3.5);},
+  site_works(g){FL(g,'M20 90V38M80 90V38M50 88V24',WOOD,5);FL(g,'M14 42L50 20L86 42',WOOD,5);FL(g,'M20 60H80',WOOD,4);FL(g,'M22 86L48 62',WOOD,3);FP(g,'M52 92V84H96V92Z',WOOD,3.5);FP(g,'M57 84V76H91V84Z','#c99355',3.5);FP(g,'M4 93V80H20V93Z',STONE,3.5);},
+  site_stakes(g){for(const[y,x]of[[86,8],[74,14],[62,20]])FP(g,`M${x} ${y-6}H${88-x/2}L${98-x/2} ${y}L${88-x/2} ${y+6}H${x}Z`,WOOD,4);},
+  site_road(g){FI(g,'M12 72L48 54L88 70',2.6);for(const[x,y]of[[12,88],[48,70],[88,86]])FL(g,`M${x} ${y}V${y-22}`,WOOD,4);for(const[x,y,r]of[[30,88,8],[48,91,7],[64,86,9],[38,78,6]]){g.beginPath();g.ellipse(x,y,r,r*.65,0,0,7);g.fillStyle=STONE;g.fill();g.strokeStyle=INK;g.lineWidth=3.5;g.stroke();}},
   ruin(g){FP(g,'M12 40V30H54V40Z',PAGE);for(const x of[20,46])FP(g,`M${x-6} 40H${x+6}V84H${x-6}Z`,PAGE);FP(g,'M66 84V60L72 54L78 62V84Z',PAGE);FP(g,'M6 84H94V92H6Z',STONE);},
   village(g){for(const[x,w,h]of[[34,48,58],[73,38,44]]){FI(g,`M${x-5} ${92-h-9}L${x+3} ${92-h+4}M${x+5} ${92-h-9}L${x-3} ${92-h+4}`,4);FP(g,`M${x-w/2} 92L${x} ${92-h}L${x+w/2} 92Z`,'#f0cf7c');FP(g,`M${x-7} 92L${x} ${92-h*.42}L${x+7} 92Z`,INK,0);}},
   ore(g){const bar=(x,y,c,t)=>{FP(g,`M${x} ${y}L${x+7} ${y-20}H${x+37}L${x+44} ${y}Z`,c);FP(g,`M${x+7} ${y-20}L${x+13} ${y-28}H${x+31}L${x+37} ${y-20}Z`,t);};bar(4,90,'#6f93b3','#cfe3f2');bar(52,90,'#6f93b3','#cfe3f2');bar(28,61,'#8fb0cb','#eaf4fb');},
@@ -2376,7 +2401,7 @@ return{
   quarry(g){FP(g,'M8 62H44V92H8Z',PAGE);FP(g,'M50 62H92V92H50Z',STONE);FP(g,'M28 32H66V60H28Z',PAGE);FI(g,'M58 70V82M20 72H32',3);},
   pasture(g){FI(g,'M41 60V74M61 60V74',6);FP(g,'M34 62Q20 60 24 46Q26 34 38 36Q44 24 56 29Q68 26 71 38Q84 42 78 54Q74 64 62 60Q52 68 44 60Q40 64 34 62Z',PAGE);FP(g,'M32 36Q18 34 13 46Q12 54 21 54Q30 52 32 36Z',INK,0);FL(g,'M12 92V66M50 92V72M88 92V66M6 74H94M6 85H94',WOOD,3);}
 };})();
-const SIDED=new Set(['skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks','family']);
+const SIDED=new Set(['site_tower','site_temple','site_works','site_stakes','site_road','skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks','family']);
 const FCACHE=new Map();
 // figures are inked at stepped sizes and scaled down a touch, so zooming doesn't redraw them all
 function figure(n,team,tier,px){let q=16;while(q<px)q=Math.ceil(q*1.2);const k=n+(SIDED.has(n)?'':team)+tier+'@'+q;let c=FCACHE.get(k);if(c)return c;if(FCACHE.size>260)FCACHE.clear();
@@ -2429,7 +2454,7 @@ const onTower=u=>!!UT[u.type].civ&&towerAt(u.x,u.y);
 const hidden=(u,isSel,an)=>{if(!T(u.x,u.y).town||an||isSel||u.team!=='p')return false;const o=G.units.filter(q=>q!==u&&q.team==='p'&&q.x===u.x&&q.y===u.y&&!animPos(q));return o.length>0&&(!!UT[u.type].civ||o.some(q=>q===selUnit()));};
 let LAND=null,LAND_T=0;
 // changes whenever anything drawn on the landscape sheet changes
-function landKey(){let k=0;for(let i=0;i<G.tiles.length;i++){const t=G.tiles[i];if(!t.explored)continue;const v=1+(t.road?2:0)+(t.pill?4:0)+(t.town?8:0)+(t.crypt?16:0)+(t.iron?32:0)+(t.site?64:0)+(t.rock?1073741824:0)+(t.imp?128*(1+t.imp.charCodeAt(0)+t.imp.length):0)+(t.io?t.io.length*65536:0)+(t.ro?t.ro.length*524288:0);k=(Math.imul(k,31)+Math.imul(v,i+7))|0;}return k;}
+function landKey(){let k=0;for(let i=0;i<G.tiles.length;i++){const t=G.tiles[i];if(!t.explored)continue;const v=1+(t.road?2:0)+(t.pill?4:0)+(t.town?8:0)+(t.crypt?16:0)+(t.iron?32:0)+(t.site?64:0)+(t.rock?1073741824:0)+(t.imp?128*(1+t.imp.charCodeAt(0)+t.imp.length):0)+(t.io?t.io.length*65536:0)+(t.ro?t.ro.length*524288:0);k=(Math.imul(k,31)+Math.imul(v,i+7))|0;for(const w of wipsOn(t))k=(Math.imul(k,31)+w.k.charCodeAt(0)*64+w.k.length*8+w.left)|0;}return k;}
 function blitLand(w,h,s,dpr){
   const key=landKey(),mx=Math.round(w*.25),my=Math.round(h*.3),L=LAND,same=L&&L.g===G&&L.n===key&&L.art===ARTV&&L.w===w&&L.h===h&&L.dpr===dpr,now=performance.now();
   if(same&&L.s!==s){const k=s/L.s,x0=L.x*k-cam.x,y0=L.y*k-cam.y;if(L.want!==s){L.want=s;LAND_T=now;}
@@ -2467,12 +2492,19 @@ const SYM={
 function drawLand(w,h,s){const v=onScreen(w,h,s);
   for(const[t,cx,cy]of v){const c=stamp(t.t,hash(t.x,t.y,2)*3|0,s),z=s*2.4;ctx.drawImage(c,cx-z/2,cy-z/2,z,z);}
   regions(v,s);drawRivers(s,[[INK,Math.max(5,s*.3)],['#3f9fe8',Math.max(3,s*.19)]]);drawRoads(w,h,s);
-  for(const[t,cx,cy]of v){if(t.imp)drawImp(t,cx,cy,s);if(t.crypt){hexPath(cx,cy,s*.84);ctx.strokeStyle='#7fe07a';ctx.lineWidth=Math.max(2,s*.08);ctx.setLineDash([s*.14,s*.1]);ctx.stroke();ctx.setLineDash([]);spr('crypt',cx,cy+s*.5,s*1.35);}if(t.site)spr(t.site==='ruin'?'ruin':'village',cx,cy+s*.5,s*1.35);if(t.iron||t.rock)depositMark(t,cx,cy,s);}}
+  for(const[t,cx,cy]of v){if(t.imp)drawImp(t,cx,cy,s);if(t.wip||t.wipRoad)drawWip(t,cx,cy,s);if(t.crypt){hexPath(cx,cy,s*.84);ctx.strokeStyle='#7fe07a';ctx.lineWidth=Math.max(2,s*.08);ctx.setLineDash([s*.14,s*.1]);ctx.stroke();ctx.setLineDash([]);spr('crypt',cx,cy+s*.5,s*1.35);}if(t.site)spr(t.site==='ruin'?'ruin':'village',cx,cy+s*.5,s*1.35);if(t.iron||t.rock)depositMark(t,cx,cy,s);}}
 function drawImp(t,cx,cy,s){const k=t.imp,io=t.io||'p';ctx.save();if(t.pill)ctx.globalAlpha=.5;
   if(k==='farm'){const F=['#e6b23c','#7fa03c','#8a5a2c','#7fa03c','#8a5a2c','#e6b23c'],w=s*.56,h=s*.25;for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=cx-w+c*w,y=cy-h*1.5+r*h;ctx.fillStyle=F[r*2+c];ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.6,s*.06);ctx.strokeRect(x,y,w,h);}}
-  else if(k==='palisade'){for(let i=0;i<18;i++){const a=i/18*Math.PI*2-Math.PI/2,px=cx+Math.cos(a)*s*.74,py=cy+Math.sin(a)*s*.68,w=s*.08,h=s*.14;ctx.beginPath();ctx.moveTo(px-w,py+h);ctx.lineTo(px-w,py-h*.5);ctx.lineTo(px,py-h*1.3);ctx.lineTo(px+w,py-h*.5);ctx.lineTo(px+w,py+h);ctx.closePath();ctx.fillStyle=i%6===0?CIV[io].f:'#b27a40';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();ctx.fill();}}
+  else if(k==='palisade'){for(let i=0;i<18*(t.part||1);i++){const a=i/18*Math.PI*2-Math.PI/2,px=cx+Math.cos(a)*s*.74,py=cy+Math.sin(a)*s*.68,w=s*.08,h=s*.14;ctx.beginPath();ctx.moveTo(px-w,py+h);ctx.lineTo(px-w,py-h*.5);ctx.lineTo(px,py-h*1.3);ctx.lineTo(px+w,py-h*.5);ctx.lineTo(px+w,py+h);ctx.closePath();ctx.fillStyle=i%6===0?CIV[io].f:'#b27a40';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();ctx.fill();}}
   else{hexPath(cx,cy,s*.66);ctx.fillStyle='rgba(8,6,8,.62)';ctx.fill();spr(k,cx,cy+s*.5,s*1.2);}
   ctx.restore();if(k!=='palisade'&&io!=='p')pennant(cx-s*.6,cy+s*.3,s,CIV[io].f);if(t.pill)pillX(cx,cy,s);}
+// how far along unfinished work is: one box for each turn it takes, filled in once done
+function drawPips(w,cx,cy,s){const q=Math.max(4,s*.17),W=q*w.of,x=cx-W/2,y=cy;ctx.fillStyle='#0b0908';ctx.fillRect(x-q*.25,y-q*.25,W+q*.5,q*1.5);for(let i=0;i<w.of;i++){ctx.fillStyle=i<w.of-w.left?'#ffc93c':'#5b5348';ctx.fillRect(x+i*q+q*.1,y,q*.8,q);}}
+function drawWip(t,cx,cy,s){const r=t.wipRoad,w=t.wip;
+  if(r&&!t.town)spr('site_road',cx-s*.3,cy+s*.5,s*.8,'p',1);
+  if(w){const n=w.left*2<=w.of?2:1;if(w.k==='palisade'){drawImp({imp:'palisade',io:'p',x:t.x,y:t.y,part:(w.of-w.left)/w.of},cx,cy,s);if(!t.town)spr('site_stakes',cx,cy+s*.36,s*.62,'p',1);}
+    else{hexPath(cx,cy,s*.66);ctx.fillStyle='rgba(8,6,8,.62)';ctx.fill();spr(w.k==='tower'||w.k==='temple'?'site_'+w.k:'site_works',cx,cy+s*.5,s*1.25,'p',n);}}
+  if(!t.town)drawPips(w||r,cx,cy+s*.62,s);}
 function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hexPath(cx,cy-s*.02,s*.9);ctx.fillStyle='#17131a';ctx.fill();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.5,s*.1);ctx.stroke();
   if(d>0){hexPath(cx,cy-s*.02,s*.74);ctx.strokeStyle=d>=1?'#b9b4c4':'#b27a40';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
   spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap]);}
@@ -2527,7 +2559,7 @@ function unitPanel(u){
     if(u.type==='settler'){const err=siteCheck(u.x,u.y);h+=`<button data-a="found" ${err?'disabled':''} title="${err||'Found a town here'}">Found town <kbd>B</kbd></button>`;if(err)h+=`<div class="m" style="width:100%">${err}</div>`;}
     if(u.type==='worker'){
       if(u.order)h+=`<div style="width:100%">Working: <b>${ORD[u.order.k].n}</b>, ${u.order.left} turn${u.order.left>1?'s':''} left</div><button data-a="cancelord">Stop work</button>`;
-      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const[gn,ks]of JOB_GROUPS){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood) and the treasury (${Math.floor(G.gold)} gold)`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div>';}
+      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const w of wipsOn(T(u.x,u.y)))h+=`<div style="width:100%">Unfinished here: <b>${ORD[w.k].n}</b>, ${wipTxt(w)}</div>`;const had=k=>unfinished(u.x,u.y,k);for(const[gn,ks]of[['',Object.keys(ORD).filter(had)],...JOB_GROUPS.map(([gn,ks])=>[gn,ks.filter(k=>!had(k))])]){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;if(gn)h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k,u),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood) and the treasury (${Math.floor(G.gold)} gold)`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${had(k)?'Finish '+ORD[k].n.toLowerCase():ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div>';}
     }
     if(!ut.civ){const fb=fortBlock(u);h+=`<button data-a="fort" ${fb?'disabled':''} title="${fb||'Hold this hex for +25% defense until the unit moves'}">Fortify <kbd>F</kbd></button>`;}
     if(UPG[u.type]){const to=UPG[u.type],ub=upgradeBlock(u);h+=`<button data-a="upgrade" ${ub?'disabled':''} title="${UT[to].note}${ub?' · '+ub:''}">Upgrade to ${UT[to].n} <small>(${costStr(UPG_COST[to])})</small></button>`;if(ub&&G.known.has('u:'+to))h+=`<div class="m" style="width:100%">Upgrade: ${ub}</div>`;}
@@ -2555,7 +2587,7 @@ function townPanel(t){
   {const np=(t.locked||[]).slice(-t.pop).filter(i=>t.worked.includes(i)).length;bot+=`<div class="m">${IS_TOUCH?`<button data-a="pickmode" class="${PICK?'on':''}" style="width:100%;margin:4px 0">${PICK?'Done picking tiles':'Pick worked tiles'}</button>${PICK?'Tap tiles in the work area to pin or unpin them.':''}`:'Right-click a tile in the work area to pick it (gold pin); right-click again to unpick.'} <span class="tut">The focus fills the rest.</span> ${np?`${np} picked. <button class="link" data-a="clearpicks">Clear picks</button>`:''}</div>`;}
   bot+=`<p class="m tut">Network: ${n.towns.length} town${n.towns.length>1?'s':''} sharing ${Math.floor(n.stock.f)} food, ${Math.floor(n.stock.w)} wood, ${Math.floor(n.stock.s)} stone, ${Math.floor(n.stock.o)} ore (cap ${netCap(n)}).${connBonus(t)?` Roads link it to ${connBonus(t)} other town${connBonus(t)>1?'s':''}: +${connBonus(t)} gold and +${connBonus(t)*10}% growth.`:' Link towns by road for gold and growth.'}</p>`;
   {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)bot+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#8fb8ff">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
-  {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':''}. A builder can raise a palisade on the town.</p>`;}
+  {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':tl.wip?`, palisade unfinished (${wipTxt(tl.wip)})`:''}. A builder can raise a palisade on the town.</p>`;}
   {const us=G.units.filter(u=>u.team==='p'&&u.x===t.x&&u.y===t.y).sort((a,b)=>(UT[a.type].civ?1:0)-(UT[b.type].civ?1:0));
     h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':u.mv>0&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
   h+=`<h3>Train this turn</h3>`;
@@ -2598,12 +2630,13 @@ function updateTip(){
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold)</div>`;
   if(G.sign&&!SIGNS[G.sign.k].hidden&&G.sign.hexes.some(([a,b])=>a===x&&b===y)){const d=SIGNS[G.sign.k],n=G.sign.at-G.turn;h+=`<div style="color:${d.c}">In ${n} turn${n>1?'s':''}, ${d.what()}</div>`;}
   if(t.site)h+=`<div style="color:#ffd34a">${t.site==='ruin'?'Ancient ruins':'A village'}: move a unit here to explore</div>`;
+  for(const w of wipsOn(t))h+=`<div><b>Unfinished ${ORD[w.k].n.toLowerCase()}</b>: ${wipTxt(w)}. A builder can finish it at no extra cost.</div>`;
   if(t.road||t.imp)h+=`<div>${t.road?'Road':''}${t.road&&t.imp?', ':''}${t.imp?ORD[t.imp].n:''}${t.pill?' <span class="bad">(broken: a builder can repair it)</span>':''}</div>`;
   const tw=townAt(x,y);if(tw){h+=`<div><b>${tw.name}</b> (${CIV[tw.owner].n}, pop ${tw.pop}${tw.cap?', capital':''})</div>`;if(tw.owner==='p')h+=`<hr style="border-color:#333"><div class="m">Income per turn</div>${incomeHtml(tw)}`;}
   if(t.vis){for(const u of G.units)if(u.x===x&&u.y===y){const ut=UT[u.type];h+=`<div><b style="color:${CIV[u.team].c}">${ut.n}</b> ${u.hp}/${maxHp(u)} HP · ${atkOf(u)}/${ut.d+(u.pow||0)}${ut.ranged?' rng '+rangeOf(u):''} · mv ${ut.mv}</div>`;}}
   const su=selUnit();
   if(su){const tg=TARGETS.get(idx(x,y));
-    if(su.type==='worker'&&!tg){const rs=[];for(const k of['palisade','tower','temple']){if(!G.known.has('o:'+k))continue;const fake={x,y,type:'worker'};const tn=orderAvail(Object.assign({},su,{x,y}),k);rs.push(`${ORD[k].n}: ${tn?`<span class="good">ok here</span> (${costStr(structCost(k))})`:`<span class="bad">${orderWhy(Object.assign({},su,{x,y}),k)||'no'}</span>`}`);void fake;}h+=`<hr style="border-color:#333">${rs.map(r=>`<div>${r}</div>`).join('')}`;}
+    if(su.type==='worker'&&!tg){const rs=[];for(const k of['palisade','tower','temple']){if(!G.known.has('o:'+k))continue;const fake={x,y,type:'worker'};const tn=orderAvail(Object.assign({},su,{x,y}),k);rs.push(`${ORD[k].n}: ${tn?`<span class="good">ok here</span> (${unfinished(x,y,k)?'finish it, already paid for':costStr(structCost(k))})`:`<span class="bad">${orderWhy(Object.assign({},su,{x,y}),k)||'no'}</span>`}`);void fake;}h+=`<hr style="border-color:#333">${rs.map(r=>`<div>${r}</div>`).join('')}`;}
     if(tg){const fx=REACH.get(tg.from).x,fy=REACH.get(tg.from).y;const c=combatCalc(su,tg.t,tg.ranged,fx,fy);const kill=c.dmg-1>=tg.t.hp;
       h+=`<hr style="border-color:#333"><div><b>${tg.ranged?'Shoot':'Attack'}${tg.start?'':' (moves first)'}:</b> deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${c.dmg>=tg.t.hp?' <span class="good">can kill</span>':''}${tg.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</div>
       <div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;void kill;}
@@ -2667,7 +2700,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
   try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;G.supply=new Uint8Array(W*H);FC=new Map();
     fixTownIds();
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
-    if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;
+    if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
 SOUND=LS.getItem('cod-sound')!=='0';
 $('saveBtn').addEventListener('click',saveGame);
