@@ -2533,7 +2533,11 @@ function drawWip(t,cx,cy,s){const r=t.wipRoad,w=t.wip;
   if(w){const n=w.left*2<=w.of?2:1;if(w.k==='palisade'){drawImp({imp:'palisade',io:'p',x:t.x,y:t.y,part:(w.of-w.left)/w.of},cx,cy,s);if(!t.town)spr('site_stakes',cx,cy+s*.36,s*.62,'p',1);}
     else{hexPath(cx,cy,s*.66);ctx.fillStyle='rgba(8,6,8,.62)';ctx.fill();spr(w.k==='tower'||w.k==='temple'?'site_'+w.k:'site_works',cx,cy+s*.5,s*1.25,'p',n);}}
   if(!t.town)drawPips(w||r,cx,cy+s*.62,s);}
-function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hexPath(cx,cy-s*.02,s*.9);ctx.fillStyle='#17131a';ctx.fill();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.5,s*.1);ctx.stroke();
+// how the selected unit can move into this town this turn: 'cap' to capture it, 'go' to enter, or null. A town covers its own hex, so it has to show the highlight itself.
+function townEntry(t){const u=selUnit(),i=idx(t.x,t.y),n=u&&REACH&&REACH.get(i);return!n||n.start||!canEnd(u,n,i)?null:n.cap?'cap':'go';}
+function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t),go=townEntry(t);
+  if(go){hexPath(cx,cy-s*.02,s*.98);ctx.strokeStyle=go==='cap'?'#ffb3a6':'#fff';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
+  hexPath(cx,cy-s*.02,s*.9);ctx.fillStyle=go==='cap'?'#a8483a':go?'#a3ad84':'#17131a';ctx.fill();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.5,s*.1);ctx.stroke();
   if(d>0){hexPath(cx,cy-s*.02,s*.74);ctx.strokeStyle=d>=1?'#b9b4c4':'#b27a40';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
   spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap]);}
 // a unit is a bold figure on a thick six-sided counter in its side's colour
