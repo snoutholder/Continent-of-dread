@@ -634,7 +634,8 @@ function spawnDreadWraith(ti){
   if(!opts.length)return;const lv=riderPow();spawn('dwraith','dread',opts[0][0],opts[0][1],{role:'dwraith',pow:lv});
   logMsg(`A Hollow Rider tears itself out of The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function wakeTitan(why){const ti=titan();if(!ti||!ti.asleep||G.over)return;logMsg(why,'dread');changeDread(100-G.dread);}
-function titanProximityCheck(){const ti=titan();if(!ti||!ti.asleep)return;if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R))wakeTitan('Your troops came too close. The Sleeper opens his eyes.');}
+function titanProximityCheck(){const ti=titan();if(!ti||!ti.asleep)return;if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R))wakeTitan('Your troops came too close. The Sleeper opens his eyes.');
+  else if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R+3))tellStory('near');}
 function maxHp(u){return u.maxhp||10;}
 // ----- the titan's wrath -----
 // Awake, the titan itself stays as it is, but every few turns its new riders get stronger and more of them ride through each gate, so waiting for it at home costs you the rest of your land.
@@ -1225,7 +1226,7 @@ function captureTown(t,u){
     logMsg(civ==='dread'?`You took back ${t.name} from the Hollow!`:`You captured ${t.name}!`,'good');
     spawnCounter(civ,t);
     recalcNets();assignTiles();updateVision();
-    sfx('taken',.75);G.pendingCapture={town:t.id,civ,wasCap};if(civ!=='dread')tellLore('town',{name:t.name});
+    sfx('taken',.75);G.pendingCapture={town:t.id,civ,wasCap};if(civ!=='dread')tellTown(civ,t.name);
     showKeepRaze();
   }else{
     if(u.team==='dread'){hollowTown(t,u);return;}
@@ -1252,7 +1253,7 @@ function spawnCounter(civ,t){
 function changeDread(d,why){
   const before=G.dread;G.dread=clamp(G.dread+d,0,100);
   if(why)logMsg(`${why}. Dread is now ${Math.floor(G.dread)}.`,'dread');
-  if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');toast('The dead stir: crypts may open beyond your sight.');}
+  if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');if(G.dread<100)tellStory('dead');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his wraiths on giant spiders, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=DIFF.signDread&&G.dread<100&&!G.flags.dsign){G.flags.dsign=true;logMsg(`Dread ${DIFF.signDread}: The Sleeper stirs. Signs of his waking will trouble your lands.`,'dread');toast(`Dread ${DIFF.signDread}: The Sleeper stirs in his sleep.`);}
@@ -1700,7 +1701,7 @@ function wraithCheck(){
   for(const k of Object.keys(G.wraiths))if(!producing.has(+k))delete G.wraiths[k];
   for(const i of producing){const tl=G.tiles[i];
     if(!tl.wo||tl.wsent)continue;
-    if(G.wraiths[i]==null){G.wraiths[i]=G.turn+DIFF.wraithDelay;logMsg(`You took this temple from ${CIV[tl.wo].n}. They will send a Wraith to take it back in a few turns.`,'dread');continue;}
+    if(G.wraiths[i]==null){G.wraiths[i]=G.turn+DIFF.wraithDelay;logMsg(`You took this temple from ${CIV[tl.wo].n}. They will send a Wraith to take it back in a few turns.`,'dread');tellStory('wells');continue;}
     if(G.turn+1<G.wraiths[i]||live.has(i))continue;
     const srcs=G.towns.filter(t=>t.owner===tl.wo).concat(G.towns.filter(t=>t.owner!==tl.wo&&(t.owner==='ashen'||t.owner==='iron'))).sort((a,b)=>(a.owner===tl.wo?0:1)-(b.owner===tl.wo?0:1)||dist(a.x,a.y,tl.x,tl.y)-dist(b.x,b.y,tl.x,tl.y));
     const from=srcs[0]||(G.heart?{x:G.heart.x,y:G.heart.y,owner:'dread'}:null);if(!from)continue;
@@ -1868,11 +1869,12 @@ function showEnding(){
     return`<span class="hx"><svg viewBox="0 0 100 110" aria-hidden="true"><polygon points="${pts(53,2)}" fill="${INK}"/><polygon points="${pts(48,0)}" fill="${c.f}"/><polygon points="${pts(40,0)}" fill="${c.pl}"/></svg><img src="${figUrl(n,team,220,2)}" alt=""></span>`;};
   const nums=[['turns',w.turn],['towns held',pTowns().length],['towns taken',G.taken],['enemies slain',G.kills],['units lost',G.lost||0],['skills learned',G.known.size-START_KNOWN.length]];
   showModal(`<div class="fin"><svg class="fin-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="The Sleeper lies dead across the plain at sunrise, with your banner planted on his back">${art}</svg>
-    <div class="fin-t"><h2>The Sleeper falls</h2><p>${endingText(w)}</p></div><div class="fin-b b1"><button data-m="tale">Your story</button></div>
+    <div class="fin-t"><h2>The Sleeper falls</h2><p>${endingText(w)}</p></div><div class="fin-b b1"><button data-m="tale">${w.sea?'Your story':'Continue'}</button></div>
     <div class="fin-s"><h2>How the colony endured</h2><ol>${road.map(([t,n,team,say])=>`<li>${hex(n,team)}<b>Turn ${t}</b>${say}</li>`).join('')}</ol>
     <div>${w.champ?`<p class="fin-c">Your champion: the ${rankFor(w.champ.wins)?RANK_N[rankFor(w.champ.wins)]+' ':''}${lower(w.champ.type)}, with ${w.champ.wins} victories.</p>`:''}
     <dl class="fin-n">${nums.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></div>
     <div class="fin-b b2"><button class="alt" data-m="art">Back</button><button class="alt" data-m="map">Look over the map</button><button data-m="new">New game</button></div></div>`,v=>{
+    if(v==='tale'&&!w.sea){w.sea=true;showInfo(SEA_T,seaText(),'Your story',()=>{showEnding();$('modalCard').querySelector('.b1 button').click();},'story_sea');return;}
     if(v==='tale'||v==='art'){const f=$('modalCard').querySelector('.fin');f.classList.toggle('told',v==='tale');const n=f.querySelector(v==='tale'?'.b2 [data-m=new]':'.b1 button');if(n)n.focus({preventScroll:true});}
     else if(v==='map')closeModal();
     else if(v==='new'){if(PREVIEW){location.href=location.pathname;return;}closeModal();newGame();refresh();centerOn(G.L.x,G.L.y);showLanding();}},true);
@@ -2879,6 +2881,12 @@ const SCENES={
   story_wakes:()=>['dread','heart',['eyes',166,74,190],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
   story_mends:()=>['ember','plains',['smoke',52,96,84],['town_p',56,176,84],['titan',196,232,230,'dread'],['mend',196,232,230],['spear',64,250,72]],
   story_gates:()=>['dread','plains',['gate',204,204,190],['dwraith',204,212,112,'dread'],['dwraith',86,244,138,'dread'],['town_p',288,238,62]],
+  story_dread:()=>['dread','plains',['town_ashen',206,168,130,'ashen'],['wisps',160,232,250],['shaman',62,226,108,'ashen'],['axe',262,236,104,'ashen'],['shaman',158,250,118,'ashen']],
+  story_dead:()=>['night','grass',['crypt',214,182,120],['hand',52,206,54],['hand',268,214,60],['hand',128,250,78],['skel',204,244,118,'undead']],
+  story_near:()=>['dread','heart',['titan',182,212,250,'dread'],['breath',182,212,250],['scout',62,250,76]],
+  story_lull:()=>['night','plains',['titan',206,166,128,'dread'],['song',160,122,250],['wizard',64,226,106,'iron'],['wizard',264,232,106,'iron'],['wizard',158,250,118,'iron']],
+  story_wells:()=>['night','heart',['glow',178,128,170],['temple',178,184,158],['pool',178,214,190],['worker',70,248,100],['wraith',276,206,104,'ashen']],
+  story_sea:()=>['dawn','ocean',['beach',160,260,1,'p',{calm:1}],['ship',206,190,130],['family',92,240,132],['spear',248,250,92]],
   farm:()=>['day','grass',['town_p',262,150,74],['farm',178,232,190],['worker',66,232,122]],
   road:()=>['day','plains',['town_p',216,140,78],['road',160,250,0],['worker',74,234,128]],
   mine:()=>['day','hills',['tree',40,150,56],['mine',196,214,176],['worker',70,236,118]],
@@ -2921,7 +2929,8 @@ function mountArt(){for(const el of $('modalCard').querySelectorAll('[data-art]'
 const COPY='<p class="m">Black Ink Board test copy, with its own save.</p>';
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
-// The landing, the first town and the first fight each have their own piece. The rest come in order, one for each ruin or village explored and each enemy town taken.
+// The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
+// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
 const LORE=['grows','lair','wakes','mends','gates'];
 const STORY={
@@ -2931,6 +2940,22 @@ const STORY={
   fight:{t:'A lesson in blood',log:'Attackers hit harder when others stand next to the same enemy.',
     b:()=>`<p>The first blood is spilled, and those who saw it talk it through by the fire. The enemy could only face one way. With another of us at his side, he would never have seen the blow coming.</p>`,
     h:()=>`<b>Flanking:</b> an attack is 15% stronger for each other soldier of yours next to the target. Surround an enemy before you strike. They get the same bonus against you.`},
+  // these come when something calls for them, ahead of the pieces told in order
+  dread:{t:'Every town you take',log:'Every town you take makes the faithful pray harder.',
+    b:o=>`<p>${o.name} has fallen, but its people don't weep. They kneel in the ashes and pray, and the ground hums under your boots.</p><p>Every temple in the land takes up the prayer. The more you conquer, the harder they call to him.</p>`,
+    h:()=>`<b>Dread</b> rises on its own every turn, and faster as you conquer: +1 for each town taken, +5 for a capital. Razing a town you've just taken lowers it by 3.`},
+  dead:{t:'The stolen dead',log:'Those given to The Sleeper do not rest.',
+    b:()=>`<p>The locals won't say where the sacrifices are buried. Now you know why. Those given to The Sleeper do not rest, and tonight something is digging its way out.</p>`,
+    h:()=>`<b>Crypts</b> will open out of your sight, 4 to 9 hexes from your towns, and send out the dead. They burn any town left empty, so keep a soldier in each. To destroy a crypt, kill its guard and step onto it.`},
+  near:{t:'The ground breathes',log:'The Sleeper stirs when strangers come too close.',
+    b:()=>`<p>The earth here is warm, and it moves. Slowly it rises, and slowly it falls. Your people have stopped talking. Nobody wants to be the one who wakes him.</p>`,
+    h:()=>`Go within ${TITAN_WAKE_R} hexes and <b>he wakes at once</b>, whatever the Dread. That's a choice, too: he gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps, so waking him early means a weaker enemy.`},
+  lull:{t:'The lullaby',log:'Wizards once sang The Sleeper back to sleep.',
+    b:o=>`<p>The archive at ${o.name} holds a record that no priest would copy. The Sleeper woke once before, long ago. Wizards stood in his path and sang, and for a little while he slept again.</p><p>The words of the song are still here.</p>`,
+    h:()=>`<b>Slumber:</b> once he's awake, a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]} kills) near him can put him to sleep for ${DIFF.slumberTurns} turns. He can't move or strike back, but the first hit wakes him. It costs ${DIFF.slumberCost} mana, so start saving.`},
+  wells:{t:'The holy wells',log:'The wells of mana are The Sleeper\'s blood.',
+    b:()=>`<p>The water under the temple glows, and it is warm as a living thing. The priests called it his blood. Your people draw it up in buckets and try not to think about it.</p><p>Its old keepers felt the first bucket leave the well.</p>`,
+    h:()=>`<b>Mana</b> trains shamans and wizards and powers their spells. A <b>Wraith</b> will come to destroy this temple in about ${DIFF.wraithDelay} turns, so put soldiers beside it.`},
   grows:{t:'He grows in his sleep',log:'The Sleeper gets stronger the longer he sleeps.',
     b:()=>`<p>The Sleeper isn't resting. He is growing. Each generation has found him larger than the last, and his faithful rejoice, for the longer he sleeps, the stronger he will rise.</p>`,
     h:()=>`He gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps. Once he wakes, he stops growing.`},
@@ -2955,16 +2980,23 @@ const TOLD={
 };
 // games saved before the story existed skip the pieces for a first town and a first fight
 function story(){return G.story||(G.story={seen:{town:1,fight:1},q:[],turn:0});}
+// the last piece: once he is dead, the sea that brought the colony here lets it go
+const SEA_T='The sea lets go',seaText=()=>`<p>The wind drops. For the first time since your ships broke apart here, the sea lies flat and quiet. Whatever pulled you to this shore is gone.</p><p>You could sail home now. The shipwrights have timber enough, and the way is open. But your children were born here, and there is bread in the ovens. <b>The choice is yours at last.</b></p>`;
 function tellStory(k,o={}){const s=story();if(s.seen[k])return;s.seen[k]=1;s.q.push({k,t:G.turn,...o});}
 function tellLore(src,o){const ti=titan(),s=story(),k=LORE.find(k=>!s.seen[k]);if(!k||!ti||!ti.asleep)return;
   const n=s[src]=(s[src]||0)+1;tellStory(k,{src,n:n-1,...o});}
+// a town you take tells you about Dread the first time, and an Iron Reach town about the lullaby. Any other tells the next piece in order
+function tellTown(civ,name){const s=story(),ti=titan(),dread=!s.seen.dread&&ti&&ti.asleep,lull=!s.seen.lull&&civ==='iron';
+  if(dread)tellStory('dread',{name});if(lull)tellStory('lull',{name});if(!dread&&!lull)tellLore('town',{name});}
 let storyTm=0;
 function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
 // closing a message, choosing spoils and the start of a turn all refresh, which tries again
 function showStory(){
   if(!G||BUSY||G.over||G.techOffer||LEARNT.length||!$('modal').hidden)return;
-  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>!LORE.includes(o.k));
-  if(!s.q.length||s.turn===G.turn)return;
+  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='near'&&!LORE.includes(o.k));
+  // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
+  const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
+  if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near'))return;
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
   const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
@@ -3017,8 +3049,19 @@ function paintScene(g,sky,land,ps,k){
 // pieces that are not on the map as figures
 const EXTRA={
   // for the story
-  beach(g){const L=PAINT.land.plains,F=PAINT.sky.day.sun,edge=d=>{const p=[];for(let i=0;i<=16;i++)p.push([-6+i*21,206-i*1.6+5*Math.sin(i*1.3)+d]);return[...p,[330,330],[-6,330]];};
-    g.lineWidth=3;g.strokeStyle=F;for(const[x,y,w]of[[40,160,26],[108,176,20],[288,162,24],[236,150,16],[20,184,18]]){g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w/2,y-9,x,y);g.quadraticCurveTo(x+w/2,y-9,x+w,y);g.stroke();}
+  wisps(g,x,y,s){for(const[a,h,w]of[[-.38,.62,1],[0,.86,-1],[.4,.66,1]])for(const[c,l,o]of[['#5a1f96',15,.55],['#c58bff',7,.9],['#f0d8ff',2.4,1]]){g.globalAlpha=o;g.strokeStyle=c;g.lineWidth=l;const X=x+a*s,Y=y-s*.36,q=s*.11*w;g.stroke(new Path2D(`M${X} ${Y}C${X+q} ${Y-h*s*.3} ${X-q} ${Y-h*s*.6} ${x+a*s*.3} ${Y-h*s}`));}},
+  hand(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);const B=d=>{for(const[c,w]of[[INK,19],['#fbf4df',9]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d));}};B('M0 -2L-3 -52');B('M-3 -52L-26 -74L-31 -92M-3 -52L-11 -86L-14 -106M-3 -52L6 -86L7 -106M-3 -52L22 -78L29 -96M-3 -46L28 -54L42 -66');
+    const p=new Path2D('M-56 8Q-46 -20 -22 -13Q-6 -27 14 -15Q42 -20 56 8Z');g.fillStyle='#4a3626';g.fill(p);g.strokeStyle=INK;g.lineWidth=6;g.stroke(p);},
+  breath(g,x,y,s){const at=(a,b)=>[x+((a+4)/108-.5)*s,y-s*.91+(b+5)/108*s];for(const a of[45,55]){const[X,Y]=at(a,27),r=s*.036;g.fillStyle='#fbf4df';g.beginPath();g.arc(X,Y,r,0,7);g.fill();g.strokeStyle=INK;g.lineWidth=3.4;g.beginPath();g.arc(X,Y-r*.4,r*.85,.3,2.84);g.stroke();}
+    const[X,Y]=at(50,42);for(const d of[-1,1])for(const[a,b,r]of[[.13,.1,.05],[.25,.13,.075],[.4,.1,.1],[.57,.03,.12]]){g.globalAlpha=.62-a*.5;g.fillStyle='#d9a8ff';g.beginPath();g.arc(X+d*a*s,Y+b*s,r*s,0,7);g.fill();}},
+  song(g,x,y,s){for(const[d,h]of[[0,0],[18,.4]])for(const[c,w]of[[INK,9],[d?'#7fd4ff':'#eaf5ff',4]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${x-s*.42} ${y-18-d}C${x-s*.3} ${y-78-d} ${x-s*.12} ${y+6-d} ${x+s*.06} ${y-46-d}S${x+s*.3} ${y-96-d} ${x+s*.44} ${y-40-d}`));}
+    for(const[a,b,z]of[[-.36,-.36,1],[-.12,-.3,.8],[.1,-.42,1.05]]){const X=x+a*s,Y=y+b*s;for(const[c,e]of[[INK,3.4],['#eaf5ff',0]]){g.strokeStyle=g.fillStyle=c;g.lineWidth=3.2*z+e*1.6;g.beginPath();g.moveTo(X+6*z,Y);g.lineTo(X+6*z,Y-24*z);g.quadraticCurveTo(X+17*z,Y-19*z,X+15*z,Y-9*z);g.stroke();g.beginPath();g.ellipse(X,Y,7*z+e,5*z+e,-.35,0,7);g.fill();}}},
+  pool(g,x,y,s){for(const[r,c,w]of[[.5,'#6f7a8c',5],[.42,'#1d3f8f',3],[.33,'#3f86dd',0],[.18,'#a9dcff',0]]){g.beginPath();g.ellipse(x,y,s*r,s*r*.3,0,0,7);g.fillStyle=c;g.fill();if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke();}}for(const[c,w]of[[INK,8],['#6fb4ff',3.4]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${x-s*.46} ${y+8}L${x-s*.62} ${y+18}L${x-s*.7} ${y+13}M${x+s*.44} ${y+9}L${x+s*.54} ${y+24}L${x+s*.68} ${y+27}M${x+s*.05} ${y+s*.15}L${x} ${y+s*.24}L${x+s*.09} ${y+s*.3}`));}},
+  ship(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);const P=(d,c,w=3.4)=>{const p=new Path2D(d);g.fillStyle=c;g.fill(p);if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p);}};for(const[c,w]of[[INK,8],[PAINT.wood,4]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D('M2 -18V-104M-30 -30L-54 -42'));}
+    P('M4 -96Q40 -78 42 -36Q22 -44 4 -36Z','#f8eed3');P('M-2 -90Q-34 -70 -38 -34Q-20 -42 -2 -34Z','#f8eed3');P('M4 -76Q32 -66 38 -52L41 -42Q24 -54 4 -56Z',(CIV.p.f||CIV.p.c),0);P('M2 -104L22 -99L2 -92Z',(CIV.p.f||CIV.p.c),3);P('M-46 -28H48L36 -4Q0 6 -34 -4Z',PAINT.wood);P('M-46 -28H48L45 -21H-43Z',PAINT.wood2);},
+  beach(g,x,y,s,o){const L=PAINT.land.plains,F=PAINT.sky.day.sun,edge=d=>{const p=[];for(let i=0;i<=16;i++)p.push([-6+i*21,206-i*1.6+5*Math.sin(i*1.3)+d]);return[...p,[330,330],[-6,330]];};
+    g.lineWidth=3;g.strokeStyle=F;if(o.calm)for(const[x,y,w]of[[196,146,20],[208,154,30],[200,163,22],[212,172,34],[60,158,14],[104,170,18],[292,160,12]]){g.beginPath();g.moveTo(x-w,y);g.lineTo(x+w,y);g.stroke();}
+    else for(const[x,y,w]of[[40,160,26],[108,176,20],[288,162,24],[236,150,16],[20,184,18]]){g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w/2,y-9,x,y);g.quadraticCurveTo(x+w/2,y-9,x+w,y);g.stroke();}
     poly(g,edge(-7),F,3);poly(g,edge(0),L[0],0);poly(g,edge(26),L[1],0);},
   wreck(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);g.rotate(-.13);const P=(d,c,w=2.6)=>{const p=new Path2D(d);if(c){g.fillStyle=c;g.fill(p);}if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p);}},rope=(d,w,c)=>{P(d,0,w+3.5);g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d));};
     rope('M4 -18L13 -66',4.500,PAINT.wood);rope('M13 -66L40 -82',4,PAINT.wood);rope('M-10 -52L36 -62',3,PAINT.wood2);
