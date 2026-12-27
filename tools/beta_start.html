@@ -1,0 +1,29 @@
+<style>
+#cover{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 30%,#2a1519,var(--bg) 70%);overflow:auto;display:flex;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+#cover>div{margin:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 32px;max-width:760px}
+#cover img{width:clamp(88px,26vh,150px);border-radius:22%}
+#cover .t{flex:0 1 430px;font-size:17px}
+#cover.tap .t{flex-basis:auto;text-align:center}
+#cover h2{font:800 26px/1.15 Cinzel,serif;margin:0 0 8px}
+#cover p{margin:0 0 10px}
+#cover ol{margin:0 0 12px;padding-left:22px}
+#cover li{margin:3px 0}
+#cover svg{width:19px;height:19px;vertical-align:-3px}
+#cover button{min-height:46px;padding:8px 20px;font-size:17px}
+#cover .big{background:var(--blood);color:#fff;font-weight:800;font-size:20px;min-width:220px;min-height:56px}
+@media (orientation:landscape) and (max-width:640px){#cover:not(.tap) img{display:none}#cover .t{font-size:15px}#cover p{margin-bottom:6px}#cover ol{margin-bottom:6px}#cover li{margin:1px 0}}
+</style>
+<script>
+// Phones open a shared link with the browser's bars showing, and a page may only hide them after a tap. So the first thing
+// a player sees is something to tap. The tap reaches goFS(), which goes full screen and turns the game sideways.
+// iPhones never let a page hide the bars. There the game has to be opened from the home screen, which also keeps separate
+// saves, so say so before a game is started.
+(()=>{if(!IS_TOUCH||navigator.standalone===true||mode('standalone')||barsHidden())return;
+  const iPhone=/iPhone|iPod/.test(navigator.userAgent),can=document.fullscreenEnabled,c=document.createElement('div');
+  const share='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+  c.id='cover';c.className=can?'tap':'';c.setAttribute('role','dialog');c.setAttribute('aria-label','Start the game');
+  c.innerHTML=`<div><img src="icon-512.png" alt=""><div class="t">${can?'<h2>Continent of Dread</h2><button class="big">Tap to play</button>':
+    iPhone?`<h2>Play it full screen</h2><p>An iPhone only hides the browser bars for games on your Home Screen. It takes a few seconds:</p><ol><li>Tap <b>Share</b> ${share}. If you don't see it, tap <b>•••</b> first.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>Dread</b> from your Home Screen.</li></ol><p class="m">No such choice? Open this page in Safari. Games started here won't move to the Home Screen.</p><button>Play here with the bars showing</button>`:
+    `<h2>Play it full screen</h2><p>This app's built-in browser can't hide its bars. Open this page in Chrome to play full screen.</p><button>Play here anyway</button>`}</div></div>`;
+  const b=c.querySelector('button');b.addEventListener('click',()=>{c.remove();goFS();});document.body.appendChild(c);if(can)b.focus({preventScroll:true});})();
+</script>
