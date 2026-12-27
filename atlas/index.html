@@ -244,13 +244,16 @@ const DIFF={
   cryptLoot:30,           // gold for destroying a crypt
   guardians:2,            // Hollow Riders guarding the sleeping titan
   riderCap:8,             // most Hollow Riders on the map at once (guardians and the titan's included)
+  wrathEvery:4,           // while the titan is awake its wrath grows this often: new riders +1 attack and defense, one more through each gate
+  wrathWaveMax:4,         // most riders through one gate
+  wrathCap:2,             // the rider cap rises by this much with each step of wrath
   heartRiderEvery:5,      // from Dread 50 until the titan wakes: a rider leaves the Heart this often
   gateEvery:4,            // once the titan wakes: a gate opens near one of your towns this often (warned a turn ahead)
   gateRiders:1,           // riders through each gate
   hollowEvery:5,          // a Hollowed town raises a rider this often
   hollowCap:2,            // most riders each Hollowed town keeps
   dreadPerTurn:.8,        // Dread added every turn
-  titanHp:140,             // the titan's hit points
+  titanHp:120,             // the titan's hit points
   titanRegenAwake:10,      // HP the titan regains each turn once awake
   titanRegenAsleep:5,     // HP the titan regains each turn while asleep
   firstRaid:14,           // turn of the first Ashen raid (plus 0-2)
@@ -279,7 +282,9 @@ const AI_W={
   raidBuilder:6,          // raiders head for exposed builders
   raidStructure:3,        // raiders head for palisades and temples to destroy
   raidFarm:1,
-  raidNearSmallTown:3
+  raidNearSmallTown:3,
+  outlying:.8,            // riders of the awake titan: per hex between a target and your capital (up to 10)
+  guarded:1.5             // and against each of your soldiers and towers within 2 hexes of a farm, road or builder
 };
 const UT={
   spear:{n:'Spearman',a:3,d:4,r:1,mv:2,cost:{f:10,w:10},bp:5,g:'Sp',antiMount:1,note:'x2 defense against mounted units. Upgrades to Pikeman'},
@@ -579,15 +584,22 @@ function spawnDreadKnight(ti){
   logMsg(`A Dread knight rides out beside The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function riderCount(){return G.units.filter(u=>u.type==='dwraith').length;}
 function spawnDreadWraith(ti){
-  if(riderCount()>=DIFF.riderCap)return;
+  if(riderCount()>=riderCap())return;
   const pu=G.units.filter(u=>u.team==='p');if(!pu.length)return;
   const nd=(x,y)=>Math.min(...pu.map(p=>dist(p.x,p.y,x,y)));
   const opts=within(ti.x,ti.y,2).filter(([x,y])=>dist(x,y,ti.x,ti.y)>0&&TER[T(x,y).t].mv<Infinity&&!milAt(x,y)&&!civsAt(x,y).length&&!T(x,y).town).sort((a,b)=>dist(a[0],a[1],ti.x,ti.y)-dist(b[0],b[1],ti.x,ti.y)||nd(a[0],a[1])-nd(b[0],b[1]));
-  if(!opts.length)return;const lv=ti.lvl||0;spawn('dwraith','dread',opts[0][0],opts[0][1],{role:'dwraith',pow:lv});
+  if(!opts.length)return;const lv=riderPow();spawn('dwraith','dread',opts[0][0],opts[0][1],{role:'dwraith',pow:lv});
   logMsg(`A Hollow Rider tears itself out of The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function wakeTitan(why){const ti=titan();if(!ti||!ti.asleep||G.over)return;logMsg(why,'dread');changeDread(100-G.dread);}
 function titanProximityCheck(){const ti=titan();if(!ti||!ti.asleep)return;if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R))wakeTitan('Your troops came too close. The Sleeper opens his eyes.');}
 function maxHp(u){return u.maxhp||10;}
+// ----- the titan's wrath -----
+// Awake, the titan itself stays as it is, but every few turns its new riders get stronger and more of them ride through each gate, so waiting for it at home costs you the rest of your land.
+// Only the gates send more: riders beside the titan would mostly punish an army that marches out to fight it.
+function wrath(){const ti=titan();return ti&&!ti.asleep&&G.wokeAt!=null?Math.floor((G.turn-G.wokeAt)/DIFF.wrathEvery):0;}
+function riderPow(){const ti=titan();return((ti&&ti.lvl)||0)+wrath();}
+function riderCap(){return DIFF.riderCap+DIFF.wrathCap*wrath();}
+function gateSize(){return Math.min(DIFF.wrathWaveMax,DIFF.gateRiders+wrath());}
 // ----- the titan -----
 // It picks a target: one of your settlements (nearer and bigger is likelier), or, when enraged, the structure an Enrage pointed it at.
 // It walks the shortest route over any land (never mountains or sea), 2 hexes a turn, and shows its next 2 hexes.
@@ -1199,7 +1211,7 @@ function changeDread(d,why){
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){sfx('roar',.3);ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns. Towns he walks into are destroyed.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
+    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
     else endGame(false,'The Sleeper wakes',`<p>The Dread meter reached 100. The Sleeper rises from the Heart and marches west.</p>`);}
   return before;
 }
@@ -1239,22 +1251,25 @@ function aiTryAttack(u,leash,minScore,leashR){leashR=leashR||3;
   if(G.units.includes(best.t)&&G.units.includes(u))doAttack(u,best.t,best.ranged);
   return true;
 }
-// Hollow Riders: undefended towns first (guards nearby count against them), then builders and improvements, then whatever is nearest
+// Hollow Riders: undefended towns first (guards nearby count against them), then builders and improvements, then whatever is nearest.
+// Once the titan is awake they prefer what lies far from your capital and from your soldiers
 const DIFF_RIDER_MIN=2;
 function riderTarget(u){
-  let best=null,bs=-1e9;
+  let best=null,bs=-1e9;const ti=titan(),seat=ti&&!ti.asleep?seatTown():null;
+  const men=seat?G.units.filter(p=>p.team==='p'&&!UT[p.type].civ):[];
+  const far=(x,y)=>seat?AI_W.outlying*Math.min(10,dist(x,y,seat.x,seat.y)):0,lone=(x,y)=>far(x,y)-AI_W.guarded*men.filter(p=>dist(p.x,p.y,x,y)<=2).length;
   for(const t of pTowns()){if(milAt(t.x,t.y))continue;const guards=G.units.filter(p=>p.team==='p'&&!UT[p.type].civ&&!UT[p.type].structure&&dist(p.x,p.y,t.x,t.y)<=2).length;
-    const s=14-dist(u.x,u.y,t.x,t.y)-4*guards+t.pop*.5;if(s>bs){bs=s;best={x:t.x,y:t.y};}}
-  const rt=raidTarget(u);if(rt){const s=4-dist(u.x,u.y,rt.x,rt.y);if(s>bs){bs=s;best={x:rt.x,y:rt.y};}}
+    const s=14-dist(u.x,u.y,t.x,t.y)-4*guards+t.pop*.5+far(t.x,t.y);if(s>bs){bs=s;best={x:t.x,y:t.y};}}
+  const rt=raidTarget(u,seat&&lone);if(rt){const s=4-dist(u.x,u.y,rt.x,rt.y)+(seat?lone(rt.x,rt.y):0);if(s>bs){bs=s;best={x:rt.x,y:rt.y};}}
   if(!best){let bd=1e9;for(const p of G.units)if(p.team==='p'){const d=dist(p.x,p.y,u.x,u.y);if(d<bd){bd=d;best={x:p.x,y:p.y};}}}
   return best;}
-function raidTarget(u){
+function raidTarget(u,extra){
   let best=null,bs=-1e9;
   for(const t of G.tiles){if(t.pill||t.town)continue;if(!((t.road&&(t.ro||'p')==='p')||(t.imp&&(t.io||'p')==='p')))continue;
     let s=-dist(u.x,u.y,t.x,t.y);if(t.imp==='farm')s+=AI_W.raidFarm;if(t.imp==='palisade'||t.imp==='temple')s+=AI_W.raidStructure;
     if(pTowns().some(tw=>tw.pop<=2&&dist(tw.x,tw.y,t.x,t.y)<=1))s+=AI_W.raidNearSmallTown;
-    const m=milAt(t.x,t.y);if(m&&m.team==='p')s-=6;if(s>bs){bs=s;best=t;}}
-  for(const w of G.units)if(w.team==='p'&&UT[w.type].civ&&!milAt(w.x,w.y)){const s=-dist(u.x,u.y,w.x,w.y)+AI_W.raidBuilder;if(s>bs){bs=s;best=T(w.x,w.y);}}
+    const m=milAt(t.x,t.y);if(m&&m.team==='p')s-=6;if(extra)s+=extra(t.x,t.y);if(s>bs){bs=s;best=t;}}
+  for(const w of G.units)if(w.team==='p'&&UT[w.type].civ&&!milAt(w.x,w.y)){const s=-dist(u.x,u.y,w.x,w.y)+AI_W.raidBuilder+(extra?extra(w.x,w.y):0);if(s>bs){bs=s;best=T(w.x,w.y);}}
   if(!best){let bd=1e9;for(const tw of pTowns()){const d=dist(u.x,u.y,tw.x,tw.y);if(d<bd){bd=d;best=T(tw.x,tw.y);}}}
   return best;
 }
@@ -1521,19 +1536,23 @@ function upkeepPhase(){
   {const ti=titan();if(ti){if(!(ti.slumber>0))ti.hp=Math.min(maxHp(ti),ti.hp+(ti.asleep?DIFF.titanRegenAsleep:DIFF.titanRegenAwake));
     if(ti.asleep){G.guardT=(G.guardT||0)+1;if(G.guardT>=10){G.guardT=0;if(G.units.filter(u=>u.role==='guardian').length<DIFF.guardians)spawnGuardian();}}}}
   // dreadkin
-  {const ti=titan(),tl=(ti&&ti.lvl)||0,awake=ti&&!ti.asleep;
+  {const ti=titan(),awake=ti&&!ti.asleep;
+   // a game saved while the titan was already awake starts counting now
+   if(awake&&G.wokeAt==null)G.wokeAt=G.turn;
+   const tl=riderPow();
+   if(awake&&wrath()>(G.wrath||0)){G.wrath=wrath();logMsg(`The Sleeper's wrath deepens: his new riders are stronger (+${tl} attack and defense)${gateSize()>1?`, and gates now let ${gateSize()} through at once`:''}.`,'bad');}
    // before the titan wakes: a rare rider from the Heart
    if(G.flags.d50&&!awake&&G.turn+1>=(G.dreadAt||0)){G.dreadAt=G.turn+1+DIFF.heartRiderEvery;
      if(riderCount()<DIFF.riderCap){const opts=G.tiles.filter(t=>(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)<=3:t.x>=W-2)&&TER[t.t].mv<Infinity&&!milAt(t.x,t.y)&&!civsAt(t.x,t.y).length&&!t.town);
        if(opts.length){const t=pick(opts);spawn('dwraith','dread',t.x,t.y,{role:'dwraith',pow:tl});logMsg(`A Hollow Rider leaves ${G.heart?'the Dread Heart':'the east'}.`,'dread');}}}
    // Hollowed towns raise riders
    for(const t of G.towns)if(t.owner==='dread'){t.hollowT=(t.hollowT||0)+1;if(t.hollowT>=DIFF.hollowEvery){t.hollowT=0;
-     if(riderCount()<DIFF.riderCap&&G.units.filter(u=>u.home===t.id&&u.type==='dwraith').length<DIFF.hollowCap){const s=freeNear(t.x,t.y,2,'dread');if(s){const r=spawn('dwraith','dread',s[0],s[1],{role:milAt(t.x,t.y)?'dwraith':'garrison',home:t.id,pow:tl});if(r.role==='garrison'){r.x=t.x;r.y=t.y;}if(T(t.x,t.y).vis||T(t.x,t.y).explored)logMsg(`${t.name} raised a Hollow Rider.`,'dread');}}}}
-   // gates: open without warning near one of your towns
+     if(riderCount()<riderCap()&&G.units.filter(u=>u.home===t.id&&u.type==='dwraith').length<DIFF.hollowCap){const s=freeNear(t.x,t.y,2,'dread');if(s){const r=spawn('dwraith','dread',s[0],s[1],{role:milAt(t.x,t.y)?'dwraith':'garrison',home:t.id,pow:tl});if(r.role==='garrison'){r.x=t.x;r.y=t.y;}if(T(t.x,t.y).vis||T(t.x,t.y).explored)logMsg(`${t.name} raised a Hollow Rider.`,'dread');}}}}
+   // gates: open without warning near one of your towns, never the capital while you hold another
    G.gate=null;
    if(awake){G.gateAt=G.gateAt||G.turn+1;if(G.turn+1>=G.gateAt){G.gateAt=G.turn+1+DIFF.gateEvery;
-     const ts=pTowns();if(ts.length){const tw=pick(ts);const opts=within(tw.x,tw.y,5).filter(([x,y])=>{const d=dist(x,y,tw.x,tw.y);return d>=3&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!milAt(x,y)&&!civsAt(x,y).length&&pTowns().every(o=>dist(o.x,o.y,x,y)>=2);});
-       if(opts.length){const[gx,gy]=pick(opts);const g={x:gx,y:gy,near:tw.name};T(gx,gy).explored=true;let n=0;for(let i=0;i<DIFF.gateRiders;i++){const s=freeNear(g.x,g.y,1,'dread');if(!s)break;spawn('dwraith','dread',s[0],s[1],{role:'dwraith',pow:tl});n++;}
+     const st=seatTown(),all=pTowns(),ts=all.length>1?all.filter(t=>t!==st):all;if(ts.length){const tw=pick(ts);const opts=within(tw.x,tw.y,5).filter(([x,y])=>{const d=dist(x,y,tw.x,tw.y);return d>=3&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!milAt(x,y)&&!civsAt(x,y).length&&pTowns().every(o=>dist(o.x,o.y,x,y)>=2);});
+       if(opts.length){const[gx,gy]=pick(opts);const g={x:gx,y:gy,near:tw.name};T(gx,gy).explored=true;let n=0;for(let i=0,w=gateSize();i<w;i++){const s=freeNear(g.x,g.y,i?2:1,'dread');if(!s)break;spawn('dwraith','dread',s[0],s[1],{role:'dwraith',pow:tl});n++;}
        if(n){logMsg(`A gate tears open near ${g.near}: ${n>1?n+' Hollow Riders ride':'a Hollow Rider rides'} out!`,'bad');toast(`A gate opens near ${g.near}!`);}}}}}}
   wraithCheck();
   {const ti=titan();if(ti){const lv=Math.floor((G.turn+1)/DIFF.titanLevelEvery);ti.lvl=ti.lvl||0;
@@ -1879,7 +1898,7 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <section><h3>Combat</h3><ul><li>Damage = 4 x attack / defense (±1). In melee the defender strikes back for 3 x defense / attack.</li><li>Attack: +15% per other friendly unit next to the target. Across a river: -25%.</li><li>Defense: forest +25%, hills +50%, fortified +25%, palisade +75%, next to your palisade +25%, town walls +50 to +100%.</li><li>Spearmen and pikemen get x2 defense against wolf riders and knights.</li><li>Ranged attacks deal 3 x attack / defense instead of 4, and take no counterattack. Beyond 1 hex they need a clear line: forest, hills, mountains and towns block it (from hills you see over forest and hills).</li><li><b>Ranks:</b> Veteran at 2 kills (+20%), Elite at 5 (+40%).</li></ul></section>
 <section><h3>Founding and towns</h3><ul><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 5 stone and 1 gold, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
-<section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>Hollow Riders</b> (mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
+<section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
 <section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> The Sleeper wakes.</li></ul></section>
 <section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> this sheet</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
