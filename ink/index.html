@@ -220,7 +220,7 @@ body.compact .card .row{margin-top:8px}
   <div style="flex:none"><h1>Continent of Dread</h1><div class="sub" id="turnLbl">Turn 1</div></div>
   <div class="res" id="res"></div>
   <div class="dread"><div class="dl"><span>Dread</span><b id="dreadN">0</b></div><div class="dbar"><i id="dreadBar"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div></div>
-  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
+  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="sndBtn" title="Turn sound effects on or off">Sound: on</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
   <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
@@ -687,7 +687,7 @@ function spellBlock(u,k){const ti=titan();if(!ti)return'The titan is dead';if(ti
   if(u.mv<=0||u.stop)return'No moves left';
   if(G.mana<SPELLS[k].cost())return`Needs ${SPELLS[k].cost()} mana`;
   if(k==='slumber'&&ti.slumber>0)return'Already slumbering';return null;}
-function castSpell(u,k){const b=spellBlock(u,k);if(b){toast(b);return;}const ti=titan();G.mana-=SPELLS[k].cost();G.spellUses=G.spellUses||{};G.spellUses[k]=(G.spellUses[k]||0)+1;G.spellCd=DIFF.spellCooldown;u.mv=0;u.stop=true;
+function castSpell(u,k){const b=spellBlock(u,k);if(b){toast(b);return;}const ti=titan();G.mana-=SPELLS[k].cost();G.spellUses=G.spellUses||{};G.spellUses[k]=(G.spellUses[k]||0)+1;G.spellCd=DIFF.spellCooldown;u.mv=0;u.stop=true;sfx('spell');sfx('spellhit',.45);
   if(k==='slumber'){ti.slumber=DIFF.slumberTurns;logMsg(`Your wizard casts Slumber. The titan sleeps for ${DIFF.slumberTurns} turns: strike now!`,'good');floatText(ti.x,ti.y,'Slumber','#b9c8ff');}
   else{let best=null,bd=1e9;for(const t of G.tiles){if(!isPlayerStructureAt(t.x,t.y))continue;const d=dist(t.x,t.y,ti.x,ti.y);if(d<bd){bd=d;best=t;}}
     if(best){ti.enrage={x:best.x,y:best.y};const tw=townAt(best.x,best.y);const what=G.units.some(o=>o.type==='tower'&&o.x===best.x&&o.y===best.y)?'tower':tw?tw.name:ORD[best.imp].n.toLowerCase();logMsg(`Your wizard casts Enrage. The titan turns on your ${what}.`,'good');floatText(ti.x,ti.y,'Enrage','#ff9a6a');}}
@@ -978,6 +978,90 @@ function combatCalc(att,def,ranged,fx,fy){
 }
 const floaters=[],battles=[];let BUSY=false;const sleep=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
 function floatText(x,y,text,color){floaters.push({x,y,text,color,t0:performance.now()});kick();}
+// ---------- sound: every effect is computed here from tones and filtered noise, so there are no files to load and it works offline ----------
+const SND_RATE=32000,SND_BUF={};let AU=null,SND_OUT=null,SOUND=true;
+// builds one effect of dur seconds. o: a gliding tone, z: noise through a gliding filter, m: a struck object (a set of ringing partials), h: a horn note
+function synth(dur,seed,build){
+  const N=Math.ceil(dur*SND_RATE),d=new Float32Array(N),R=mulberry32(seed),TAU=Math.PI*2;
+  // each part starts at `at`, rises over `up` seconds, dies away at rate `k` and always reaches silence at its end
+  const part=(at,len,amp,k,up,f)=>{const s=Math.round(at*SND_RATE),n=Math.min(N-s,Math.round(len*SND_RATE));for(let i=0;i<n;i++){const t=i/SND_RATE,p=i/n;d[s+i]+=amp*Math.min(1,t/up)*Math.exp(-k*p)*Math.min(1,(1-p)*8)*f(p,t);}};
+  const o=(at,len,f0,f1,amp,k=4,shape='sin',up=.002)=>{let ph=0;part(at,len,amp,k,up,p=>{ph+=f0*(f1/f0)**p/SND_RATE;const x=ph%1;return shape==='sin'?Math.sin(TAU*x):shape==='tri'?4*Math.abs(x-.5)-1:2*x-1;});};
+  const z=(at,len,f0,f1,q,amp,k=4,up=.002,kind='band')=>{let a=0,b=0;part(at,len,amp,k,up,p=>{const g=Math.tan(Math.PI*Math.min(.45,f0*(f1/f0)**p/SND_RATE)),r=1/q,x=R()*2-1,v=(a+g*(x-b))/(1+g*(g+r)),l=b+g*v;a=2*v-a;b=2*l-b;return kind==='band'?v*r*1.6:kind==='low'?l*1.6:x-r*v-l;});};
+  const m=(at,f,ratios,len,amp,k=5)=>ratios.forEach((r,i)=>o(at,len/(1+i*.35),f*r,f*r*.997,amp/(1+i*.55),k));
+  const h=(at,len,f,amp)=>{for(let i=1;i<7;i++)o(at,len,f*i*.985,f*i,amp/i**1.15,1.2,'sin',.03+.012*i);};
+  build({o,z,m,h,R});
+  let top=0;for(let i=0;i<N;i++){d[i]=Math.tanh(d[i]*1.3);top=Math.max(top,Math.abs(d[i]));}
+  for(let i=0;i<N;i++)d[i]*=.9/top;return d;}
+const METAL=[1,1.52,2.14,2.87,3.71,4.63],WOOD=[1,2.57,4.2],BAR=[1,3.98];
+// name: [seconds, volume, how it is made]
+const SOUNDS={
+  // missiles: let go, then land
+  arrow:[.3,.6,({o,z})=>{z(0,.02,3200,2600,1,.6,3);o(0,.2,205,150,.55,6,'tri');o(0,.12,410,310,.25,6,'tri');z(.015,.26,2600,800,1.3,.75,3,.03);}],
+  arrowhit:[.26,.7,({o,z,m})=>{z(0,.06,1500,350,.8,1,3);o(0,.11,260,110,.7,4,'tri');m(0,430,WOOD,.12,.3);o(.02,.2,195,185,.22,4,'tri');}],
+  bolt:[.26,.65,({o,z,m})=>{z(0,.025,2000,1500,1.5,1,2);m(0,760,WOOD,.07,.5);o(.012,.1,170,95,.6,4,'saw');z(.03,.18,4200,1100,1.6,.65,3,.01);}],
+  bolthit:[.3,.8,({o,z,m})=>{z(0,.05,2600,500,.8,1,3);o(0,.13,300,90,.8,4,'tri');m(0,980,METAL,.2,.22);m(.004,360,WOOD,.12,.4);}],
+  spell:[.6,.55,({o,z,R})=>{o(0,.45,280,1250,.35,1.2,'sin',.05);o(0,.45,423,1880,.22,1.2,'sin',.07);o(0,.4,140,320,.25,1.5,'tri',.04);z(0,.5,900,5200,2.5,.5,1,.12);for(let i=0;i<9;i++)o(.05+R()*.38,.12,1700+R()*2600,1700+R()*2600,.13,4);}],
+  spellhit:[.6,.7,({o,z,R})=>{z(0,.34,5200,420,.8,.85,4);o(0,.3,820,85,.6,3.5,'tri');for(let i=0;i<14;i++)z(R()*.36,.022,2400+R()*3500,1800,2,.75*(1-i/20),2);for(let i=0;i<5;i++)o(.06+i*.055,.22,2900-i*330,2600-i*330,.12,5);}],
+  curse:[.6,.6,({o,z})=>{o(0,.5,96,210,.4,1,'saw',.06);o(0,.5,101,223,.35,1,'saw',.06);o(0,.45,620,330,.22,1.5,'sin',.08);z(0,.5,380,1700,2.2,.75,1,.14);}],
+  cursehit:[.7,.75,({o,z,R})=>{z(0,.42,2400,170,.8,.9,4);o(0,.45,360,52,.7,3.5,'saw');o(0,.5,233,155,.25,3,'tri');for(let i=0;i<9;i++)z(R()*.32,.03,900+R()*1500,600,2,.7,2);}],
+  // melee: the swing, then what it hits
+  swing:[.2,.4,({z})=>{z(0,.19,600,2300,1.4,1,1,.09);}],
+  blade:[.55,.6,({o,z,m})=>{z(0,.03,5200,3600,.8,.7,3);m(0,790,METAL,.5,.42,6);m(.012,1130,METAL,.3,.2,6);o(0,.1,230,90,.55,4,'tri');}],
+  heavy:[.5,.75,({o,z,m})=>{z(0,.09,1700,300,.8,.9,3);m(0,455,METAL,.38,.38,6);o(0,.18,210,62,.95,4,'tri');m(.006,300,WOOD,.12,.3);}],
+  bones:[.35,.7,({z,m})=>{z(0,.04,2200,900,1,.8,3);[[0,900],[.035,1240],[.075,760],[.13,1080],[.19,930]].forEach(([t,f],i)=>m(t,f,WOOD,.06,.6-.09*i));}],
+  crush:[.9,1,({o,z,m,R})=>{z(0,.55,1100,110,.7,1,4,.002,'low');o(0,.6,125,34,1,3.5,'tri');o(0,.25,260,70,.6,4,'saw');for(let i=0;i<8;i++)m(.08+R()*.4,240+R()*500,WOOD,.07,.35*(1-i/12));}],
+  stone:[.45,.75,({o,z,m,R})=>{z(0,.07,1900,500,.9,.9,3);o(0,.12,240,95,.7,4,'tri');m(0,1320,[1,1.7,2.6],.06,.3);for(let i=0;i<7;i++)z(.06+R()*.3,.03,1100+R()*1700,900,2,.4,3);}],
+  fall:[.5,.85,({o,z,m})=>{z(0,.12,800,250,.7,.6,3);o(0,.16,170,65,.8,4,'tri');z(.15,.2,560,180,.7,.75,3);o(.15,.2,130,52,.9,4,'tri');m(.17,640,METAL,.14,.1);}],
+  // builders: one stroke each
+  dig:[.62,.7,({o,z,R})=>{z(0,.17,1900,750,.9,1,1.6,.015);z(.005,.12,4200,2600,1.2,.3,2,.01);o(.02,.1,190,95,.45,4,'tri');z(.27,.15,800,1500,1.1,.35,1,.07);for(let i=0;i<9;i++)z(.4+R()*.16,.035,450+R()*900,350,1.2,.42,3);}],
+  pick:[.42,.6,({o,z,m,R})=>{z(0,.02,4500,3000,1,.8,2);m(0,1720,[1,1.47,2.09,2.71],.26,.38,6);o(0,.07,330,140,.6,4,'tri');for(let i=0;i<7;i++)z(.08+R()*.24,.025,1500+R()*2200,1200,2,.4,3);}],
+  axe:[.3,.75,({o,z,m,R})=>{z(0,.05,1700,700,1,1,3);m(0,385,WOOD,.13,.65);o(0,.09,290,150,.7,4,'tri');for(let i=0;i<3;i++)z(.09+R()*.1,.02,2300+R()*900,1700,2,.25,3);}],
+  hammer:[.2,.6,({o,z,m})=>{z(0,.014,3600,2800,1,.7,2);m(0,610,WOOD,.09,.6);o(0,.07,310,170,.6,4,'tri');m(0,2350,[1,1.6],.06,.14);}],
+  built:[.8,.5,({m})=>{m(0,610,WOOD,.07,.5);m(.11,610,WOOD,.07,.5);m(.26,523.3,BAR,.4,.5,4);m(.38,784,BAR,.42,.55,4);}],
+  // getting about
+  step:[.1,.28,({o,z})=>{z(0,.075,950,380,.8,1,3,.006);o(0,.06,150,85,.5,4,'tri');}],
+  hoof:[.12,.3,({o,z,m})=>{m(0,560,WOOD,.05,.7);o(0,.06,270,130,.6,4,'tri');z(.004,.06,800,400,.8,.4,3);}],
+  // towns and events
+  coins:[.4,.4,({z,m})=>{[[0,2350],[.06,2960],[.13,2620]].forEach(([t,f])=>{z(t,.008,6000,5000,1,.3,2);m(t,f,[1,1.41,2.3],.24,.4,6);});}],
+  welcome:[.9,.5,({m})=>{[523.3,659.3,784,1046.5].forEach((f,i)=>m(i*.085,f,BAR,.5,.45,4));}],
+  muster:[.75,.5,({o,z,h})=>{for(const t of[0,.13]){o(t,.13,210,110,.9,4,'tri');z(t,.04,900,400,.8,.5,3);}h(.26,.45,392,.3);}],
+  founded:[1.6,.55,({m,h})=>{h(0,.24,261.6,.28);h(.2,.24,329.6,.28);h(.4,.26,392,.28);h(.62,.9,523.3,.32);h(.62,.9,329.6,.16);m(.62,1046.5,BAR,.8,.16,4);}],
+  taken:[1.5,.6,({o,z,h})=>{for(const t of[0,.15,.3]){o(t,.16,190,85,.9,4,'tri');z(t,.05,900,350,.8,.5,3);}h(.3,.26,392,.3);h(.55,.85,587.3,.3);h(.55,.85,392,.2);}],
+  lost:[1.7,.6,({o,h})=>{h(0,.4,311.1,.3);h(.36,.4,261.6,.3);h(.72,.9,207.7,.34);h(.72,.9,246.9,.16);o(.72,.5,120,48,.8,4,'tri');}],
+  smash:[.75,.75,({o,z,m,R})=>{z(0,.4,2300,260,.7,1,4);o(0,.3,160,48,.8,4,'tri');for(let i=0;i<13;i++)m(.02+R()*.5,260+R()*620,WOOD,.06,.5*(1-i/18));}],
+  roar:[2.4,.95,({o,z})=>{o(0,2.2,72,44,.55,1.4,'saw',.35);o(0,2.2,109,63,.4,1.4,'saw',.4);o(.1,1.9,215,118,.3,1.5,'saw',.45);z(0,2.3,260,700,1.1,1,1.4,.4);z(.2,2,900,300,1.6,.5,1.6,.4);o(0,.7,90,33,.8,3,'tri');}]
+};
+function soundBuf(n){if(!SND_BUF[n]){const[dur,,f]=SOUNDS[n],d=synth(dur,n.length*977+n.charCodeAt(0)*31+n.charCodeAt(1),f),b=SND_BUF[n]=AU.createBuffer(1,d.length,SND_RATE);b.getChannelData(0).set(d);}return SND_BUF[n];}
+// plays an effect after wait seconds. Pitch varies a little, so that repeats do not sound like a machine
+const SND_LAST={};
+function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||window.__fast||document.hidden)return;
+  try{const t=AU.currentTime+Math.max(0,wait);if(Math.abs(t-(SND_LAST[n]??-9))<.045)return;SND_LAST[n]=t;
+    const tune=['built','welcome','muster','founded','taken','lost','coins'].includes(n),s=AU.createBufferSource(),g=AU.createGain();s.buffer=soundBuf(n);s.playbackRate.value=pitch*(tune?1:.94+Math.random()*.12);g.gain.value=SOUNDS[n][1]*vol*(tune?1:.88+Math.random()*.12);s.connect(g);g.connect(SND_OUT);s.start(t);}catch(e){console.warn('sound',e);}}
+// browsers allow sound only after a tap or a key. The effects are then made one at a time, so nothing stutters
+function wakeSound(){if(!SOUND)return;try{
+    if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AU=new C();SND_OUT=AU.createDynamicsCompressor();SND_OUT.threshold.value=-10;SND_OUT.ratio.value=8;SND_OUT.attack.value=.002;SND_OUT.release.value=.12;SND_OUT.connect(AU.destination);
+      const q=Object.keys(SOUNDS),next=()=>{if(q.length){try{soundBuf(q.shift());}catch(e){}setTimeout(next,25);}};setTimeout(next,60);}
+    if(AU.state!=='running'&&!document.hidden)AU.resume().catch(()=>{});}catch(e){console.warn('sound',e);}}
+for(const e of['pointerup','click','keydown'])document.addEventListener(e,wakeSound,true);
+document.addEventListener('visibilitychange',()=>{if(!AU)return;if(document.hidden)AU.suspend().catch(()=>{});else if(SOUND)AU.resume().catch(()=>{});});
+function soundLabel(){const b=$('sndBtn');if(b)b.textContent=SOUND?'Sound: on':'Sound: off';}
+function toggleSound(){SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}soundLabel();if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});toast(SOUND?'Sound is on.':'Sound is off.');}
+// what a blow sounds like: who strikes, and what is struck
+const HEAVY=new Set(['axe','berserk','wight','dread','dknight','dwraith','knight']);
+const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
+const fallSound=u=>u.type==='titan'?'roar':u.type==='tower'?'smash':u.type==='skel'?'bones':'fall';
+// a whole fight is lined up at once on the sound clock, so blows are heard as they land even when drawing stutters
+function hearBattle(b,age){b.heard=true;if(age>400)return;const at=ms=>(ms-age)/1000,land=landAt(b);
+  if(b.ranged){const n={spell:b.type==='wraith'||b.type==='dwraith'?'curse':'spell'}[b.kind]||b.kind;sfx(n,at(SHOT_PREP));sfx(n==='arrow'&&b.on==='tower'?'stone':n+'hit',at(land));}
+  else{sfx('swing',at(CLASH_WIND-60));sfx(blowSound(b.type,b.on),at(land));if(b.counter){const t=backAt(b)+(backAt(b)===land?70:0);sfx('swing',at(t-180),.8);sfx(blowSound(b.on,b.type),at(t),.9,.92);}}
+  if(b.ghost)sfx(fallSound(b.ghost),at(fallAt(b)+120));if(b.ghostA)sfx(fallSound(b.ghostA),at(CLASH_BACK+120));}
+// with reduced motion a clash is not drawn, but it is still heard
+function hearClash(b,att,def){if(b.ranged||!b.vis)return;sfx(blowSound(att,def.type));if(def.hp<=0)sfx(fallSound(def),.15);}
+// footfalls for as long as a unit glides, quieter for enemies; ghosts make none
+function hearSteps(){const now=performance.now();for(const[id,a]of ANIM){if(a.heard||now<a.t0)continue;a.heard=true;const u=G.units.find(u=>u.id===id);if(!u||GHOSTLY.has(u.type)||!T(u.x,u.y).vis)continue;
+    const big=u.type==='titan',horse=UT[u.type].mounted,ms=a.seg*(a.pts.length-1),gap=big?a.seg:horse?95:145,v=u.team==='p'?1:.6;for(let t=30,i=0;t<ms;t+=gap,i++)sfx(big?'crush':horse?'hoof':'step',t/1000,big?.45:v*(i%2?.8:1),i%2?.93:1.04);}}
+// a job starts with a few strokes of its tool
+function hearJob(k){const tool=TOOL[k]||'hammer',[n,gap]={dig:[2,.62],pick:[3,.36],axe:[3,.4],hammer:[4,.2]}[tool];for(let i=0;i<n;i++)sfx(tool,.05+i*gap,1-.1*i);}
 // ---------- missiles: arrows from bows and towers, bolts from crossbows, energy bolts from casters ----------
 const SHOTS={arrow:{ms:400,arc:.2},bolt:{ms:260,arc:.04},spell:{ms:420,arc:0}},SHOT_FLAT=false,SHOT_HIT=400;
 const shotKind=type=>UT[type].caster||type==='wraith'||type==='dwraith'?'spell':type==='xbow'?'bolt':'arrow';
@@ -1021,8 +1105,9 @@ function drawSpellHit(b,x,y,k,s){const C=spellCol(b),R=s*(.25+.65*k);ctx.save();
 function doAttack(att,def,ranged){
   const c=combatCalc(att,def,ranged);const wasSlumber=def.type==='titan'&&def.slumber>0;
   trackMoves();const shot={ax:att.x,ay:att.y,dx:def.x,dy:def.y,ranged,t0:performance.now(),vis:T(att.x,att.y).vis||T(def.x,def.y).vis},shown=shot.vis&&(ranged||lively()),was=shown?{...def}:null,wasA=shown?{...att}:null;
-  Object.assign(shot,{type:att.type,team:att.team,uid:att.id,did:def.id,held:true});if(ranged)shot.kind=shotKind(att.type);if(shown)battles.push(shot);G.lastBattle=performance.now();kick();
+  Object.assign(shot,{type:att.type,team:att.team,uid:att.id,did:def.id,held:true});if(ranged)shot.kind=shotKind(att.type);shot.on=def.type;if(shown)battles.push(shot);G.lastBattle=performance.now();kick();
   const dmg=Math.max(1,c.dmg+rnd(3)-1);def.hp-=dmg;
+  if(!shown)hearClash(shot,att.type,def);
   // the damage number, and a killed target leaving the board, wait for the blow to land
   if(shown){shot.dmg=dmg;shot.hp0=was.hp;if(def.hp<=0)shot.ghost=was;}else floatText(def.x,def.y,'-'+dmg,'#ff6a5a');
   if(wasSlumber&&def.hp>0){def.slumber=0;logMsg('The blow jolts the titan out of its slumber!','dread');}
@@ -1061,7 +1146,7 @@ function foundTown(u){
   G.towns.push(t);const tl=T(u.x,u.y);tl.town=id;tl.imp=null;tl.pill=false;
   if(first){G.pending[id]=G.camp;G.founded=true;logMsg(`${name} is founded. The ships' stores are unloaded into it. From now on every unit eats 1 food a turn.`,'good');}
   else logMsg(`${name} is founded.`,'good');
-  removeUnit(u);recalcNets();assignTiles();updateVision();G.sel={kind:'town',id};
+  removeUnit(u);recalcNets();assignTiles();updateVision();G.sel={kind:'town',id};sfx('founded');
 }
 function canAfford(stock,c){return RES.every(k=>(stock[k]||0)>=(c[k]||0));}
 function pay(stock,c){for(const k of RES)stock[k]-=(c[k]||0);}
@@ -1083,7 +1168,7 @@ function buyItem(t,k){
   if(bc.gold>G.gold){toast(`Not enough resources (short ${bc.miss}, needs ${bc.gold} gold to cover)`);return;}
   const paid={gold:bc.gold};for(const r of RES){const use=Math.min(c[r]||0,Math.floor(n.stock[r]));paid[r]=use;n.stock[r]-=use;}
   G.gold-=bc.gold;if(c.m){G.mana-=c.m;paid.m=c.m;}const ut=k[0]==='u'?UT[k.slice(2)]:null;if(ut&&!ut.noPop)t.pop-=1;
-  t.order={k,paid};assignTiles();logMsg(`${t.name} starts ${itemInfo(k).n.toLowerCase()}${bc.gold?` (${bc.gold} gold covered the shortfall)`:''}. Ready next turn.`);refresh();
+  t.order={k,paid};assignTiles();sfx('coins');logMsg(`${t.name} starts ${itemInfo(k).n.toLowerCase()}${bc.gold?` (${bc.gold} gold covered the shortfall)`:''}. Ready next turn.`);refresh();
 }
 function cancelBuy(t){const o=t.order;if(!o)return;const n=netOf(t);for(const r of RES)n.stock[r]+=o.paid[r]||0;G.gold+=o.paid.gold||0;G.mana+=o.paid.m||0;const ut=o.k[0]==='u'?UT[o.k.slice(2)]:null;if(ut&&!ut.noPop)t.pop+=1;t.order=null;assignTiles();refresh();}
 function deliverTown(t){
@@ -1092,7 +1177,7 @@ function deliverTown(t){
   if(ty==='u'){const ut=UT[id];
     const s=fits({type:id,team:'p'},t.x,t.y)?[t.x,t.y]:freeNear(t.x,t.y,2,'p');
     if(!s){const n=netOf(t);for(const r of RES)n.stock[r]+=o.paid[r]||0;G.gold+=o.paid.gold||0;G.mana+=o.paid.m||0;if(!ut.noPop)t.pop+=1;logMsg(`${t.name} had no room for a new ${ut.n.toLowerCase()}. Refunded.`,'bad');return;}
-    spawn(id,'p',s[0],s[1]);logMsg(`${t.name} trained a ${ut.n.toLowerCase()}.`);}
+    spawn(id,'p',s[0],s[1]);sfx('muster',.35);logMsg(`${t.name} trained a ${ut.n.toLowerCase()}.`);}
 }
 function razeTown(t,u){if(!t)return;const last=pTowns().length<=1&&t.owner==='p';
   logMsg(`The restless dead overran ${t.name} and burned it to the ground.`,'bad');removeTown(t);recalcNets();assignTiles();updateVision();
@@ -1111,7 +1196,7 @@ function captureTown(t,u){
     logMsg(civ==='dread'?`You took back ${t.name} from the Hollow!`:`You captured ${t.name}!`,'good');
     spawnCounter(civ,t);
     recalcNets();assignTiles();updateVision();
-    G.pendingCapture={town:t.id,civ,wasCap};
+    sfx('taken',.75);G.pendingCapture={town:t.id,civ,wasCap};
     showKeepRaze();
   }else{
     if(u.team==='dread'){hollowTown(t,u);return;}
@@ -1120,7 +1205,7 @@ function captureTown(t,u){
      // within a turn or two the new owners train a defender, if the town has 2+ population
      t.garAt=G.turn+1+rnd(2);
      if(G.towns.some(o=>o.owner==='p'))for(const o of G.towns)if(o.seat&&o.owner!=='p')o.seat=false;if(!pTowns().some(o=>o.seat)){const s=pTowns().sort((a,b)=>b.pop-a.pop)[0];if(s)s.seat=true;}
-     logMsg(own?`${CIV[u.team].n} retook ${t.name}!`:`${CIV[u.team].n} seized ${t.name}! Take it back before they dig in.`,'bad');}
+     sfx('lost',.75);logMsg(own?`${CIV[u.team].n} retook ${t.name}!`:`${CIV[u.team].n} seized ${t.name}! Take it back before they dig in.`,'bad');}
     if(G.sel&&G.sel.kind==='town'&&G.sel.id===t.id)G.sel=null;
     recalcNets();assignTiles();updateVision();checkEnd();
   }
@@ -1143,7 +1228,7 @@ function changeDread(d,why){
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=DIFF.signDread&&G.dread<100&&!G.flags.dsign){G.flags.dsign=true;logMsg(`Dread ${DIFF.signDread}: The titan stirs. Signs of its waking will trouble your lands.`,'dread');toast(`Dread ${DIFF.signDread}: The titan stirs in its sleep.`);}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns. Towns it walks into are destroyed.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
+    if(ti){sfx('roar',.3);ti.asleep=false;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns. Towns it walks into are destroyed.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
     else endGame(false,'The titan wakes',`<p>The Dread meter reached 100. The titan rises from the Heart and marches west.</p>`);}
   return before;
 }
@@ -1287,8 +1372,8 @@ function raidTarget(u){
   return best;
 }
 function tryPillage(u){const t=T(u.x,u.y);if(t.town&&t.imp==='palisade'&&(t.io||'p')==='p'&&townAt(t.x,t.y).owner!=='p'){t.imp=null;return true;}if(t.town||t.pill)return false;
-  if((t.imp==='palisade'||t.imp==='temple')&&(t.io||'p')==='p'){const what=ORD[t.imp].n.toLowerCase();t.imp=null;if(t.vis||t.explored)logMsg(`${CIV[u.team].n.replace('The ','')} destroyed your ${what}.`,'bad');recalcNets();return true;}
-  if((t.road&&(t.ro||'p')==='p')||(t.imp&&(t.io||'p')==='p')){if(t.imp==='farm'||t.imp==='pasture')u.hp=Math.min(maxHp(u),u.hp+5);t.pill=true;const what=t.imp?ORD[t.imp].n.toLowerCase():'road';if(t.vis||t.explored)logMsg(`${CIV[u.team].n.replace('The ','')} raiders pillaged a ${what}${t.road&&t.imp?' and road':''}.`,'bad');recalcNets();return true;}return false;}
+  if((t.imp==='palisade'||t.imp==='temple')&&(t.io||'p')==='p'){const what=ORD[t.imp].n.toLowerCase();t.imp=null;if(t.vis)sfx('smash');if(t.vis||t.explored)logMsg(`${CIV[u.team].n.replace('The ','')} destroyed your ${what}.`,'bad');recalcNets();return true;}
+  if((t.road&&(t.ro||'p')==='p')||(t.imp&&(t.io||'p')==='p')){if(t.imp==='farm'||t.imp==='pasture')u.hp=Math.min(maxHp(u),u.hp+5);if(t.vis)sfx('smash');t.pill=true;const what=t.imp?ORD[t.imp].n.toLowerCase():'road';if(t.vis||t.explored)logMsg(`${CIV[u.team].n.replace('The ','')} raiders pillaged a ${what}${t.road&&t.imp?' and road':''}.`,'bad');recalcNets();return true;}return false;}
 function aiAct(u){
   if(u.role==='titan'){titanAct(u);return;}
   if(u.role==='wraith'){const tg=G.tiles[u.target];
@@ -1409,7 +1494,7 @@ async function endTurn(force){
         if(t.imp){logMsg(`The tower replaced the ${ORD[t.imp].n.toLowerCase()} on its hex.`);t.imp=null;t.pill=false;}
         spawn('tower','p',u.x,u.y,{hp:20,maxhp:20,shot:true});recalcNets();assignTiles();}
       else if(o.k==='road'){t.road=true;t.ro='p';}else if(o.k==='repair'){const tw=G.units.find(q=>q.type==='tower'&&q.team==='p'&&q.x===u.x&&q.y===u.y);if(tw&&tw.hp<maxHp(tw)){tw.hp=maxHp(tw);tw.wear=0;logMsg('Your builder repaired the tower.','good');}t.pill=false;if(t.road)t.ro='p';if(t.imp)t.io='p';}else{t.imp=o.k;t.io='p';t.pill=false;t.decay=0;}
-      u.order=null;logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
+      u.order=null;sfx('built');logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
   recalcNets();
   // towers that did not shoot this turn fire at the best target in range
   for(const tw of G.units.slice())if(tw.team==='p'&&tw.type==='tower'&&!tw.shot&&G.units.includes(tw)){let best=null,bs=-1e9;
@@ -1719,7 +1804,7 @@ const CIV_TIER={ashen:1,iron:1.5,dread:2,barb:1};
 function pillageLoot(t){const isImp=t.imp&&t.io&&t.io!=='p';const base=PILLAGE_LOOT[isImp?t.imp:'road']||{gold:5};const m=CIV_TIER[isImp?t.io:t.ro]||1;const o={};for(const k in base)o[k]=k==='heal'?base[k]:Math.round(base[k]*m);return o;}
 function lootStr(l){const p=[];if(l.heal)p.push(`heals ${l.heal} HP`);for(const r of RES)if(l[r])p.push(`+${l[r]} ${RES_N[r]}`);if(l.m)p.push(`+${l.m} mana`);if(l.gold)p.push(`+${l.gold} gold`);return p.join(', ');}
 function playerPillage(u){if(!canPlayerPillage(u))return;const t=T(u.x,u.y);const l=pillageLoot(t);const what=(t.imp&&t.io!=='p')?ORD[t.imp].n.toLowerCase():'road';
-  t.pill=true;u.mv=0;u.stop=true;
+  t.pill=true;u.mv=0;u.stop=true;sfx('smash');
   if(l.heal)u.hp=Math.min(maxHp(u),u.hp+l.heal);if(l.gold)G.gold+=l.gold;if(l.m)G.mana+=l.m;
   const st=seatTown(),n=st?netOf(st):null;for(const r of RES)if(l[r]){if(n)n.stock[r]=Math.min(netCap(n),n.stock[r]+l[r]);else G.camp[r]=(G.camp[r]||0)+l[r];}
   floatText(u.x,u.y,l.heal?'+'+l.heal+' HP':'+loot','#ffd34a');logMsg(`Your ${UT[u.type].n.toLowerCase()} pillaged an enemy ${what}: ${lootStr(l)}.`,'good');refresh();}
@@ -1730,11 +1815,11 @@ function giveOrder(k){const u=selUnit();if(!u||u.type!=='worker')return;if(!ORD[
   const c=orderCost(k),st=payNetFor(u,c);let paid=null;
   if(c){if(!canAfford(st,c)||G.gold<(c.gold||0)){const pt=payTownFor(u,c);toast(G.gold<(c.gold||0)?`${ORD[k].n} costs ${costStr(c)}: you have only ${Math.floor(G.gold)} gold.`:shortMsg(u,k,c));return;}pay(st,c);G.gold-=c.gold||0;paid=c;}
   const t=T(u.x,u.y);if(t.imp&&k!=='road'&&k!=='repair'&&t.imp!==k){logMsg(`The ${ORD[t.imp].n.toLowerCase()} here will be replaced.`);if(k==='tower')toast(`The tower will replace the ${ORD[t.imp].n.toLowerCase()} here.`);}
-  u.order={k,left:turns,x:u.x,y:u.y,paid:STRUCT[k]?paid:null,src:st,at:G.turn,mv:u.mv};u.mv=0;u.sleep=false;refresh();nextUnit(true);}
+  u.order={k,left:turns,x:u.x,y:u.y,paid:STRUCT[k]?paid:null,src:st,at:G.turn,mv:u.mv};u.mv=0;u.sleep=false;hearJob(k);refresh();nextUnit(true);}
 function upgradeBlock(u){const to=UPG[u.type];if(!to)return'No upgrade';if(!G.known.has('u:'+to))return`Learn the ${UT[to].n} first (defeat one)`;
   if(!G.supply[idx(u.x,u.y)])return'Must be in supply';if(u.mv<=0||u.stop)return'No moves left';const c=UPG_COST[to];if(G.gold<(c.gold||0))return`Needs ${c.gold} gold`;if(c.m&&G.mana<c.m)return`Needs ${c.m} mana`;return null;}
 function upgradeUnit(u){const b=upgradeBlock(u);if(b){toast(b);return;}const to=UPG[u.type],c=UPG_COST[to];G.gold-=c.gold||0;G.mana-=c.m||0;const from=UT[u.type].n;u.type=to;u.mv=0;u.stop=true;u.fort=false;
-  logMsg(`Your ${from.toLowerCase()} is now a ${UT[to].n.toLowerCase()}.`,'good');floatText(u.x,u.y,'▲ '+UT[to].n,'#f0c94a');refresh();}
+  logMsg(`Your ${from.toLowerCase()} is now a ${UT[to].n.toLowerCase()}.`,'good');sfx('muster');floatText(u.x,u.y,'▲ '+UT[to].n,'#f0c94a');refresh();}
 function act(a){
   if(BUSY)return;
   const u=selUnit(),t=selTown();
@@ -1856,7 +1941,7 @@ function bringIntoView(pts){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a)*VK;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
 // ---------- recruiting: a farmer, a woman and a child walk into the town, then it lights up and counts one more ----------
 const JOINS=[],JOIN={walk:1300,gap:330,lit:1650,end:3000},FOLK=[['farmer',0],['woman',.1],['child',.2]];
-function welcome(t){JOINS.push({game:G,t,t0:performance.now()-(REDUCED?JOIN.lit:0)});bringIntoView([[t.x,t.y]]);kick();}
+function welcome(t){JOINS.push({game:G,t,t0:performance.now()-(REDUCED?JOIN.lit:0)});bringIntoView([[t.x,t.y]]);kick();sfx('welcome',REDUCED?0:JOIN.lit/1000);}
 function drawJoins(s){const now=performance.now();for(let i=JOINS.length-1;i>=0;i--){const j=JOINS[i],age=now-j.t0;if(age>JOIN.end||j.game!==G){JOINS.splice(i,1);continue;}
   const[cx,cy]=w2s(j.t.x,j.t.y),k=(age-JOIN.lit)/750;ctx.save();
   // the glow stops short of the town's name
@@ -2331,6 +2416,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
+$('sndBtn').addEventListener('click',toggleSound);SOUND=LS.getItem('cod-sound')!=='0';soundLabel();
 $('saveBtn').addEventListener('click',saveGame);
 $('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and the titan about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);toast('New game started.');}
   else if(v==='late'){closeModal();lateGame();refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});});
@@ -2370,8 +2456,8 @@ function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-re
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
   if(app){try{window.close();}catch(e){}}
   showModal(`<h2>Game saved</h2><p>You can close this ${app?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;goFS();});}
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH&&LS.getItem('codbold-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
-  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}else if(v==='askjobs'){try{LS.setItem('codbold-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="sound">Sound: ${SOUND?'on':'off'}</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH&&LS.getItem('codbold-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='sound')toggleSound();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}else if(v==='askjobs'){try{LS.setItem('codbold-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
 function updLogBtn(){if(!G)return;if(logSeen>G.log.length)logSeen=G.log.length;const n=Math.min(99,G.log.length-logSeen);$('logBtn').innerHTML=`Log${n>0?` <span class="badge">${n}</span>`:''}`;}
@@ -2485,9 +2571,9 @@ const flyMs=b=>SHOTS[b.kind].ms,landAt=b=>b.ranged?SHOT_PREP+flyMs(b):CLASH_HIT;
 const fallAt=b=>b.ghostA?CLASH_BACK:landAt(b),backAt=b=>b.ghost&&!b.ghostA?CLASH_HIT:CLASH_BACK;
 const battleEnd=b=>b.ranged?landAt(b)+(b.ghost?FALL_MS:SHOT_HIT):Math.max(CLASH_HIT+430,b.counter?backAt(b)+380:0,b.ghost?fallAt(b)+FALL_MS:0,b.ghostA?CLASH_BACK+FALL_MS:0);
 // moves every fight along: numbers appear as blows land, and the next fight of the same unit waits its turn
-function stepBattles(){const now=performance.now();
+function stepBattles(){const now=performance.now();hearSteps();
   for(let i=0;i<battles.length;i++){const b=battles[i];if(b.held){if(gliding(b.uid)||battles.some((o,j)=>j<i&&o.vis&&o.uid===b.uid))b.t0=now;else b.held=false;}
-    const age=now-b.t0;
+    const age=now-b.t0;if(!b.held&&!b.heard&&b.vis&&age>=0)hearBattle(b,age);
     if(b.dmg&&age>=landAt(b)){floatText(b.dx,b.dy,'-'+b.dmg,'#ff6a5a');b.dmg=0;}
     if(b.cd&&age>=backAt(b)){floatText(b.ax,b.ay,'-'+b.cd,'#ffb35a');b.cd=0;}
     if(b.then&&!b.held&&age>=(b.ghost?fallAt(b)+FALL_MS*.7:battleEnd(b)-60)){ANIM.set(b.uid,glide(b.then,now));b.then=null;}
