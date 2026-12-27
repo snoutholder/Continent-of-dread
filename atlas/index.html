@@ -544,7 +544,9 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   // ruins and villages
   {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&!t.rock&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
    cands.sort(()=>Math.random()-.5);const placed=[];
-   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
+   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}
+   // the second tier's land always has a village: a ruin there becomes one, or else one is added, spaced from the others if possible
+   const east=t=>t.ring===2;if(!placed.some(t=>east(t)&&t.site==='village')){const t=placed.find(east)||cands.find(t=>east(t)&&placed.every(o=>dist(o.x,o.y,t.x,t.y)>=4))||cands.find(t=>east(t)&&!t.site);if(t)t.site='village';}}
   // the rest of the landing party
   put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
   put('scout',(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));
