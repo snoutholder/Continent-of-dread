@@ -1666,7 +1666,8 @@ let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();})
 // one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
-const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
+// a tower goes down before the builder on its hex, whichever is newer
+const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x||!!UT[b.type].structure-!!UT[a.type].structure;
 // targets in reach: a red circle on top of the pieces, edged in dark and white so it shows against red units and towns;
 // over a town it stays open at the bottom, clear of the name
 function drawTargets(s){if(BUSY||!selUnit())return;for(const{t}of TARGETS.values()){const[cx,cy]=w2s(t.x,t.y),r=s*(t.type==='titan'?1.25:.8),gap=T(t.x,t.y).town?Math.PI*.18:0;
