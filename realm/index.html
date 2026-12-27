@@ -175,6 +175,11 @@ body.compact .card .row{margin-top:8px}
 .arty .tx{flex:1;align-self:center;padding:20px 24px;overflow:auto;max-height:90vh}body.compact .card.arty{padding:0;max-width:640px}body.compact .arty .tx{padding:12px 16px;max-height:94vh}
 .arty .stats{grid-template-columns:repeat(4,1fr)}.arty .row button{flex-basis:110px}
 .choice.pic{display:flex;gap:12px;align-items:center}.thumb{flex:0 0 84px;height:64px;border-radius:5px;overflow:hidden}.thumb canvas{display:block;width:100%;height:100%;object-fit:cover}body.compact .choice.pic{padding:5px 10px 5px 6px}body.compact .thumb{height:56px;flex-basis:76px}body.compact .art{min-height:200px}body.compact .arty td{padding:1px 6px}
+/* what a village or ruin gave you: the same strip in its story and in the notice on the map */
+.gain{display:flex;align-items:center;gap:11px;margin:2px 0 9px;padding:6px 11px 6px 6px;border:1.5px solid var(--gold);border-radius:7px;background:var(--panel2);color:var(--ink);line-height:1.25}.gain .thumb{flex:0 0 62px;height:48px}.gain b{display:block;font-size:18px;line-height:1.2;color:var(--gold)}
+/* the buttons of a dialog with a picture stay in sight when its text has to scroll */
+.arty .row{position:sticky;bottom:-20px;margin-bottom:-20px;padding:10px 0 20px;background:var(--panel)}body.compact .arty .row{bottom:-12px;margin:2px 0 -12px;padding:6px 0 12px}body.compact .arty p{line-height:1.32;margin:5px 0}
+body.compact .gain{margin:0 0 6px;padding:4px 9px 4px 4px}body.compact .gain .thumb{flex-basis:52px;height:40px}body.compact .gain b{font-size:16px}body.compact .gain span{font-size:14px}body .tip .gain{margin:0;padding:0;border:0;background:none}.tip:has(.gain){border:1.5px solid var(--gold);max-width:330px}
 @media(max-aspect-ratio:1/1){.card.arty{flex-direction:column}.art{flex:0 0 170px;min-height:0}}
 </style>
 </head>
@@ -930,14 +935,14 @@ function exploreSite(u){
   const st=seatTown(),net=st?netOf(st):null;
   const opts=[['res',3],['gold',3],['map',2],['unit',kind==='village'?3:1],['tech',kind==='ruin'?3:1],['horde',0]];
   let tot=opts.reduce((a,o)=>a+o[1],0),r=Math.random()*tot,pickd='gold';for(const[k,w]of opts){r-=w;if(r<0){pickd=k;break;}}
-  const place=kind==='village'?'A friendly village':'Ancient ruins';let msg='';
-  if(pickd==='res'){const g={f:20,w:20,s:10,o:5};if(net){const cap=netCap(net);for(const k of RES)net.stock[k]=Math.min(cap,net.stock[k]+g[k]);}else for(const k of RES)G.camp[k]+=g[k];msg=`${place} gives you 20 food, 20 wood, 10 stone and 5 ore.`;}
-  else if(pickd==='gold'){G.gold+=30;msg=`${place} holds a cache of 30 gold.`;}
-  else if(pickd==='map'){for(const[x,y]of within(u.x,u.y,5))T(x,y).explored=true;msg=`${place} shows you a map of the land around it.`;}
-  else if(pickd==='unit'){const ty=kind==='village'?pick(['spear','bow']):'scout';const sp=freeNear(u.x,u.y,2,'p');if(sp){spawn(ty,'p',sp[0],sp[1]);msg=`${place} sends a ${UT[ty].n.toLowerCase()} to join you.`;}else{G.gold+=30;msg=`${place} holds 30 gold.`;}}
-  else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);msg=`${place} teaches you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{G.gold+=30;msg=`${place} holds 30 gold.`;}}
+  const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';let msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
+  if(pickd==='res'){const g={f:20,w:20,s:10,o:5};if(net){const cap=netCap(net);for(const k of RES)net.stock[k]=Math.min(cap,net.stock[k]+g[k]);}else for(const k of RES)G.camp[k]+=g[k];got='+20 food, +20 wood, +10 stone, +5 ore';pic='gain_res';say=`${place} share${es} what was stored there.`;msg=`${place} give${es} you 20 food, 20 wood, 10 stone and 5 ore.`;}
+  else if(pickd==='gold'){gold();msg=`${place} hold${es} a cache of 30 gold.`;}
+  else if(pickd==='map'){for(const[x,y]of within(u.x,u.y,5))T(x,y).explored=true;got='A map of the land';pic='gain_map';say=`${place} show${es} you what lies nearby.`;msg=`${place} show${es} you a map of the land around it.`;}
+  else if(pickd==='unit'){const ty=kind==='village'?pick(['spear','bow']):'scout';const sp=freeNear(u.x,u.y,2,'p');if(sp){spawn(ty,'p',sp[0],sp[1]);got=`+1 ${UT[ty].n.toLowerCase()}`;pic='gain_unit/'+ty;msg=`${place} send${es} a ${UT[ty].n.toLowerCase()} to join you.`;}else{gold();msg=`${place} hold${es} 30 gold.`;}}
+  else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);got=`Learned: ${techName(k)}`;pic=k;say=`${techKind(k)}. ${techDesc(k)}.`;msg=`${place} teach${es&&'es'} you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{gold();msg=`${place} hold${es} 30 gold.`;}}
   else if(pickd==='horde'){let n=2+(G.turn>20?1:0),made=0;for(let i=0;i<n;i++){const sp=freeNear(u.x,u.y,2,'barb');if(!sp)break;spawn(pick(['axe','wolf','axe']),'barb',sp[0],sp[1],{role:'raider',hp:8});made++;}msg=kind==='ruin'?`The ruins were a barbarian lair! ${made} barbarians pour out.`:`The village was a trap! ${made} barbarians attack.`;}
-  logMsg(msg,pickd==='horde'?'bad':'good');floatText(u.x,u.y,pickd==='horde'?'!':'★',pickd==='horde'?'#ff6a5a':'#ffd34a');toast(msg);tellLore(kind,{note:msg});
+  logMsg(msg,pickd==='horde'?'bad':'good');floatText(u.x,u.y,pickd==='horde'?'!':'★',pickd==='horde'?'#ff6a5a':'#ffd34a');const gain=got?`<div class="gain">${thumb(pic)}<span><b>${got}</b>${say||msg}</span></div>`:'';toast(gain||msg,gain?5000:undefined);tellLore(kind,{note:gain});
 }
 
 // ================= combat =================
@@ -1449,7 +1454,7 @@ function alarmChip(){const b=$('alarm');if(!G||G.over||BUSY){b.hidden=true;retur
   const gs=menaceGroups();if(!gs.length){b.hidden=true;return;}
   const n=gs.reduce((a,g)=>a+g.us.length,0),on=ALARM.show&&performance.now()<ALARM.show.until,h=`⚠ ${on?ALARM.show.text:gs.length>1?n+' enemies close':alarmText(gs[0])}`;
   if(b.textContent!==h)b.textContent=h;b.hidden=false;
-  const tip=$('tip');if(tip.style.top==='12px'&&performance.now()-toastT<2400)tip.style.top=b.offsetHeight+16+'px';} // a notice goes below the button
+  const tip=$('tip');if(tip.style.top==='12px'&&performance.now()<toastEnd)tip.style.top=b.offsetHeight+16+'px';} // a notice goes below the button
 // each press goes to the next group
 function alarmNext(){if(BUSY||!$('modal').hidden)return;alarmStop();const gs=menaceGroups();if(!gs.length)return;const g=gs[ALARM.next++%gs.length];alarmShow(g);alarmPan(alarmPts(g),ALARM.run);}
 function drawAlarm(s){const r=ALARM.rings;if(!r)return;const age=performance.now()-r.t0;if(age>1700){ALARM.rings=null;return;}
@@ -1928,7 +1933,7 @@ function showPending(us,ts){
     refresh();});
 }
 function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols'))closeModal();return;}showModal(helpHtml());}
-let toastT=-1e9;function toast(msg){const tip=$('tip');tip.hidden=false;tip.innerHTML=`<b>${msg}</b>`;tip.style.left='12px';tip.style.top='12px';toastT=performance.now();alarmChip();setTimeout(()=>{if(performance.now()-toastT>2400)tip.hidden=true;},2500);}
+let toastEnd=-1e9;function toast(msg,ms=2500){const tip=$('tip');tip.hidden=false;tip.innerHTML=msg.startsWith('<div')?msg:`<b>${msg}</b>`;mountArt(tip);tip.style.left='12px';tip.style.top='12px';toastEnd=performance.now()+ms-100;alarmChip();setTimeout(()=>{if(performance.now()>toastEnd)tip.hidden=true;},ms);}
 
 // ================= rendering =================
 const cv=$('cv');let ctx=cv.getContext('2d');
@@ -2265,7 +2270,7 @@ let mouse=null;
 // a yield in full words, leaving out what the hex doesn't give: "3 food · 2 stone"
 function yieldTxt(y){return[['f','food'],['w','wood'],['s','stone'],['o','ore'],['g','gold'],['m','mana']].filter(([k])=>y[k]).map(([k,n])=>`${y[k]} ${n}`).join(' · ')||'nothing';}
 function updateTip(){
-  const tip=$('tip');if(performance.now()-toastT<2400)return;
+  const tip=$('tip');if(performance.now()<toastEnd)return;
   if(IS_TOUCH&&!INFO){tip.hidden=true;return;}
   if(!hover||!mouse||!$('modal').hidden){tip.hidden=true;return;}
   const[x,y]=hover,t=T(x,y);if(!t.explored){tip.hidden=true;return;}
@@ -2626,6 +2631,11 @@ const SCENES={
   story_lull:()=>['night','plains',['titan',206,166,128,'dread'],['song',160,122,250],['wizard',64,226,106,'iron'],['wizard',264,232,106,'iron'],['wizard',158,250,118,'iron']],
   story_wells:()=>['night','heart',['glow',178,128,170],['temple',178,184,158],['pool',178,214,190],['worker',70,248,100],['wraith',276,206,104,'ashen']],
   story_sea:()=>['dawn','ocean',['beach',160,260,1,'p',{calm:1}],['ship',206,190,130],['family',92,240,132],['spear',248,250,92]],
+  // what villages and ruins give, in small
+  gain_unit:(ty)=>['day','grass',[ty,160,246,230]],
+  gain_gold:()=>['ember','plains',['coins',160,226,210]],
+  gain_res:()=>['day','plains',['lumber',96,226,170],['quarry',232,232,150]],
+  gain_map:()=>['dawn','plains',['chart',160,236,230]],
   farm:()=>['day','grass',['town_p',262,150,74],['farm',178,232,190],['worker',66,232,122]],
   road:()=>['day','plains',['town_p',216,140,78],['road',160,250,0],['worker',74,234,128]],
   mine:()=>['day','hills',['tree',40,150,56],['mine',196,214,176],['worker',70,236,118]],
@@ -2661,7 +2671,7 @@ const SCENES={
   'p:wardrums':()=>['ember','plains',['drum',160,226,180]]
 };
 const ART_W=320,ART_H=260;let ART_UP=0,ART_DN=0;// extra sky and ground, in frame units, when the space is taller than the frame
-function mountArt(){for(const el of $('modalCard').querySelectorAll('[data-art]')){const[a,...r]=el.dataset.art.split('/'),f=SCENES[a];if(!f)continue;
+function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[data-art]')){const[a,...r]=el.dataset.art.split('/'),f=SCENES[a];if(!f)continue;
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
   try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}}
@@ -2739,7 +2749,7 @@ function showStory(){
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
   const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
-  showInfo(d.t,`${o.note&&o.t===G.turn?`<p class="m">${o.note}</p>`:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
+  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
 }
 // the first piece opens every new game. When the page has just opened, it also offers the latest save
 function showLanding(opening){const s=opening?latestSlot():null;
@@ -2775,6 +2785,10 @@ function paintScene(g,sky,land,ps){
   const q=g.createRadialGradient(170,140,110,170,140,250+ART_UP*.4);q.addColorStop(0,'rgba(8,6,10,0)');q.addColorStop(1,'rgba(8,6,10,.55)');g.fillStyle=q;g.fillRect(-20,-ART_UP-9,W+40,H+ART_UP+ART_DN+60);
 }
 const EXTRA={
+  coins(g,x,y,s){soft(g,x,y,s*.6,'rgba(0,0,0,.6)',.3);for(const[a,n]of[[-.27,3],[.27,4],[0,6]])for(let i=0;i<n;i++){const X=x+a*s+(i%2?2:-2),Y=y-s*(a?.07:.02)-i*s*.085,q=g.createLinearGradient(X-s*.19,0,X+s*.19,0);['#5a3608','#d99a28','#ffe08a','#b87a18','#4a2c06'].forEach((c,j)=>q.addColorStop(j/4,c));g.fillStyle=q;g.beginPath();g.ellipse(X,Y+s*.055,s*.19,s*.08,0,0,7);g.fill();g.fillRect(X-s*.19,Y,s*.38,s*.055);
+      const t=g.createRadialGradient(X-s*.06,Y-s*.03,1,X,Y,s*.2);t.addColorStop(0,'#fff0b8');t.addColorStop(.5,'#f0b840');t.addColorStop(1,'#a86a14');g.fillStyle=t;g.beginPath();g.ellipse(X,Y,s*.19,s*.08,0,0,7);g.fill();g.strokeStyle='rgba(60,34,4,.7)';g.lineWidth=1.5;g.stroke();}soft(g,x-s*.04,y-s*.5,s*.12,'rgba(255,245,200,.8)');},
+  chart(g,x,y,s){soft(g,x,y,s*.6,'rgba(0,0,0,.6)',.25);g.translate(x,y-s*.4);g.scale(s/100,s/100);g.rotate(-.06);const q=g.createLinearGradient(-48,0,48,0);['#e8d3a0','#c9ae74','#f0deb0','#cdb27a','#ecd8a6'].forEach((c,i)=>q.addColorStop(i/4,c));g.fillStyle=q;g.fill(new Path2D('M-48 -30L-16 -38L16 -28L48 -36V30L16 38L-16 28L-48 36Z'));g.strokeStyle='rgba(70,44,18,.7)';g.lineWidth=1.4;g.stroke(new Path2D('M-48 -30L-16 -38L16 -28L48 -36V30L16 38L-16 28L-48 36ZM-16 -38V28M16 -28V38'));
+    g.fillStyle='#6b7a44';g.fill(new Path2D('M-38 -14L-31 -27L-24 -14ZM-2 -10L6 -22L13 -10Z'));g.setLineDash([6,5]);g.strokeStyle='#6a3410';g.lineWidth=3.4;g.stroke(new Path2D('M-38 20Q-24 -4 -6 8T26 -6'));g.setLineDash([]);g.strokeStyle='#b02a1c';g.lineWidth=5.5;g.stroke(new Path2D('M26 -14L38 0M38 -14L26 0'));},
   // for the story
   wisps(g,x,y,s){g.globalCompositeOperation='lighter';for(const[a,h,w]of[[-.38,.62,1],[0,.86,-1],[.4,.66,1]]){const X=x+a*s,Y=y-s*.36,q=s*.11*w;for(const[c,l]of[['rgba(120,40,220,.16)',26],['rgba(150,70,245,.3)',13],['rgba(215,165,255,.6)',4],['rgba(255,240,255,.85)',1.4]]){g.strokeStyle=c;g.lineWidth=l;g.stroke(new Path2D(`M${X} ${Y}C${X+q} ${Y-h*s*.3} ${X-q} ${Y-h*s*.6} ${x+a*s*.3} ${Y-h*s}`));}soft(g,X,Y,s*.09,'rgba(200,130,255,.7)');}},
   hand(g,x,y,s){soft(g,x,y,s*.7,'rgba(0,0,0,.6)',.3);g.save();g.translate(x,y);g.scale(s/100,s/100);const B=(d,w)=>{for(const[c,k,o]of[['#1a1510',w+3,0],['#8f8468',w,0],['#e4dab8',w*.4,-w*.18]]){g.save();g.translate(o,0);g.strokeStyle=c;g.lineWidth=k;g.stroke(new Path2D(d));g.restore();}};B('M0 -2L-3 -52',9);for(const d of['M-3 -52L-26 -74L-31 -92','M-3 -52L-11 -86L-14 -106','M-3 -52L6 -86L7 -106','M-3 -52L22 -78L29 -96','M-3 -46L28 -54L42 -66'])B(d,6);g.restore();
