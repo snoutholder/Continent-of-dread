@@ -226,7 +226,7 @@ const TER={
   heart:{n:'The Dread Heart',f:0,w:0,s:0,def:.25,mv:1,c:'#b79ac4'},
   ocean:{n:'Sea',f:0,w:0,s:0,def:0,mv:Infinity,c:'#93adae'}
 };
-const ROCK_SITES=10; // rock deposits on a new map
+const IRON_SITES=18,ROCK_SITES=10; // iron and rock deposits on a new map
 const RINGS=['The Landing','The Marches','The Iron Reach'];
 // ================= difficulty knobs =================
 // The prototype is tuned easy. Raise these to make the game harder.
@@ -483,6 +483,25 @@ function spawn(type,team,x,y,extra){const u=Object.assign({id:++G.nid,type,team,
 function logMsg(msg,cls){G.log.push({t:G.turn,msg,cls:cls||''});if(G.log.length>120)G.log.shift();}
 
 const START_KNOWN=['u:spear','u:bow','u:scout','u:settler','u:worker','o:road','o:farm','o:repair','o:mine','o:palisade','o:tower','o:temple'];
+// Iron and rock. The spot where the settler lands always gets one of each. Any deposit within 2 hexes of a city
+// sits right beside it half the time, where a small town can work it, and 2 hexes away the other half.
+function placeDeposits(home){
+  const cities=[home,...G.towns],cityD=t=>Math.min(...cities.map(c=>dist(c.x,c.y,t.x,t.y)));
+  const KIND={iron:{max:IRON_SITES,gap:2,on:['hills','plains']},rock:{max:ROCK_SITES,gap:4,on:['grass','plains']}};
+  for(const k in KIND){const K=KIND[k],placed=[];
+    const free=t=>!t.town&&!t.mana&&!t.iron&&!t.rock&&t.t!=='heart',spaced=t=>placed.every(o=>dist(o.x,o.y,t.x,t.y)>=K.gap),fits=t=>free(t)&&spaced(t)&&K.on.includes(t.t);
+    const add=t=>{t[k]=true;placed.push(t);};
+    const byCity=c=>{const want=Math.random()<.5?1:2;
+      for(const r of[want,3-want]){const ring=within(c.x,c.y,2).map(([x,y])=>T(x,y)).filter(t=>dist(t.x,t.y,c.x,c.y)===r&&cityD(t)===r&&free(t)&&spaced(t)&&TER[t.t].mv<Infinity);
+        const good=ring.filter(t=>K.on.includes(t.t)),t=good.length?pick(good):ring.length?pick(ring):null;
+        if(t){if(!good.length)t.t='plains';add(t);return;}}};
+    byCity(home);
+    const c=G.tiles.filter(t=>fits(t)&&dist(t.x,t.y,home.x,home.y)>2).sort(()=>Math.random()-.5);
+    // a second iron deposit is never far from the landing
+    if(k==='iron'){const i=c.findIndex(t=>cityD(t)>2&&dist(t.x,t.y,G.L.x,G.L.y)<=6&&spaced(t));if(i>=0)add(c.splice(i,1)[0]);}
+    for(const t of c){if(placed.length>=K.max)break;if(!fits(t))continue;
+      if(cityD(t)>2)add(t);else byCity(cities.find(o=>dist(o.x,o.y,t.x,t.y)<=2));}}
+}
 function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   seed=seed??(Date.now()%1000000007);
   W=24;H=20;let m=null;for(let s=seed;!m;s++)m=genMap(s);
@@ -503,27 +522,21 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   G.heart=m.heart;T(m.heart.x,m.heart.y).explored=true;
   spawn('titan','dread',m.heart.x,m.heart.y,{role:'titan',hp:DIFF.titanHp,maxhp:DIFF.titanHp,asleep:true});
   for(let i=0;i<DIFF.guardians;i++)spawnGuardian();
-  // iron deposits
-  {const c=G.tiles.filter(t=>(t.t==='hills'||t.t==='plains')&&!t.town&&dist(t.x,t.y,G.L.x,G.L.y)>=3).sort(()=>Math.random()-.5);let n=0;
-   for(const t of c){if(n>=18)break;if(G.tiles.some(o=>o.iron&&dist(o.x,o.y,t.x,t.y)<2))continue;t.iron=true;n++;}
-   const near=G.tiles.filter(t=>(t.t==='hills'||t.t==='plains')&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&dist(t.x,t.y,G.L.x,G.L.y)<=6&&!t.iron);for(let k=G.tiles.filter(t=>t.iron&&dist(t.x,t.y,G.L.x,G.L.y)<=6).length;k<2&&near.length;k++){const t=near.splice(rnd(near.length),1)[0];t.iron=true;}}
-  // enemy roads and farms
-  for(const civ of['ashen','iron']){const ts=G.towns.filter(t=>t.owner===civ);
-    for(let i=1;i<ts.length;i++){let b=ts[0];for(let j=0;j<i;j++)if(dist(ts[j].x,ts[j].y,ts[i].x,ts[i].y)<dist(b.x,b.y,ts[i].x,ts[i].y))b=ts[j];buildEnemyRoad(ts[i],b,civ);}
-    for(const t of ts){const fs=within(t.x,t.y,1).map(([x,y])=>T(x,y)).filter(o=>!o.town&&!o.mana&&(o.t==='grass'||o.t==='plains')).sort(()=>Math.random()-.5).slice(0,2);for(const o of fs){o.imp='farm';o.io=civ;}}}
-  // ruins and villages
-  {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
-   cands.sort(()=>Math.random()-.5);const placed=[];
-   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
-  // rock deposits: rare, on open flat ground, with one a short walk from the landing
-  {const c=G.tiles.filter(t=>(t.t==='grass'||t.t==='plains')&&!t.town&&!t.mana&&!t.iron&&!t.site&&!t.imp&&!t.road&&dist(t.x,t.y,G.L.x,G.L.y)>=2).sort(()=>Math.random()-.5),near=t=>dist(t.x,t.y,G.L.x,G.L.y)<=5,placed=[];
-   for(const t of c.filter(near).slice(0,1).concat(c)){if(placed.length>=ROCK_SITES)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.rock=true;placed.push(t);}}
-  // player start
   // every unit gets its own hex: the settler by the river, the builder beside it, soldiers around them, the scout farthest inland
   const L=G.L,used=new Set(),open=within(L.x,L.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town);
   const put=(ty,score)=>{const s=open.filter(([x,y])=>!used.has(idx(x,y))).sort((p,q)=>score(...q)-score(...p))[0]||[L.x,L.y];used.add(idx(s[0],s[1]));spawn(ty,'p',s[0],s[1]);return s;};
   const far=(x,y)=>dist(x,y,L.x,L.y)>2?100:0,flat=(x,y)=>T(x,y).t==='grass'||T(x,y).t==='plains'?1:0;
   const[sx,sy]=put('settler',(x,y)=>(T(x,y).river?20:0)+flat(x,y)*2-dist(x,y,L.x,L.y)*3-far(x,y));
+  placeDeposits({x:sx,y:sy});
+  // enemy roads and farms
+  for(const civ of['ashen','iron']){const ts=G.towns.filter(t=>t.owner===civ);
+    for(let i=1;i<ts.length;i++){let b=ts[0];for(let j=0;j<i;j++)if(dist(ts[j].x,ts[j].y,ts[i].x,ts[i].y)<dist(b.x,b.y,ts[i].x,ts[i].y))b=ts[j];buildEnemyRoad(ts[i],b,civ);}
+    for(const t of ts){const fs=within(t.x,t.y,1).map(([x,y])=>T(x,y)).filter(o=>!o.town&&!o.mana&&!o.iron&&!o.rock&&(o.t==='grass'||o.t==='plains')).sort(()=>Math.random()-.5).slice(0,2);for(const o of fs){o.imp='farm';o.io=civ;}}}
+  // ruins and villages
+  {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&!t.rock&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
+   cands.sort(()=>Math.random()-.5);const placed=[];
+   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
+  // the rest of the landing party
   put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
   put('scout',(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));
   for(const ty of['spear','spear','bow','bow'])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
@@ -681,7 +694,7 @@ function makeEnemyTown(civ,name,x,y,cap,force){
   // strength varies: most Ashen towns are small, a few are strong (0 weak, 1 middling, 2 strong)
   const r=Math.random(),str=force!=null?force:cap?2:civ==='iron'?(r<.5?1:2):(r<.5?0:r<.85?1:2);
   const wall=civ==='iron'?1:cap?.75:[0,.5,.5][str];
-  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:cap?3:[1,2,2][str],str,seat:false,wasCap:cap};
+  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:cap?3:civ==='ashen'?[1,1,2][str]:[1,2,2][str],str,seat:false,wasCap:cap};
   G.towns.push(t);T(x,y).town=id;T(x,y).imp=null;
   // every enemy town sits beside a mana site, with a temple already on it
   {const opts=nbrs(x,y).map(([a,b])=>T(a,b)).filter(o=>TER[o.t].mv<Infinity&&o.t!=='heart'&&!o.town&&!o.mana);const ms=opts.find(o=>o.t==='grass'||o.t==='plains')||opts[0];
@@ -1370,8 +1383,8 @@ function spawnRaid(civ){
   let src=ts.sort((a,b)=>dist(a.x,a.y,st.x,st.y)-dist(b.x,b.y,st.x,st.y))[0];
   // the rear city sends every other Iron Reach raid
   const rear=ts.find(t=>t.rear);if(rear){G.rearRaid=!G.rearRaid;if(!G.rearRaid)src=rear;}
-  // the first raid is always a single unit; later ones depend on the sending town's strength
-  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids===1?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
+  // the first two raids are always a single unit; later ones depend on the sending town's strength
+  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=2?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
   for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
