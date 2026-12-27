@@ -9,7 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Continent of Dread</title>
-<meta name="claude:search" content="A playable turn-based dark fantasy strategy prototype on a hex map. An outmatched colony lands on a hostile coast, scouts, founds towns, builds roads, and learns new units and buildings only by beating stronger neighbours, while a Dread meter counts toward the waking of a titan.">
+<meta name="claude:search" content="A playable turn-based dark fantasy strategy prototype on a hex map. An outmatched colony lands on a hostile coast, scouts, founds towns, builds roads, and learns new units and buildings only by beating stronger neighbours, while a Dread meter counts toward the waking of The Sleeper.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -162,6 +162,7 @@ body.compact .choice{padding:7px 10px;margin:4px 0}
 body.compact .card .row{margin-top:8px}
 /* a small figure in each training button */
 .opt.fig,body.compact .opt.fig{position:relative;padding-left:46px}.opt.fig .por{background:center/contain no-repeat;filter:drop-shadow(0 0 2px #f6efe0);position:absolute;float:none;left:5px;top:50%;margin:0;width:36px;height:36px;transform:translateY(-50%)}
+.hint{background:var(--panel2);border-left:3px solid var(--gold);padding:7px 11px;border-radius:0 6px 6px 0}.card p.hint{margin:10px 0 0}.card p.m{color:var(--mute)}
 /* pictures in dialogs */
 .card.arty{display:flex;padding:0;overflow:hidden;max-width:700px}.art{position:relative;flex:0 0 38%;min-height:230px;background:#0b0908}.art canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.art.none,.thumb.none{display:none}
 .arty .tx{flex:1;align-self:center;padding:20px 24px;overflow:auto;max-height:90vh}body.compact .card.arty{padding:0;max-width:640px}body.compact .arty .tx{padding:12px 16px;max-height:94vh}
@@ -289,15 +290,15 @@ const UT={
   pike:{n:'Pikeman',a:4,d:6,r:1,mv:2,antiMount:1,cost:{f:15,w:10,s:5,o:10},bp:7,g:'Pk',note:'Heavy line holder. x2 defense against mounted units'},
   xbow:{n:'Crossbowman',a:6,d:3,r:2,mv:2,ranged:1,cost:{f:15,w:15,o:5},bp:7,g:'Xb',note:'Hard-hitting ranged, range 2'},
   knight:{n:'Knight',a:7,d:4,r:1,mv:3,mounted:1,cost:{f:20,w:10,o:10},bp:8,g:'Kn',note:'Fast, heavy mounted attacker'},
-  wizard:{n:'Wizard',a:7,d:3,r:3,mv:2,ranged:1,caster:1,cost:{f:20,w:10,m:6},bp:8,g:'Wz',note:'Casts a combat spell for 1 mana at range 2, or range 3 once Elite (5 kills), but sees only 2 hexes: use scouts or other units to spot. At Veteran rank, can cast Enrage and Slumber on the waking titan'},
+  wizard:{n:'Wizard',a:7,d:3,r:3,mv:2,ranged:1,caster:1,cost:{f:20,w:10,m:6},bp:8,g:'Wz',note:'Casts a combat spell for 1 mana at range 2, or range 3 once Elite (5 kills), but sees only 2 hexes: use scouts or other units to spot. At Veteran rank, can cast Enrage and Slumber on The Sleeper once he wakes'},
   tower:{n:'Tower',a:5,d:7,r:2,mv:0,ranged:1,structure:1,g:'Tw',sight:3,noCap:1,nolearn:1,note:'Stationary ranged defender built by a builder. Shoots once a turn at range 2 (automatically at end of turn if you do not). Upkeep 1 stone and 1 gold a turn'},
   wraith:{n:'Wraith',a:4,ma:6,d:4,r:2,mv:2,ranged:1,g:'Wr',nolearn:1,note:'A ley-bound caster sent to destroy a temple you took on a mana site. Casts at range 2, or claws in melee (attack 6). Each Wraith is stronger than the last'},
-  dknight:{n:'Dread knight',a:7,d:5,r:1,mv:3,mounted:1,g:'DK',nolearn:1,noCap:1,note:'The titan\'s own spawn. Rides down your nearest unit and never retreats. Spearmen and pikemen get x2 defense against it'},
-  dwraith:{n:'Hollow Rider',a:5,ma:8,d:4,r:2,mv:3,ranged:1,mounted:1,g:'HR',nolearn:1,note:'The titan\'s mounted wraith. Casts at range 2 (attack 5) or claws in melee (attack 8). Takes undefended towns and turns them Hollowed. Spearmen and pikemen get x2 defense against it'},
+  dknight:{n:'Dread knight',a:7,d:5,r:1,mv:3,mounted:1,g:'DK',nolearn:1,noCap:1,note:'The Sleeper\'s own spawn. Rides down your nearest unit and never retreats. Spearmen and pikemen get x2 defense against it'},
+  dwraith:{n:'Hollow Rider',a:5,ma:8,d:4,r:2,mv:3,ranged:1,mounted:1,g:'HR',nolearn:1,note:'The Sleeper\'s mounted wraith. Casts at range 2 (attack 5) or claws in melee (attack 8). Takes undefended towns and turns them Hollowed. Spearmen and pikemen get x2 defense against it'},
   skel:{n:'Skeleton',a:3,d:2,r:1,mv:2,g:'Sk',nolearn:1,noCap:1,raze:1,note:'Restless dead from a crypt. Weak, but they raid what you leave unguarded'},
   wight:{n:'Wight',a:6,d:4,r:1,mv:2,g:'Wi',nolearn:1,noCap:1,raze:1,note:'A crypt\'s champion. Hits hard'},
-  dread:{n:'Dreadkin',a:6,d:5,r:1,mv:2,g:'Dk',nolearn:1,note:'Spawn of the waking titan'},
-  titan:{n:'The Titan',a:20,d:8,r:1,mv:2,g:'Ti',nolearn:1,noCap:1,note:'Asleep: half defense, no counterattack. Awake (Dread 100): walks 2 hexes a turn on any terrain toward one of your settlements, and strikes twice if blocked, smashing structures on and next to its path. Kill it to win.'}
+  dread:{n:'Dreadkin',a:6,d:5,r:1,mv:2,g:'Dk',nolearn:1,note:'Spawn of The Sleeper'},
+  titan:{n:'The Sleeper',a:20,d:8,r:1,mv:2,g:'Ti',nolearn:1,noCap:1,note:'Asleep: half defense, no counterattack. Awake (Dread 100): walks 2 hexes a turn on any terrain toward one of your settlements, and strikes twice if blocked, smashing structures on and next to his path. Kill him to win.'}
 };
 // unit upgrades: done in supply, for gold (and mana for wizards); you must know the target unit
 const UPG={bow:'xbow',spear:'pike',shaman:'wizard',wolf:'knight',axe:'berserk'};
@@ -477,7 +478,7 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   seed=seed??(Date.now()%1000000007);
   W=24;H=20;let m=null;for(let s=seed;!m;s++)m=genMap(s);
   G={W,H,seed:m.seed,turn:1,tiles:m.tiles,riverEdges:m.riverEdges,riverSegs:m.riverSegs,L:m.L,units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:DIFF.startGold,mana:DIFF.startMana,spellCd:0,wraiths:{},
-    pools:{ashen:POOLS.ashen.slice(),iron:POOLS.iron.slice()},dread:0,nets:[],pending:{},log:[],raidAt:{ashen:DIFF.firstRaid+rnd(3),iron:0},ironActive:false,flags:{},sel:null,over:false,founded:false,camp:Object.assign({},DIFF.startStores),nameI:0,supply:new Uint8Array(W*H),kills:0,taken:0,summary60:false,towersSeen:new Set()};
+    pools:{ashen:POOLS.ashen.slice(),iron:POOLS.iron.slice()},dread:0,nets:[],pending:{},log:[],raidAt:{ashen:DIFF.firstRaid+rnd(3),iron:0},ironActive:false,flags:{},sel:null,over:false,founded:false,camp:Object.assign({},DIFF.startStores),nameI:0,supply:new Uint8Array(W*H),kills:0,taken:0,summary60:false,towersSeen:new Set(),story:{seen:{},q:[],turn:0}};
   const ashNames=['Cinderhold','Bonefen','Ashwake'],ironNames=['Ironvale','Greyspire','Coldforge'];
   // capital = farthest Ashen site
   const ash=m.ash.slice().sort((a,b)=>dist(b.x,b.y,G.L.x,G.L.y)-dist(a.x,a.y,G.L.x,G.L.y));
@@ -554,12 +555,13 @@ function lateGame(){
   for(let i=0;i<2;i++){const t=ts[i%ts.length];const s=freeNear(t.x,t.y,1,'p');if(s)spawn('worker','p',s[0],s[1],{});}
   {const s=freeNear(front.x,front.y,2,'p');if(s)spawn('scout','p',s[0],s[1],{});}
   // time, Dread and the titan
+  G.story=null; // it starts past the first town and the first fight
   G.turn=75;G.founded=true;G.summary60=true;G.flags.d25=true;G.flags.d50=true;G.ironActive=true;G.raidAt.iron=G.turn+4;G.raidAt.ashen=9999;G.dreadAt=G.turn+3;G.dread=95;
   const ti=titan();const lv=Math.floor(76/DIFF.titanLevelEvery);ti.lvl=lv;ti.maxhp=DIFF.titanHp+20*lv;ti.hp=ti.maxhp;ti.atkB=lv;
   for(const t of G.tiles)t.explored=true;
   recalcNets();for(const n of G.nets){n.stock={f:300,w:250,s:200,o:120};}G.gold=300;G.mana=250;G.kills=40;
   assignTiles();updateVision();G.log=[];
-  logMsg('Late-game test start: turn 75, every Ashen town is yours, Dread is at 95 and the titan wakes within about 6 turns (sooner if you go near it).','good');
+  logMsg('Late-game test start: turn 75, every Ashen town is yours, Dread is at 95 and The Sleeper wakes within about 6 turns (sooner if you go near him).','good');
   G.sel=null;}
 function spawnGuardian(){const h=G.heart;if(!h)return null;for(let r=1;r<=2;r++){const o=within(h.x,h.y,r).filter(([a,b])=>dist(a,b,h.x,h.y)===r&&TER[T(a,b).t].mv<Infinity&&!milAt(a,b)&&!T(a,b).town);if(o.length){const s=pick(o);return spawn('dwraith','dread',s[0],s[1],{role:'guardian'});}}return null;}
 function titan(){return G.units.find(u=>u.type==='titan');}
@@ -570,7 +572,7 @@ function spawnDreadKnight(ti){
   const nd=(x,y)=>Math.min(...pu.map(p=>dist(p.x,p.y,x,y)));
   const opts=nbrs(ti.x,ti.y).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!milAt(x,y)&&!civsAt(x,y).length&&!T(x,y).town).sort((a,b)=>nd(a[0],a[1])-nd(b[0],b[1]));
   if(!opts.length)return;const lv=ti.lvl||0;spawn('dknight','dread',opts[0][0],opts[0][1],{role:'dknight',hp:12,maxhp:12,pow:lv});
-  logMsg(`A Dread knight rides out beside the titan${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
+  logMsg(`A Dread knight rides out beside The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function riderCount(){return G.units.filter(u=>u.type==='dwraith').length;}
 function spawnDreadWraith(ti){
   if(riderCount()>=riderCap())return;
@@ -578,9 +580,9 @@ function spawnDreadWraith(ti){
   const nd=(x,y)=>Math.min(...pu.map(p=>dist(p.x,p.y,x,y)));
   const opts=within(ti.x,ti.y,2).filter(([x,y])=>dist(x,y,ti.x,ti.y)>0&&TER[T(x,y).t].mv<Infinity&&!milAt(x,y)&&!civsAt(x,y).length&&!T(x,y).town).sort((a,b)=>dist(a[0],a[1],ti.x,ti.y)-dist(b[0],b[1],ti.x,ti.y)||nd(a[0],a[1])-nd(b[0],b[1]));
   if(!opts.length)return;const lv=riderPow();spawn('dwraith','dread',opts[0][0],opts[0][1],{role:'dwraith',pow:lv});
-  logMsg(`A Hollow Rider tears itself out of the titan${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
+  logMsg(`A Hollow Rider tears itself out of The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function wakeTitan(why){const ti=titan();if(!ti||!ti.asleep||G.over)return;logMsg(why,'dread');changeDread(100-G.dread);}
-function titanProximityCheck(){const ti=titan();if(!ti||!ti.asleep)return;if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R))wakeTitan('Your troops came too close. The titan opens its eyes.');}
+function titanProximityCheck(){const ti=titan();if(!ti||!ti.asleep)return;if(G.units.some(u=>u.team==='p'&&!UT[u.type].structure&&dist(u.x,u.y,ti.x,ti.y)<=TITAN_WAKE_R))wakeTitan('Your troops came too close. The Sleeper opens his eyes.');}
 function maxHp(u){return u.maxhp||10;}
 // ----- the titan's wrath -----
 // Awake, the titan itself stays as it is, but every few turns its new riders get stronger and more of them ride through each gate, so waiting for it at home costs you the rest of your land.
@@ -615,7 +617,7 @@ function titanPlan(u){
 }
 function titanAct(u){
   if(u.asleep)return;
-  if(u.slumber>0){u.slumber--;logMsg(u.slumber>0?'The titan slumbers.':'The titan stirs from its slumber.','dread');return;}
+  if(u.slumber>0){u.slumber--;logMsg(u.slumber>0?'The Sleeper slumbers.':'The Sleeper stirs from his slumber.','dread');return;}
   for(let k=0;k<DIFF.titanMoves;k++){if(G.over||!G.units.includes(u))return;
     const plan=titanPlan(u);if(!plan||!plan.steps.length){titanSmashNear(u);return;}
     const[nx,ny]=plan.steps[0];const m=milAt(nx,ny);
@@ -625,35 +627,35 @@ function titanAct(u){
 }
 // structures on and next to the titan's hex: palisades and temples are smashed, and it pounds one adjacent tower
 function titanSmashNear(u){
-  for(const[x,y]of within(u.x,u.y,1)){const t=T(x,y);if((t.imp==='palisade'||t.imp==='temple')&&(t.io||'p')==='p'){logMsg(`The titan smashed your ${ORD[t.imp].n.toLowerCase()}.`,'bad');t.imp=null;t.pill=false;}}
+  for(const[x,y]of within(u.x,u.y,1)){const t=T(x,y);if((t.imp==='palisade'||t.imp==='temple')&&(t.io||'p')==='p'){logMsg(`The Sleeper smashed your ${ORD[t.imp].n.toLowerCase()}.`,'bad');t.imp=null;t.pill=false;}}
   if(G.over||!G.units.includes(u))return;
   const tw=G.units.find(o=>o.team==='p'&&o.type==='tower'&&dist(o.x,o.y,u.x,u.y)===1);if(tw)doAttack(u,tw,false);
 }
 function titanCrush(u){
   const tl=T(u.x,u.y);
-  for(const cv of civsAt(u.x,u.y)){removeUnit(cv);if(cv.team==='p')G.lost=(G.lost||0)+1;if(cv.team==='p')logMsg(`The titan crushed your ${UT[cv.type].n.toLowerCase()}.`,'bad');}
+  for(const cv of civsAt(u.x,u.y)){removeUnit(cv);if(cv.team==='p')G.lost=(G.lost||0)+1;if(cv.team==='p')logMsg(`The Sleeper crushed your ${UT[cv.type].n.toLowerCase()}.`,'bad');}
   if(tl.road)tl.pill=true;if(tl.imp&&!(tl.imp==='palisade'||tl.imp==='temple'))tl.pill=true;
   const tw=townAt(u.x,u.y);if(tw){
-    if(tw.owner==='p'&&tw===seatTown()){removeTown(tw);recalcNets();updateVision();endGame(false,'The titan reaches your capital',`<p>The titan tore through ${tw.name}, the heart of your colony. Nothing can rally after that.</p>`);return;}
-    logMsg(`The titan crushed ${tw.name}${tw.owner==='p'?'':tw.owner==='dread'?'':', a town of its own worshippers'}.`,tw.owner==='p'?'bad':'dread');removeTown(tw);recalcNets();assignTiles();updateVision();checkEnd();}
+    if(tw.owner==='p'&&tw===seatTown()){removeTown(tw);recalcNets();updateVision();endGame(false,'The Sleeper reaches your capital',`<p>The Sleeper tore through ${tw.name}, the heart of your colony. Nothing can rally after that.</p>`);return;}
+    logMsg(`The Sleeper crushed ${tw.name}${tw.owner==='p'?'':tw.owner==='dread'?'':', a town of his own worshippers'}.`,tw.owner==='p'?'bad':'dread');removeTown(tw);recalcNets();assignTiles();updateVision();checkEnd();}
   titanSmashNear(u);recalcNets();
 }
 // wizard spells on the awake titan
-const SPELLS_ALL={enrage:{n:'Enrage',cost:()=>DIFF.enrageCost+DIFF.enrageStep*((G.spellUses||{}).enrage||0),desc:'The titan turns on the nearest of your structures (tower, palisade, temple or settlement) until it is destroyed. Lure it through your towers.'},
-  slumber:{n:'Slumber',cost:()=>DIFF.slumberCost+DIFF.slumberStep*((G.spellUses||{}).slumber||0),desc:()=>`The titan sleeps for ${DIFF.slumberTurns} turns: it does not move, heal or strike back, and its defense is halved.`}};
+const SPELLS_ALL={enrage:{n:'Enrage',cost:()=>DIFF.enrageCost+DIFF.enrageStep*((G.spellUses||{}).enrage||0),desc:'The Sleeper turns on the nearest of your structures (tower, palisade, temple or settlement) until it is destroyed. Lure him through your towers.'},
+  slumber:{n:'Slumber',cost:()=>DIFF.slumberCost+DIFF.slumberStep*((G.spellUses||{}).slumber||0),desc:()=>`The Sleeper sleeps for ${DIFF.slumberTurns} turns: he does not move, heal or strike back, and his defense is halved.`}};
 // Enrage is parked for now: only Slumber is offered
 const SPELLS={slumber:SPELLS_ALL.slumber};
-function spellBlock(u,k){const ti=titan();if(!ti)return'The titan is dead';if(ti.asleep)return'The titan has not woken yet';
+function spellBlock(u,k){const ti=titan();if(!ti)return'The Sleeper is dead';if(ti.asleep)return'The Sleeper has not woken yet';
   if(rankOf(u)<DIFF.spellRank)return`Needs a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]} kills)`;
   if(G.spellCd>0)return`Wizards are recovering: ${G.spellCd} turn${G.spellCd>1?'s':''}`;
-  if(!T(ti.x,ti.y).vis||dist(u.x,u.y,ti.x,ti.y)>4||!sightLOS(u.x,u.y,ti.x,ti.y))return'Needs line of sight to the titan within 4 hexes';
+  if(!T(ti.x,ti.y).vis||dist(u.x,u.y,ti.x,ti.y)>4||!sightLOS(u.x,u.y,ti.x,ti.y))return'Needs line of sight to The Sleeper within 4 hexes';
   if(u.mv<=0||u.stop)return'No moves left';
   if(G.mana<SPELLS[k].cost())return`Needs ${SPELLS[k].cost()} mana`;
   if(k==='slumber'&&ti.slumber>0)return'Already slumbering';return null;}
 function castSpell(u,k){const b=spellBlock(u,k);if(b){toast(b);return;}const ti=titan();G.mana-=SPELLS[k].cost();G.spellUses=G.spellUses||{};G.spellUses[k]=(G.spellUses[k]||0)+1;G.spellCd=DIFF.spellCooldown;u.mv=0;u.stop=true;sfx('spell');sfx('spellhit',.45);
-  if(k==='slumber'){ti.slumber=DIFF.slumberTurns;logMsg(`Your wizard casts Slumber. The titan sleeps for ${DIFF.slumberTurns} turns: strike now!`,'good');floatText(ti.x,ti.y,'Slumber','#b9c8ff');}
+  if(k==='slumber'){ti.slumber=DIFF.slumberTurns;logMsg(`Your wizard casts Slumber. The Sleeper sleeps for ${DIFF.slumberTurns} turns: strike now!`,'good');floatText(ti.x,ti.y,'Slumber','#b9c8ff');}
   else{let best=null,bd=1e9;for(const t of G.tiles){if(!isPlayerStructureAt(t.x,t.y))continue;const d=dist(t.x,t.y,ti.x,ti.y);if(d<bd){bd=d;best=t;}}
-    if(best){ti.enrage={x:best.x,y:best.y};const tw=townAt(best.x,best.y);const what=G.units.some(o=>o.type==='tower'&&o.x===best.x&&o.y===best.y)?'tower':tw?tw.name:ORD[best.imp].n.toLowerCase();logMsg(`Your wizard casts Enrage. The titan turns on your ${what}.`,'good');floatText(ti.x,ti.y,'Enrage','#ff9a6a');}}
+    if(best){ti.enrage={x:best.x,y:best.y};const tw=townAt(best.x,best.y);const what=G.units.some(o=>o.type==='tower'&&o.x===best.x&&o.y===best.y)?'tower':tw?tw.name:ORD[best.imp].n.toLowerCase();logMsg(`Your wizard casts Enrage. The Sleeper turns on your ${what}.`,'good');floatText(ti.x,ti.y,'Enrage','#ff9a6a');}}
   refresh();}
 function hollowTown(t,u){
   const was=t.owner;t.base=t.base||t.name;t.name='Hollowed '+t.base;t.owner='dread';t.pop=Math.max(1,t.pop-1);t.queue=[];t.order=null;t.seat=false;t.cap=false;t.locked=[];t.hollowT=0;t.garAt=0;
@@ -661,7 +663,7 @@ function hollowTown(t,u){
   for(const e of G.units)if(e.home===t.id&&e.team!=='dread'){e.role=e.team==='p'?e.role:'raider';e.home=null;}
   if(u){u.role='garrison';u.home=t.id;}
   if(was==='p'){if(!pTowns().some(o=>o.seat)){const s=pTowns().sort((a,b)=>b.pop-a.pop)[0];if(s)s.seat=true;}logMsg(`${t.base} has been Hollowed! It will raise Hollow Riders until you take it back.`,'bad');toast(`${t.base} has been Hollowed!`);}
-  else logMsg(`${t.base} has been Hollowed by the titan.`,'dread');
+  else logMsg(`${t.base} has been Hollowed by The Sleeper.`,'dread');
   if(G.sel&&G.sel.kind==='town'&&G.sel.id===t.id)G.sel=null;
   recalcNets();assignTiles();updateVision();checkEnd();}
 function makeEnemyTown(civ,name,x,y,cap,force){
@@ -876,7 +878,7 @@ function exploreSite(u){
   else if(pickd==='unit'){const ty=kind==='village'?pick(['spear','bow']):'scout';const sp=freeNear(u.x,u.y,2,'p');if(sp){spawn(ty,'p',sp[0],sp[1]);msg=`${place} sends a ${UT[ty].n.toLowerCase()} to join you.`;}else{G.gold+=30;msg=`${place} holds 30 gold.`;}}
   else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);msg=`${place} teaches you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{G.gold+=30;msg=`${place} holds 30 gold.`;}}
   else if(pickd==='horde'){let n=2+(G.turn>20?1:0),made=0;for(let i=0;i<n;i++){const sp=freeNear(u.x,u.y,2,'barb');if(!sp)break;spawn(pick(['axe','wolf','axe']),'barb',sp[0],sp[1],{role:'raider',hp:8});made++;}msg=kind==='ruin'?`The ruins were a barbarian lair! ${made} barbarians pour out.`:`The village was a trap! ${made} barbarians attack.`;}
-  logMsg(msg,pickd==='horde'?'bad':'good');floatText(u.x,u.y,pickd==='horde'?'!':'★',pickd==='horde'?'#ff6a5a':'#ffd34a');toast(msg);
+  logMsg(msg,pickd==='horde'?'bad':'good');floatText(u.x,u.y,pickd==='horde'?'!':'★',pickd==='horde'?'#ff6a5a':'#ffd34a');toast(msg);tellLore(kind,{note:msg});
 }
 
 // ================= combat =================
@@ -1044,12 +1046,12 @@ function doAttack(att,def,ranged){
   if(!shown)hearClash(shot,att.type,def);
   // the damage number, and a killed target leaving the board, wait for the blow to land
   if(shown){shot.dmg=dmg;shot.hp0=was.hp;if(def.hp<=0)shot.ghost=was;}else floatText(def.x,def.y,'-'+dmg,'#ff6a5a');
-  if(wasSlumber&&def.hp>0){def.slumber=0;logMsg('The blow jolts the titan out of its slumber!','dread');}
+  if(wasSlumber&&def.hp>0){def.slumber=0;logMsg('The blow jolts The Sleeper out of his slumber!','dread');}
   let cd=0;if(!ranged&&c.counter>0){cd=Math.max(1,c.counter+rnd(3)-1);att.hp-=cd;if(shown){shot.counter=true;shot.cd=cd;shot.ahp0=wasA.hp;if(att.hp<=0)shot.ghostA=wasA;}else floatText(att.x,att.y,'-'+cd,'#ffb35a');}
   att.mv=0;att.stop=true;att.fort=false;att.sleep=false;att.shot=true;
   if(att.team==='p'&&UT[att.type].caster){G.mana=Math.max(0,G.mana-1);}
-  const who=u=>u.team==='dread'?'The '+UT[u.type].n.replace('The ','').toLowerCase():(u.team==='p'?'Your ':CIV[u.team].n.replace('The ','')+' ')+UT[u.type].n.toLowerCase();
-  if(att.team==='p'||def.team==='p'){const vis=T(att.x,att.y).vis||T(def.x,def.y).vis;if(vis)logMsg(`${who(att)} hits ${who(def).replace('Your','your').replace(/^The /,'the ')} for ${dmg}${cd?`, takes ${cd} back`:''}.`,def.team==='p'?'bad':'');}
+  const who=u=>u.type==='titan'?UT.titan.n:u.team==='dread'?'The '+UT[u.type].n.replace('The ','').toLowerCase():(u.team==='p'?'Your ':CIV[u.team].n.replace('The ','')+' ')+UT[u.type].n.toLowerCase();
+  if(att.team==='p'||def.team==='p'){const vis=T(att.x,att.y).vis||T(def.x,def.y).vis;if(vis)logMsg(`${who(att)} hits ${who(def).replace('Your','your').replace(/^The (?!Sleeper)/,'the ')} for ${dmg}${cd?`, takes ${cd} back`:''}.`,def.team==='p'?'bad':'');}
   if(def.hp<=0){
     const dx=def.x,dy=def.y;killUnit(def,att);
     if(att.hp>0){addWin(att);if(att.team==='p'&&G.known.has('p:wardrums'))att.drumNext=true;
@@ -1058,10 +1060,11 @@ function doAttack(att,def,ranged){
         cryptCheck(att);const tw=townAt(dx,dy);if(tw&&isEnemy(tw.owner,att.team)&&(!UT[att.type].ranged||UT[att.type].ma)){if(!UT[att.type].noCap)captureTown(tw,att);else if(UT[att.type].raze&&tw.owner==='p')razeTown(tw,att);}}}
   }
   if(att.hp<=0){killUnit(att,def);if(def.hp>0)addWin(def);}
+  if(att.team==='p'||def.team==='p')tellStory('fight');
 }
 function killUnit(u,by){
   removeUnit(u);
-  if(u.type==='titan'){G.kills++;logMsg('The titan is dead!','good');endGame(true,'The titan falls',`<p>The titan is slain on turn ${G.turn}${u.asleep?', in its sleep, before it ever woke':''}. The Dread lifts from the continent and the colony endures.</p>`);return;}
+  if(u.type==='titan'){G.kills++;logMsg('The Sleeper is dead!','good');endGame(true,'The Sleeper falls',`<p>The Sleeper is slain on turn ${G.turn}${u.asleep?', in his sleep, before he ever woke':''}. The Dread lifts from the continent and the colony endures.</p>`);return;}
   if(u.team==='p'&&!UT[u.type].structure)G.lost=(G.lost||0)+1;
   if(u.team==='p'){logMsg(UT[u.type].structure?`Your tower was destroyed.`:`Your ${UT[u.type].n.toLowerCase()} has fallen.`,'bad');}
   else if(by&&by.team==='p'){G.kills++;logMsg(`Your ${UT[by.type].n.toLowerCase()} destroyed a ${UT[u.type].n.toLowerCase()}.`,'good');
@@ -1080,7 +1083,7 @@ function foundTown(u){
   G.towns.push(t);const tl=T(u.x,u.y);tl.town=id;tl.imp=null;tl.pill=false;
   if(first){G.pending[id]=G.camp;G.founded=true;logMsg(`${name} is founded. The ships' stores are unloaded into it. From now on every unit eats 1 food a turn.`,'good');}
   else logMsg(`${name} is founded.`,'good');
-  removeUnit(u);recalcNets();assignTiles();updateVision();G.sel={kind:'town',id};sfx('founded');
+  removeUnit(u);recalcNets();assignTiles();updateVision();G.sel={kind:'town',id};sfx('founded');if(first)tellStory('town',{name});
 }
 function canAfford(stock,c){return RES.every(k=>(stock[k]||0)>=(c[k]||0));}
 function pay(stock,c){for(const k of RES)stock[k]-=(c[k]||0);}
@@ -1131,7 +1134,7 @@ function captureTown(t,u){
     logMsg(civ==='dread'?`You took back ${t.name} from the Hollow!`:`You captured ${t.name}!`,'good');
     spawnCounter(civ,t);
     recalcNets();assignTiles();updateVision();
-    sfx('taken',.75);G.pendingCapture={town:t.id,civ,wasCap};
+    sfx('taken',.75);G.pendingCapture={town:t.id,civ,wasCap};if(civ!=='dread')tellLore('town',{name:t.name});
     showKeepRaze();
   }else{
     if(u.team==='dread'){hollowTown(t,u);return;}
@@ -1160,10 +1163,10 @@ function changeDread(d,why){
   if(why)logMsg(`${why}. Dread is now ${Math.floor(G.dread)}.`,'dread');
   if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');toast('The dead stir: crypts may open beyond your sight.');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
-  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The titan stirs in its sleep. Hollow Riders, its mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
+  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his mounted wraiths, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: the titan wakes and marches on your settlements!','dread');showInfo('The titan wakes',`<p>The titan rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to its path. A unit in its way gets struck twice. It doesn't show where it's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of it, and gates start opening near your towns, away from your capital first. Towns it walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns it stays awake, new riders get stronger and gates let more of them through.</p><p>Kill it before it reaches your capital. It has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and it does not heal'}. Veteran wizards can <b>Slumber</b> it so it can't move or strike back, but any hit wakes it. Surround it: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
-    else endGame(false,'The titan wakes',`<p>The Dread meter reached 100. The titan rises from the Heart and marches west.</p>`);}
+    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
+    else endGame(false,'The Sleeper wakes',`<p>The Dread meter reached 100. The Sleeper rises from the Heart and marches west.</p>`);}
   return before;
 }
 
@@ -1361,7 +1364,7 @@ function alarmTurn(wait){
   if(G.over)return;const w=G.warned=G.warned||{};for(const id in w)if(w[id].t<G.turn-2)delete w[id];
   const fresh=menaceGroups().filter(g=>g.us.filter(({u,k})=>!w[u.id]||w[u.id].l<k.l).length);alarmKnown();
   if(!fresh.length)return;
-  for(const g of fresh)logMsg(`Enemies near ${g.name}: ${g.us.map(o=>UT[o.u.type].n.toLowerCase()).join(', ')}.`,'bad');renderLog();
+  for(const g of fresh)logMsg(`Enemies near ${g.name}: ${g.us.map(o=>o.u.type==='titan'?UT.titan.n:UT[o.u.type].n.toLowerCase()).join(', ')}.`,'bad');renderLog();
   ALARM.q=fresh.slice(0,3);ALARM.game=G;
   // if the enemy turn drew the view away and nothing was struck, go back to where you left it
   const h=ALARM.home;ALARM.back=h&&!ALARM.struck&&cam.x===h.x1&&cam.y===h.y1&&(cam.x!==h.x||cam.y!==h.y)?h:null;alarmTour(wait);}
@@ -1491,7 +1494,7 @@ function upkeepPhase(){
    // a game saved while the titan was already awake starts counting now
    if(awake&&G.wokeAt==null)G.wokeAt=G.turn;
    const tl=riderPow();
-   if(awake&&wrath()>(G.wrath||0)){G.wrath=wrath();logMsg(`The titan's wrath deepens: its new riders are stronger (+${tl} attack and defense)${gateSize()>1?`, and gates now let ${gateSize()} through at once`:''}.`,'bad');}
+   if(awake&&wrath()>(G.wrath||0)){G.wrath=wrath();logMsg(`The Sleeper's wrath deepens: his new riders are stronger (+${tl} attack and defense)${gateSize()>1?`, and gates now let ${gateSize()} through at once`:''}.`,'bad');}
    // before the titan wakes: a rare rider from the Heart
    if(G.flags.d50&&!awake&&G.turn+1>=(G.dreadAt||0)){G.dreadAt=G.turn+1+DIFF.heartRiderEvery;
      if(riderCount()<DIFF.riderCap){const opts=G.tiles.filter(t=>(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)<=3:t.x>=W-2)&&TER[t.t].mv<Infinity&&!milAt(t.x,t.y)&&!civsAt(t.x,t.y).length&&!t.town);
@@ -1507,7 +1510,7 @@ function upkeepPhase(){
        if(n){logMsg(`A gate tears open near ${g.near}: ${n>1?n+' Hollow Riders ride':'a Hollow Rider rides'} out!`,'bad');toast(`A gate opens near ${g.near}!`);}}}}}}
   wraithCheck();
   {const ti=titan();if(ti){const lv=Math.floor((G.turn+1)/DIFF.titanLevelEvery);ti.lvl=ti.lvl||0;
-    if(ti.asleep&&lv>ti.lvl){const d=lv-ti.lvl;ti.lvl=lv;ti.maxhp=(ti.maxhp||DIFF.titanHp)+20*d;ti.hp+=20*d;ti.atkB=(ti.atkB||0)+d;logMsg(`The titan grows stronger in its sleep: level ${lv} (${ti.maxhp} HP, attack ${atkOf(ti)}).`,'dread');}
+    if(ti.asleep&&lv>ti.lvl){const d=lv-ti.lvl;ti.lvl=lv;ti.maxhp=(ti.maxhp||DIFF.titanHp)+20*d;ti.hp+=20*d;ti.atkB=(ti.atkB||0)+d;logMsg(`The Sleeper grows stronger in his sleep: level ${lv} (${ti.maxhp} HP, attack ${atkOf(ti)}).`,'dread');}
     if(!ti.asleep&&!(ti.slumber>0)){G.dwAt=G.dwAt||G.turn+1+DIFF.dwraithEvery;if(G.turn+1>=G.dwAt){G.dwAt=G.turn+1+DIFF.dwraithEvery;spawnDreadWraith(ti);}}}}
   changeDread(DIFF.dreadPerTurn);
 }
@@ -1634,9 +1637,9 @@ function checkEnd(){
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
   if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing',undefined,'won');}
-  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only the titan remains, in the Dread Heart in the far east. Strike it now while it sleeps, or get ready for it to wake at Dread 100. Kill it to win.</p>`,'Keep playing',undefined,'won');}
+  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only The Sleeper remains, in the Dread Heart in the far east. Strike him now while he sleeps, or get ready for him to wake at Dread 100. Kill him to win.</p>`,'Keep playing',undefined,'won');}
 }
-function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);},win?'won':'lost');}
+function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);showLanding();},win?'won':'lost');}
 function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
 function showSummary(){showInfo('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
@@ -1658,7 +1661,7 @@ function computeSel(){
       if(!cur||(n.start&&!cur.start)||(!cur.start&&n.rem>cur.rem))TARGETS.set(k,{from:i,start:!!n.start,rem:n.rem,t:e,ranged});}
   }
 }
-function playerAttack(tg){const u=selUnit();if(!u)return;if(!tg.start)moveUnit(u,tg.from,REACH);if(G.units.includes(tg.t)){const hitTitan=tg.t.type==='titan';doAttack(u,tg.t,tg.ranged);if(hitTitan)wakeTitan('The titan is struck and wakes in fury.');}titanProximityCheck();if(tg.t.role==='guardian'||tg.t.type==='titan')G.heartAlarm=G.turn;updateVision();checkEnd();refresh();}
+function playerAttack(tg){const u=selUnit();if(!u)return;if(!tg.start)moveUnit(u,tg.from,REACH);if(G.units.includes(tg.t)){const hitTitan=tg.t.type==='titan';doAttack(u,tg.t,tg.ranged);if(hitTitan)wakeTitan('The Sleeper is struck and wakes in fury.');}titanProximityCheck();if(tg.t.role==='guardian'||tg.t.type==='titan')G.heartAlarm=G.turn;updateVision();checkEnd();refresh();}
 function toggleWork(t,i){const tl=G.tiles[i];if(tl.x===t.x&&tl.y===t.y)return;
   if(dist(tl.x,tl.y,t.x,t.y)>workRad(t)){toast(`Outside ${t.name}'s work area`);return;}
   t.locked=t.locked||[];const k=t.locked.indexOf(i);
@@ -1829,7 +1832,7 @@ function hidePeek(){const b=document.getElementById('peekBtn');if(b)b.hidden=tru
 function helpHtml(){const rows=PLAYER_UNITS.map(k=>{const u=UT[k];return`<tr><td>${u.n}</td><td>${u.a}/${u.d}</td><td>${u.ranged?u.r+(u.caster?' (spell)':''):u.a?'1':'-'}</td><td>${u.mv}</td><td>${UPG[k]?UT[UPG[k]].n:''}</td></tr>`;}).join('');
 return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</button></div>
 <div class="cols">
-<section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing the titan</b> in the Dread Heart (far east).</p></section>
+<section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing The Sleeper</b> in the Dread Heart (far east).</p></section>
 <section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
 <section><h3>Units</h3><table><tr><th>Unit</th><th>Atk/Def</th><th>Rng</th><th>Mv</th><th>Upgrades to</th></tr>${rows}</table>
 <p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights and wizards.</p></section>
@@ -1847,8 +1850,8 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <section><h3>Combat</h3><ul><li>Damage = 4 x attack / defense (±1). In melee the defender strikes back for 3 x defense / attack.</li><li>Attack: +15% per other friendly unit next to the target. Across a river: -25%.</li><li>Defense: forest +25%, hills +50%, fortified +25%, palisade +75%, next to your palisade +25%, town walls +50 to +100%.</li><li>Spearmen and pikemen get x2 defense against wolf riders and knights.</li><li>Ranged attacks deal 3 x attack / defense instead of 4, and take no counterattack. Beyond 1 hex they need a clear line: forest, hills, mountains and towns block it (from hills you see over forest and hills).</li><li><b>Ranks:</b> Veteran at 2 kills (+20%), Elite at 5 (+40%).</li></ul></section>
 <section><h3>Founding and towns</h3><ul><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 5 stone and 1 gold, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
-<section><h3>The titan</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>It wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of it or strike it. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> it wakes. It picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in its way is struck twice, so one defender can hold it a turn at most. It keeps its target until that town falls, and it doesn't show its route.</li><li><b>It grows in its sleep</b>: every ${DIFF.titanLevelEvery} turns it gains a level (+20 HP, +1 attack). Once it wakes it stops growing, so waking it early means a weaker titan.</li><li><b>Its wrath grows while it is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per titan level and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until its wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once the titan wakes, one tears out of it every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>It smashes your palisades and temples on and next to its path, pounds an adjacent tower, and destroys any town it walks into. If it reaches your capital, you lose.</li><li><b>Titan spells</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): it sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit on it wakes it.</li></ul></section>
-<section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> the titan wakes.</li></ul></section>
+<section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
+<section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> The Sleeper wakes.</li></ul></section>
 <section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> this sheet</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
@@ -2106,7 +2109,7 @@ function supplyLine(u){
 function unitPanel(u){
   const ut=UT[u.type];const own=u.team==='p';
   const rk=rankOf(u);
-  let h=`<h2>${ut.n}${rk?` <span style="color:#f0c94a;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':(u.role==='dknight'||u.role==='dwraith')?'titan\'s spawn':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':u.enrage?'enraged':'awake'):'Dreadkin'}`:''}</div>`}`;
+  let h=`<h2>${ut.n}${rk?` <span style="color:#f0c94a;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':(u.role==='dknight'||u.role==='dwraith')?'The Sleeper\'s spawn':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':u.enrage?'enraged':'awake'):'Dreadkin'}`:''}</div>`}`;
   h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':Math.round(u.mv*10)/10+'/'+unitMax(u)}</b></div></div>`;
   if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${Math.round(u.mv*10)/10}/${unitMax(u)}</div>`;
   let det=`<p class="m tut">${ut.note}</p>`;
@@ -2127,8 +2130,8 @@ function unitPanel(u){
     if(u.goto)h+=`<div style="width:100%">Travelling to a marked hex. ${TX('Right click','Tap')} elsewhere to change.</div><button data-a="stopgo">Stop travelling</button>`;
     h+=u.sleep?`<button data-a="wake">Wake</button>`:`<button data-a="skip">Skip <kbd>Space</kbd></button>`;
     h+=`</div>`;
-    if(u.type==='wizard'){const ti=titan();if(ti&&!ti.asleep){h+=`<h3>Titan spells</h3><div class="acts">`;for(const k in SPELLS){const sb=spellBlock(u,k),d=typeof SPELLS[k].desc==='function'?SPELLS[k].desc():SPELLS[k].desc;h+=`<button data-a="spell:${k}" ${sb?'disabled':''} title="${d}${sb?' · '+sb:''}">${SPELLS[k].n} <small>(${SPELLS[k].cost()} mana)</small></button>`;}
-      const sb=spellBlock(u,'slumber');h+=`</div>${sb?`<div class="m">${sb}</div>`:''}`;}else h+=`<p class="m tut">Once the titan wakes, a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]}+ kills) with line of sight to it can cast Slumber (${SPELLS.slumber.cost()} mana).</p>`;}
+    if(u.type==='wizard'){const ti=titan();if(ti&&!ti.asleep){h+=`<h3>Spells against The Sleeper</h3><div class="acts">`;for(const k in SPELLS){const sb=spellBlock(u,k),d=typeof SPELLS[k].desc==='function'?SPELLS[k].desc():SPELLS[k].desc;h+=`<button data-a="spell:${k}" ${sb?'disabled':''} title="${d}${sb?' · '+sb:''}">${SPELLS[k].n} <small>(${SPELLS[k].cost()} mana)</small></button>`;}
+      const sb=spellBlock(u,'slumber');h+=`</div>${sb?`<div class="m">${sb}</div>`:''}`;}else h+=`<p class="m tut">Once The Sleeper wakes, a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]}+ kills) with line of sight to him can cast Slumber (${SPELLS.slumber.cost()} mana).</p>`;}
     if(ut.a>0)h+=`<p class="m tut">${TARGETS.size?`${TARGETS.size} target${TARGETS.size>1?'s':''} in reach (red rings). ${TX('Hover one for a combat preview.','Tap one for a combat preview.')}`:'No enemies in reach.'}</p>`;
     const tw=townAt(u.x,u.y);if(tw&&tw.owner==='p')h+=`<button data-a="selt:${tw.id}">Open ${tw.name}</button>`;
   }
@@ -2167,7 +2170,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();}
+function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -2260,7 +2263,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     if(!$('modal').hidden)closeModal();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.`);}catch(e){toast('Could not load: '+e.message);}}
 $('sndBtn').addEventListener('click',toggleSound);SOUND=LS.getItem('cod-sound')!=='0';soundLabel();
 $('saveBtn').addEventListener('click',saveGame);
-$('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and the titan about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);toast('New game started.');}
+$('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);showLanding();}
   else if(v==='late'){closeModal();lateGame();refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});});
 $('loadBtn').addEventListener('click',()=>{if(BUSY)return;const ss=saveSlots();if(!ss.length){toast('No saved game yet.');return;}
   showModal(`<h2>Load game</h2><p>The game saves itself at the start of each turn and keeps the last ${AUTO_SLOTS} turns. Your current game will be lost unless you saved it.</p>`+
@@ -2613,7 +2616,14 @@ function portrait(type,team){const k=type+team;if(!FIG[type])return'';if(!PORTRA
 const withArt=(kind,html)=>`<div class="art" data-art="${kind}"></div><div class="tx">${html}</div>`;
 const thumb=kind=>`<span class="thumb" data-art="${kind}"></span>`;
 const SCENES={
-  start:()=>['dawn','plains',['road',160,250,0],['settler',192,206,112],['scout',78,226,112],['spear',266,234,104]],
+  start:()=>['dawn','ocean',['beach',160,260,1],['wreck',206,196,190],['settler',70,238,98],['scout',142,244,92],['spear',272,246,92]],
+  story_town:()=>['night','plains',['idol',248,196,150],['family',92,228,132],['fire',184,240,64],['farmer',284,246,104]],
+  story_fight:()=>['day','plains',['axe',166,196,116,'ashen'],['spear',70,220,112,'p',{flip:1}],['spear',262,226,112],['bow',160,252,104]],
+  story_grows:()=>['night','heart',['carving',160,226,280],['scout',44,250,84]],
+  story_lair:()=>['dread','heart',['beam',206,146,150],['dead',34,196,92],['dead',290,186,76],['scout',96,244,112]],
+  story_wakes:()=>['dread','heart',['eyes',166,74,190],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
+  story_mends:()=>['ember','plains',['smoke',52,96,84],['town_p',56,176,84],['titan',196,232,230,'dread'],['mend',196,232,230],['spear',64,250,72]],
+  story_gates:()=>['dread','plains',['gate',204,204,190],['dwraith',204,212,112,'dread'],['dwraith',86,244,138,'dread'],['town_p',288,238,62]],
   farm:()=>['day','grass',['town_p',262,150,74],['farm',178,232,190],['worker',66,232,122]],
   road:()=>['day','plains',['town_p',216,140,78],['road',160,250,0],['worker',74,234,128]],
   mine:()=>['day','hills',['tree',40,150,56],['mine',196,214,176],['worker',70,236,118]],
@@ -2653,6 +2663,64 @@ function mountArt(){for(const el of $('modalCard').querySelectorAll('[data-art]'
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
   try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}}
+const COPY='';
+// ================= the story =================
+// What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
+// The landing, the first town and the first fight each have their own piece. The rest come in order, one for each ruin or village explored and each enemy town taken.
+// At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
+const LORE=['grows','lair','wakes','mends','gates'];
+const STORY={
+  town:{t:'What the locals whisper',log:'The peoples of this land sacrifice outsiders to something they call The Sleeper.',
+    b:o=>`<p>As the first roofs go up at ${o.name}, a few ragged locals creep out of the wilds. They beg you to put out your fires.</p><p>The civilization here hates outsiders, they say, and drags them off as sacrifices to <b>The Sleeper</b>. There is no reasoning with these cultists.</p>`,
+    h:()=>`The Ashen Clans and the Iron Reach never make peace. The first raid comes around turn ${DIFF.firstRaid}, so keep a soldier in every town.`},
+  fight:{t:'A lesson in blood',log:'Attackers hit harder when others stand next to the same enemy.',
+    b:()=>`<p>The first blood is spilled, and those who saw it talk it through by the fire. The enemy could only face one way. With another of us at his side, he would never have seen the blow coming.</p>`,
+    h:()=>`<b>Flanking:</b> an attack is 15% stronger for each other soldier of yours next to the target. Surround an enemy before you strike. They get the same bonus against you.`},
+  grows:{t:'He grows in his sleep',log:'The Sleeper gets stronger the longer he sleeps.',
+    b:()=>`<p>The Sleeper isn't resting. He is growing. Each generation has found him larger than the last, and his faithful rejoice, for the longer he sleeps, the stronger he will rise.</p>`,
+    h:()=>`He gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps. Once he wakes, he stops growing.`},
+  lair:{t:'Where he slumbers',log:'The Sleeper slumbers in the Dread Heart.',btn:'Show me',after:()=>{if(G.heart)centerOn(G.heart.x,G.heart.y);},
+    b:()=>`<p>Ask anyone in this land where The Sleeper lies and they all point the same way, even with their eyes shut. He slumbers in the <b>Dread Heart</b>. They feel it like an aching tooth.</p><p>Few have ever gone to look. Now you feel it too.</p>`,
+    h:()=>`The Dread Heart is already marked on your map. <b>Kill The Sleeper to win.</b> He wakes if your troops come within ${TITAN_WAKE_R} hexes, so stay away until you're ready.`},
+  wakes:{t:'The day he wakes',log:'The Sleeper will wake and destroy those who do not worship him.',
+    b:()=>`<p>Every prayer here ends the same way: <i>The Sleeper shall wake.</i> No one doubts what comes next. He will destroy the outsiders who never knelt to him.</p><p>That means you.</p>`,
+    h:()=>`The <b>Dread</b> meter at the top is the countdown. At 100 he wakes and marches on your towns. Have an army ready before then.`},
+  mends:{t:'The wounds that close',log:'The Sleeper heals as he marches.',
+    b:()=>`<p>Some whisper that he is no god at all, but a demon. An army met him on the march once and cut him to the bone. By dawn his wounds had closed, and he was still walking.</p>`,
+    h:()=>`Once awake, he regains ${DIFF.titanRegenAwake} HP every turn. A few soldiers at a time won't wear him down. Gather your army and strike all at once.`},
+  gates:{t:'Doors to his home world',log:'The Sleeper gates in horrors from his home world.',
+    b:()=>`<p>He doesn't fight alone. The Sleeper can tear open gates to the world he came from, and hollow horrors ride through. Some fight at his side. Others ride far to carry out his vengeance.</p>`,
+    h:()=>`<b>Hollow Riders</b> start roaming at Dread 50, and gates open near your towns once he wakes. Leave no town empty. Spearmen and pikemen defend twice as well against riders.`}
+};
+// how a piece was found out, by where: each time a different way
+const TOLD={
+  ruin:['Carvings cover the walls of the ruins, and one of your people can read them.','Under the rubble lies a stone tablet, still whole.','Someone hid in these ruins once, and scratched a warning beside the door.'],
+  village:['The village elder waits until dark to speak.','The villagers share their fire, and then a story.','An old woman in the village takes your people aside.'],
+  town:['In the temple at %, painted walls tell of the god these people serve.','A priest captured at % laughs at your questions, then answers them.','A prisoner you freed at % tells you what the priests taught.']
+};
+// games saved before the story existed skip the pieces for a first town and a first fight
+function story(){return G.story||(G.story={seen:{town:1,fight:1},q:[],turn:0});}
+function tellStory(k,o={}){const s=story();if(s.seen[k])return;s.seen[k]=1;s.q.push({k,t:G.turn,...o});}
+function tellLore(src,o){const ti=titan(),s=story(),k=LORE.find(k=>!s.seen[k]);if(!k||!ti||!ti.asleep)return;
+  const n=s[src]=(s[src]||0)+1;tellStory(k,{src,n:n-1,...o});}
+let storyTm=0;
+function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
+// closing a message, choosing spoils and the start of a turn all refresh, which tries again
+function showStory(){
+  if(!G||BUSY||G.over||G.techOffer||LEARNT.length||!$('modal').hidden)return;
+  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>!LORE.includes(o.k));
+  if(!s.q.length||s.turn===G.turn)return;
+  if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
+  const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
+  const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
+  showInfo(d.t,`${o.note&&o.t===G.turn?`<p class="m">${o.note}</p>`:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
+}
+// the first piece opens every new game. When the page has just opened, it also offers the latest save
+function showLanding(opening){const s=opening?latestSlot():null;
+  showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
+  <p class="hint">${TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>
+  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}</div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='cont'){closeModal();loadGame(s.key);}});
+}
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
 const many=ty=>UT[ty].n.toLowerCase().replace(/(?<!sha)man$/,'men').replace(/([^n]|[^e]n|[^m]en)$/,'$1s');
@@ -2684,15 +2752,38 @@ function paintScene(g,sky,land,ps,k){
   poly(g,edge(136,4,1),L[0],4);poly(g,edge(182,5,3),L[1],0);
   g.fillStyle=L[2];for(let i=0;i<13;i++){const x=jag(i,5)*W,y=150+jag(i,6)*96,w=8+jag(i,7)*16;g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-1.8);g.lineTo(x+w,y);g.lineTo(x,y+1.8);g.fill();}
   for(const[n,x,y,s,team='p',o={}]of ps){g.save();const X=EXTRA[n];
-    if(X)X(g,x,y,s,o,S);else{
+    if(X)X(g,x,y,s,o,S,k);else{
       if(!o.rot){g.beginPath();g.ellipse(x,y-s*.005,s*.42,s*.06,0,0,7);g.fillStyle=PAINT.shade;g.fill();}
-      g.translate(x,y);if(o.rot)g.rotate(o.rot);const c=figure(n,team,3,s*k);g.drawImage(c,-s/2,-s*.91,s,s);}
+      g.translate(x,y);if(o.rot)g.rotate(o.rot);if(o.flip)g.scale(-1,1);const c=figure(n,team,3,s*k);g.drawImage(c,-s/2,-s*.91,s,s);}
     g.restore();}
   // dark grass along the bottom frames the scene
   g.translate(0,ART_DN);g.fillStyle=INK;g.beginPath();g.moveTo(-2,H+2);g.lineTo(-2,H-7);for(let x=0;x<W;x+=9){const t=jag(x,9)>.62?9+jag(x,8)*9:0;g.lineTo(x,H-6);if(t){g.lineTo(x+3,H-7-t);g.lineTo(x+5,H-6);}}g.lineTo(W+2,H-6);g.lineTo(W+2,H+2);g.fill();
 }
 // pieces that are not on the map as figures
 const EXTRA={
+  // for the story
+  beach(g){const L=PAINT.land.plains,F=PAINT.sky.day.sun,edge=d=>{const p=[];for(let i=0;i<=16;i++)p.push([-6+i*21,206-i*1.6+5*Math.sin(i*1.3)+d]);return[...p,[330,330],[-6,330]];};
+    g.lineWidth=3;g.strokeStyle=F;for(const[x,y,w]of[[40,160,26],[108,176,20],[288,162,24],[236,150,16],[20,184,18]]){g.beginPath();g.moveTo(x-w,y);g.quadraticCurveTo(x-w/2,y-9,x,y);g.quadraticCurveTo(x+w/2,y-9,x+w,y);g.stroke();}
+    poly(g,edge(-7),F,3);poly(g,edge(0),L[0],0);poly(g,edge(26),L[1],0);},
+  wreck(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);g.rotate(-.13);const P=(d,c,w=2.6)=>{const p=new Path2D(d);if(c){g.fillStyle=c;g.fill(p);}if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p);}},rope=(d,w,c)=>{P(d,0,w+3.5);g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d));};
+    rope('M4 -18L13 -66',4.500,PAINT.wood);rope('M13 -66L40 -82',4,PAINT.wood);rope('M-10 -52L36 -62',3,PAINT.wood2);
+    P('M-8 -51L33 -60Q37 -44 30 -31L24 -39L18 -26L10 -36L3 -23L-3 -35L-9 -30Q-5 -42 -8 -51Z','#f8eed3');P('M2 -53L12 -55.500Q15 -46 12 -35L10 -36L5 -27Q6 -42 2 -53Z',(CIV.p.f||CIV.p.c),0);
+    P('M-54 -36L-42 -5Q0 9 40 -4L56 -42L42 -30L34 -20L26 -28L18 -14L6 -22L-4 -13L-16 -25L-28 -17L-40 -30Z',PAINT.wood);P('M-46 -17Q0 -3 47 -20M-43 -9Q0 4 42 -11',0,1.8);
+    P('M-20 -11L-10 -14L2 -9L10 -13L16 -3L4 3L-10 2Z',INK,0);for(const a of[-11,-2,7])rope(`M${a} 1Q${a-3} -6 ${a+1} -11`,1.800,PAINT.wood2);
+    rope('M58 4L82 0',3.500,PAINT.wood2);rope('M-78 6L-58 9',3.500,PAINT.wood);},
+  fire(g,x,y,s){for(const[r,a]of[[1.5,.14],[1.05,.2]]){g.globalAlpha=a;g.beginPath();g.ellipse(x,y-s*.1,s*r,s*r*.55,0,0,7);g.fillStyle='#ffb04a';g.fill();}g.globalAlpha=1;g.translate(x,y);g.scale(s/100,s/100);const P=(d,c,w)=>{const p=new Path2D(d);g.fillStyle=c;g.fill(p);if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p);}};
+    P('M-46 -4L36 -22L42 -10L-40 8Z',PAINT.wood2,5);P('M46 -4L-36 -22L-42 -10L40 8Z',PAINT.wood,5);P('M-32 -14Q-42 -44 -18 -62Q-18 -46 -8 -44Q-14 -80 12 -104Q8 -76 24 -62Q28 -70 26 -78Q46 -44 30 -14Q0 0 -32 -14Z','#e8541e',6);P('M-16 -14Q-20 -36 -4 -50Q0 -36 8 -34Q12 -44 12 -52Q24 -30 16 -14Q0 -6 -16 -14Z','#ffc64a',0);},
+  idol(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);const P=(d,c,w=3.4)=>{const p=new Path2D(d);g.fillStyle=c;g.fill(p);if(w){g.strokeStyle=INK;g.lineWidth=w;g.stroke(p);}};
+    P('M-34 0V-14H34V0Z','#7d7683');P('M-20 -14L-17 -58H17L20 -14Z','#9a93a0');for(const d of[-1,1])P(`M${d*13} -84Q${d*44} -98 ${d*44} -72Q${d*40} -58 ${d*28} -62Q${d*36} -78 ${d*13} -72Z`,'#c2bbc4');
+    P('M-19 -84Q0 -100 19 -84L16 -60L8 -48H-8L-16 -60Z','#b3acb8');for(const d of[-1,1])P(`M${d*4} -70L${d*13} -76L${d*11} -66Z`,'#c58bff',0);P('M-6 -56H6V-52H-6Z',INK,0);P('M-9 -40L0 -48L9 -40L0 -22Z','#9a4be0',2.4);},
+  carving(g,x,y,s,o,S,k){const w=s/2;poly(g,[[x-w,y],[x-w+4,y-150],[x-w+38,y-166],[x-20,y-178],[x+24,y-172],[x+w-30,y-190],[x+w-5,y-176],[x+w,y]],'#8f8896',5);poly(g,[[x-w+12,y-8],[x-w+15,y-138],[x-14,y-160],[x+w-16,y-168],[x+w-12,y-8]],'#77707f',2.5);
+    for(const[a,z]of[[-98,62],[-32,104],[66,158]]){const c=figure('titan','dread',3,z*k),d=document.createElement('canvas');d.width=d.height=c.width;const q=d.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba(196,188,204,.72)';q.fillRect(0,0,d.width,d.height);g.drawImage(d,x+a-z/2,y-14-z*.91,z,z);}
+    g.strokeStyle=INK;g.lineWidth=2.5;g.stroke(new Path2D(`M${x-w+30} ${y-160}L${x-w+44} ${y-138}L${x-w+36} ${y-118}M${x+12} ${y-174}L${x+4} ${y-150}L${x+16} ${y-132}`));},
+  beam(g,x,y,s){for(const[w,a]of[[.5,.2],[.3,.3],[.14,.55]]){g.globalAlpha=a;poly(g,[[x-s*w*.55,y+6],[x-s*w,-ART_UP-9],[x+s*w,-ART_UP-9],[x+s*w*.55,y+6]],'#d9a8ff');}g.globalAlpha=1;poly(g,[[x-66,y+8],[x-38,y-34],[x-22,y-22],[x-10,y-56],[x+4,y-30],[x+14,y-62],[x+28,y-24],[x+42,y-38],[x+70,y+8]],'#1d1030',4);poly(g,[[x-16,y+8],[x,y-18],[x+16,y+8]],'#f0d8ff',0);},
+  eyes(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);poly(g,[[-70,50],[-58,-2],[-74,-38],[-40,-22],[-20,-34],[20,-34],[40,-22],[74,-38],[58,-2],[70,50]],'rgba(13,8,21,.82)');for(const d of[-1,1]){poly(g,[[d*8,8],[d*20,-8],[d*42,-13],[d*34,6],[d*18,12]],'#a04cf0',3);poly(g,[[d*13,6],[d*22,-4],[d*36,-9],[d*30,4],[d*19,8]],'#f0d8ff',0);poly(g,[[d*24,-6],[d*27,1],[d*24,8],[d*21,1]],INK,0);}},
+  mend(g,x,y,s){for(const[a,b,r]of[[-.23,-.4,.1],[.24,-.46,.09],[.13,-.2,.075]]){const X=x+a*s,Y=y+b*s;g.globalAlpha=.4;g.fillStyle='#7dff9a';g.beginPath();g.arc(X,Y,s*r*1.25,0,7);g.fill();g.globalAlpha=1;for(const[c,w]of[[INK,8],['#a8ffb8',3.6]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${X-s*r} ${Y+s*r*.4}L${X-s*r*.3} ${Y-s*r*.2}L${X+s*r*.2} ${Y+s*r*.2}L${X+s*r} ${Y-s*r*.5}`));}}
+    for(const[a,b,z]of[[-.4,-.72,7],[.38,-.44,6],[-.36,-.24,6],[.02,-.98,7],[.42,-.86,5]]){const X=x+a*s,Y=y+b*s;for(const[c,e]of[[INK,3],['#a8ffb8',0]]){g.fillStyle=c;g.fillRect(X-z-e,Y-2-e,2*z+2*e,4+2*e);g.fillRect(X-2-e,Y-z-e,4+2*e,2*z+2*e);}g.fillStyle='#a8ffb8';g.fillRect(X-z,Y-2,2*z,4);}},
+  gate(g,x,y,s){const ring=(r,q)=>{const p=[];for(let i=0;i<22;i++){const t=i/22*Math.PI*2,z=r*(i%2?q:1);p.push([x+z*.62*Math.cos(t),y-s*.5+z*Math.sin(t)]);}return p;};poly(g,ring(s*.58,.8),'#5a1f96',5);poly(g,ring(s*.47,.88),'#a04cf0',0);poly(g,ring(s*.38,.9),'#e0b0ff',0);poly(g,ring(s*.31,.92),'#1b0b30',0);},
   palback(){},
   tree(g,x,y,s){for(const[w,a,b]of[[.3,.2,.62],[.24,.42,.84],[.17,.64,1.04]])poly(g,[[x-s*w,y-s*a],[x,y-s*b],[x+s*w,y-s*a]],PAINT.tree,s*.035+1);poly(g,[[x-s*.04,y-s*.19],[x-s*.04,y],[x+s*.04,y],[x+s*.04,y-s*.19]],'#6b4a2c',s*.025+1);},
   dead(g,x,y,s){for(const[c,w]of[[INK,s*.11+3],['#7a6a78',s*.07]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${x} ${y}L${x-s*.03} ${y-s*.5}L${x-s*.2} ${y-s*.85}M${x-s*.03} ${y-s*.45}L${x+s*.2} ${y-s*.8}M${x-s*.1} ${y-s*.64}L${x-s*.28} ${y-s*.66}M${x+s*.1} ${y-s*.63}L${x+s*.27} ${y-s*.6}`));}},
@@ -2742,12 +2833,7 @@ function latestSlot(){const ss=saveSlots();return ss.sort((a,b)=>(b.ts||0)-(a.ts
 newGame();
 refresh();
 requestAnimationFrame(()=>{centerOn(G.L.x+4,G.L.y);
-  showModal(withArt('start',IS_TOUCH?`<h2>Continent of Dread</h2><p>Your colony has landed on a hostile coast. Found a town, learn from the enemies you beat, and kill the titan that wakes at Dread 100.</p><p><b>Tap a unit to select it, then double-tap a hex to move it there.</b> Tap any hex to see what's there. The ☰ Menu has the cheat sheet.</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button></div>`:`<h2>Continent of Dread</h2><p>Your colony has landed on a hostile coast. Every civilization inland is stronger than you, and at the continent's heart a titan is waking.</p>
-  <ul><li>${TX(`Move your <b>settler</b> to a good site and press <kbd>B</kbd> to found your first town. Hover tiles with the settler selected to preview a site.`,`Tap your <b>settler</b>, then tap a hex to see a preview of the site and move there. Tap <b>Found town</b> in the panel to found your first town.`)}</li>
-  <li>Scout east. The <b>Ashen Clans</b> hold the Marches; the <b>Iron Reach</b> lies past the mountains.</li>
-  <li>You can't research. You learn units by destroying them and builder skills and perks by capturing towns.</li><li>Towns only train units. Your <b>builder</b> builds roads, farms, palisades, towers and temples.</li><li>Every enemy town sits on a <b>mana site</b>. Take one to power shamans and wizards.</li>
-  <li>Raids start around turn ${DIFF.firstRaid}. Dread rises every turn; at 50 the Hollow Riders come, and at 100 the titan wakes. Kill the titan to win.</li></ul>
-  <p>${TX('Open the cheat sheet any time with <kbd>H</kbd> or the button at the top.','Open the cheat sheet any time from the ☰ Menu. Drag to pan, pinch to zoom, hold a hex for details.')}</p><div class="row">${latestSlot()?`<button data-m="cont">Continue (turn ${latestSlot().turn})</button>`:''}${IS_TOUCH&&document.fullscreenEnabled?'<button data-m="fs">Begin full screen</button>':''}<button data-m="close">${latestSlot()?'New game':'Begin'}</button><button data-m="help">Open cheat sheet</button></div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='fs'){closeModal();goFS();}else if(v==='cont'){const s=latestSlot();closeModal();loadGame(s.key);}});
+  showLanding(true);
 });
 window.__G=()=>G;
 window.addEventListener('error',e=>{if(G)reportError('play',e.error||e.message);});
