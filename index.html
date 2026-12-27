@@ -98,6 +98,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .mob,#fab,#sideTog{display:none}
 #tact{position:absolute;z-index:6;display:flex;gap:6px}
 #tact[hidden]{display:none}
+#alarm{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:4;max-width:60%;min-height:36px;padding:4px 14px;background:#7a1712;border-color:#ff7a5c;color:#fff;font-weight:700;box-shadow:0 4px 14px #000a}
+#alarm[hidden]{display:none}
 #tact button{min-height:46px;box-shadow:0 4px 14px #000c;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 #tact button small{font-weight:400;font-size:12px;opacity:.9}
 #fab{position:absolute;right:10px;bottom:10px;flex-direction:column;gap:8px;z-index:4;align-items:stretch}
@@ -175,7 +177,7 @@ body.compact .card .row{margin-top:8px}
   <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="sndBtn" title="Turn sound effects on or off">Sound: on</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
-  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
+  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
   <aside class="side"><section id="panel"></section><section class="logbox"><h3>Chronicle</h3><ol id="log"></ol></section></aside>
 </main>
 <div id="rot" hidden><div><div class="ph"></div><h2>Turn your phone sideways</h2><p>Continent of Dread is laid out for landscape.</p><p><button id="rotOk">Play upright anyway</button></p></div></div>
@@ -1281,7 +1283,7 @@ async function enemyPhase(){
       start(performance.now()+wait);}
     renderLog();draw();
     if(fights.length)await settle();else{const a=ANIM.get(u.id);await sleep(wait+(spot?450+(a?a.seg*(a.pts.length-1):0):0));}
-    if(spot){struck=true;if(fights.some(b=>b.ghost))await linger();updateVision();draw();}}
+    if(spot){struck=ALARM.struck=true;if(fights.some(b=>b.ghost))await linger();updateVision();draw();}}
   if(struck)await linger();
 }
 // a number that changes when you lose or are hurt in any way: units, health, towns, roads and improvements
@@ -1303,6 +1305,80 @@ function spawnRaid(civ){
   for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
 }
+
+// ================= enemies closing in =================
+// After each enemy turn the view visits enemies that have newly come close to something you may not be watching, then goes back.
+// Only enemies in sight count, so nothing hidden is given away. While any are close, a button on the map leads to them.
+const POST_R={garrison:3,cguard:1,guardian:5}; // guards strike only this far from their post
+const ALARM={q:[],run:0,on:false,back:null,show:null,rings:null,next:0,game:null,home:null,struck:false};
+function guardPost(u){
+  if(u.role==='garrison'){const h=u.home&&townById(u.home);return h&&h.owner===u.team?h:null;}
+  if(u.role==='guardian'){const ti=titan();return ti&&ti.asleep?G.heart:null;}
+  return u.role==='cguard'?u.crypt||null:null;}
+// what an enemy in sight is close to: a town within two turns (level 2), or else a builder, settler, tower, posted soldier or improvement within one (level 1)
+function menace(u){
+  const ut=UT[u.type];if(u.team==='p'||ut.civ||dozing(u)||!(ut.a>0)||!T(u.x,u.y).vis)return null;
+  const mv=u.type==='titan'?DIFF.titanMoves:unitMax(u),hit=ut.ranged?rangeOf(u):1,post=guardPost(u);
+  let best=null;const offer=(o,r,l,name)=>{const d=dist(o.x,o.y,u.x,u.y);if(d>r||(best&&d>=best.d)||(post&&dist(o.x,o.y,post.x,post.y)>POST_R[u.role]))return;best={x:o.x,y:o.y,d,l,name};};
+  for(const t of pTowns())offer(t,2*mv+hit,2,t.name);
+  if(!best)for(const o of G.units)if(o.team==='p'&&(UT[o.type].civ||UT[o.type].structure||o.fort||o.sleep))offer(o,mv+hit,1,'your '+UT[o.type].n.toLowerCase());
+  if(!best)for(const[x,y]of within(u.x,u.y,mv)){const t=T(x,y);if(t.town||t.pill)continue;
+    if(t.imp&&(t.io||'p')==='p')offer(t,mv,1,'your '+ORD[t.imp].n.toLowerCase());else if(t.road&&(t.ro||'p')==='p')offer(t,mv,1,'your road');}
+  if(best&&best.l===1){const t=pTowns().map(t=>[dist(t.x,t.y,best.x,best.y),t.name]).sort((a,b)=>a[0]-b[0])[0];if(t&&t[0]<=5)best.name+=' at '+t[1];}
+  return best;}
+// enemies close to the same thing are one group, the most pressing group first
+function menaceGroups(){const m=new Map();
+  for(const u of G.units){const k=menace(u);if(!k)continue;if(!m.has(k.name))m.set(k.name,{name:k.name,l:k.l,us:[]});m.get(k.name).us.push({u,k});}
+  const out=[...m.values()];for(const g of out)g.us.sort((a,b)=>a.k.d-b.k.d);
+  return out.sort((a,b)=>b.l-a.l||a.us[0].k.d-b.us[0].k.d);}
+const alarmText=g=>`${g.us.length>1?g.us.length+' enemies':UT[g.us[0].u.type].n} near ${g.name}`;
+// the nearest enemy and what it is close to, plus as many of the others as fit on the screen with them
+function alarmPts(g){const n=g.us[0],pts=[[n.u.x,n.u.y]],fits=p=>[0,1].every(i=>{const v=p.map(q=>w2s(...q)[i]);return Math.max(...v)-Math.min(...v)<(i?cv.clientHeight:cv.clientWidth)-130;});
+  for(const p of[[n.k.x,n.k.y],...g.us.slice(1).map(o=>[o.u.x,o.u.y])])if(fits([...pts,p]))pts.push(p);return pts;}
+// enemies you already have in front of you when you end your turn are not news
+function alarmKnown(){const w=G.warned=G.warned||{};for(const g of menaceGroups())for(const{u,k}of g.us)w[u.id]={l:Math.max(k.l,(w[u.id]||{l:0}).l),t:G.turn};}
+// at the start of your turn: find what is new and show it. An enemy counts again once it threatens a town, or after it has been gone a while
+function alarmTurn(wait){
+  if(G.over)return;const w=G.warned=G.warned||{};for(const id in w)if(w[id].t<G.turn-2)delete w[id];
+  const fresh=menaceGroups().filter(g=>g.us.filter(({u,k})=>!w[u.id]||w[u.id].l<k.l).length);alarmKnown();
+  if(!fresh.length)return;
+  for(const g of fresh)logMsg(`Enemies near ${g.name}: ${g.us.map(o=>UT[o.u.type].n.toLowerCase()).join(', ')}.`,'bad');renderLog();
+  ALARM.q=fresh.slice(0,3);ALARM.game=G;
+  // if the enemy turn drew the view away and nothing was struck, go back to where you left it
+  const h=ALARM.home;ALARM.back=h&&!ALARM.struck&&cam.x===h.x1&&cam.y===h.y1&&(cam.x!==h.x||cam.y!==h.y)?h:null;alarmTour(wait);}
+async function alarmTour(wait){
+  if(ALARM.game!==G||window.__fast)ALARM.q=[];
+  if(!ALARM.q.length||ALARM.on||!$('modal').hidden)return;
+  const run=++ALARM.run,live=()=>run===ALARM.run&&ALARM.game===G&&$('modal').hidden;ALARM.on=true;
+  if(wait)await sleep(wait);
+  // what is on the screen already only needs pointing out, unless the view has been brought there for it
+  if(live()&&!ALARM.back){const here=ALARM.q.filter(g=>inView(alarmPts(g)));if(here.length){ALARM.q=ALARM.q.filter(g=>!here.includes(g));alarmShow(here[0],here);if(ALARM.q.length)await sleep(1100);}}
+  while(live()&&ALARM.q.length){const g=ALARM.q[0];ALARM.back=ALARM.back||{x:cam.x,y:cam.y,z:cam.z};alarmShow(g);
+    await alarmPan(alarmPts(g),run);if(!live())break;alarmShow(g);await sleep(1700);if(live())ALARM.q.shift();}
+  if(run!==ALARM.run)return;
+  const b=ALARM.back;if(live()&&b){ALARM.back=null;if(b.z===cam.z)await camGlide(b.x,b.y,run);}
+  if(run===ALARM.run)ALARM.on=false;} // a message that opened meanwhile leaves the rest for when it closes
+function alarmStop(){ALARM.run++;ALARM.on=false;ALARM.q=[];ALARM.back=null;}
+function alarmShow(g,all){ALARM.show={text:alarmText(g),until:performance.now()+2600};ALARM.rings={ids:new Set((all||[g]).flatMap(o=>o.us.map(q=>q.u.id))),t0:performance.now()};alarmChip();kick();setTimeout(alarmChip,2650);}
+function alarmPan(pts,run){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),mid=i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2;
+  return camGlide(cam.x+mid(0)-cv.clientWidth/2,cam.y+mid(1)-cv.clientHeight/2,run);}
+async function camGlide(x,y,run){const x0=cam.x,y0=cam.y,t0=performance.now(),ms=REDUCED?0:520;
+  for(;;){const k=ms?Math.min(1,(performance.now()-t0)/ms):1,e=k*k*(3-2*k);cam.x=x0+(x-x0)*e;cam.y=y0+(y-y0)*e;draw();if(k>=1)return;await new Promise(requestAnimationFrame);if(run!==ALARM.run)return;}}
+function alarmChip(){const b=$('alarm');if(!G||G.over||BUSY){b.hidden=true;return;}
+  const gs=menaceGroups();if(!gs.length){b.hidden=true;return;}
+  const n=gs.reduce((a,g)=>a+g.us.length,0),on=ALARM.show&&performance.now()<ALARM.show.until,h=`⚠ ${on?ALARM.show.text:gs.length>1?n+' enemies close':alarmText(gs[0])}`;
+  if(b.textContent!==h)b.textContent=h;b.hidden=false;
+  const tip=$('tip');if(tip.style.top==='12px'&&performance.now()-toastT<2400)tip.style.top=b.offsetHeight+16+'px';} // a notice goes below the button
+// each press goes to the next group
+function alarmNext(){if(BUSY||!$('modal').hidden)return;alarmStop();const gs=menaceGroups();if(!gs.length)return;const g=gs[ALARM.next++%gs.length];alarmShow(g);alarmPan(alarmPts(g),ALARM.run);}
+function drawAlarm(s){const r=ALARM.rings;if(!r)return;const age=performance.now()-r.t0;if(age>1700){ALARM.rings=null;return;}
+  for(const u of G.units){if(!r.ids.has(u.id)||!T(u.x,u.y).vis)continue;const[cx,cy]=w2s(u.x,u.y);
+    for(let k=0;k<2;k++){const a=(age/850+k*.5)%1;for(const[c,w]of[['255,255,255',7],['255,58,36',4]]){ctx.strokeStyle=`rgba(${c},${(1-a)*.95})`;ctx.lineWidth=w;ctx.beginPath();ctx.arc(cx,cy,s*(.6+a*1.1),0,7);ctx.stroke();}}}
+  kick();}
+// touching the map stops the tour where it is. That touch can drag the map, but it gives no orders
+document.addEventListener('pointerdown',e=>{if(!ALARM.on||$('modal').contains(e.target))return;alarmStop();if(e.target!==cv)return;rdown=null;if(drag)drag.eat=true;if(tdrag){tdrag.long=true;clearTimeout(lpT);}});
+document.addEventListener('wheel',()=>{if(ALARM.on)alarmStop();},{passive:true});
+document.addEventListener('keydown',()=>{if(ALARM.on&&$('modal').hidden)alarmStop();},true);
 
 // ================= turn flow =================
 function canStillAct(u){
@@ -1333,8 +1409,8 @@ async function endTurn(force){
       const c=combatCalc(tw,e,true);const s=Math.min(e.hp,c.dmg)+(c.dmg>=e.hp?6:0)-(e.type==='titan'?0:0);if(s>bs){bs=s;best=e;}}
     if(best){doAttack(tw,best,true);if(G.over){refresh();return;}}}
   updateVision();
-  BUSY=true;$('endBtn').textContent='Enemy turn…';$('endBtn').disabled=true;
-  try{await enemyPhase();}catch(e){reportError('enemy turn',e);}finally{BUSY=false;}
+  alarmStop();alarmKnown();ALARM.home={x:cam.x,y:cam.y,z:cam.z};ALARM.struck=false;BUSY=true;alarmChip();$('endBtn').textContent='Enemy turn…';$('endBtn').disabled=true;
+  try{await enemyPhase();}catch(e){reportError('enemy turn',e);}finally{BUSY=false;ALARM.home.x1=cam.x;ALARM.home.y1=cam.y;}
   if(G.over){refresh();return;}
   try{upkeepPhase();}catch(e){reportError('upkeep',e);}
   if(G.over){refresh();return;}
@@ -1448,6 +1524,7 @@ function startTurn(){
   if(!G.sel||!selObj())nextUnit(true);
   refresh();
   supplyWarning();
+  alarmTurn();
 }
 // once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
 function supplyWarning(){
@@ -1621,7 +1698,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const inModal=$('mo
   const b=e.target.closest('button,#res');if(b&&!b.classList.contains('choice'))btnAt=performance.now();},true);
 function holdModal(){const now=performance.now(),m=$('modal');clearTimeout(holdTm);const wait=now-btnAt>60;holdEnd=wait?now+HOLD_MS:0;m.classList.toggle('hold',wait);if(wait)holdTm=setTimeout(()=>m.classList.remove('hold'),HOLD_MS);}
 function showModal(html,cb){const c=$('modalCard');c.innerHTML=html;c.classList.toggle('arty',html.startsWith('<div class="art"'));$('modal').hidden=false;mountArt();holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
-function closeModal(){$('modal').hidden=true;modalCb=null;refresh();}
+function closeModal(){$('modal').hidden=true;modalCb=null;refresh();if(ALARM.q.length)setTimeout(alarmTour,80);}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
 function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`;showModal(art?withArt(art,h):h,()=>{closeModal();if(after)after();});}
 function showKeepRaze(){
@@ -1651,14 +1728,14 @@ function showTechPick(civ,wasCap){
       if(v==='peek'){closeModal();showPeek();return;}
       G.techOffer=null;hidePeek();G.known.add(v);pool.splice(pool.indexOf(v),1);logMsg(`Learned from conquest: ${techName(v)}.`,'tech');closeModal();checkEnd();});
 }
-function showPeek(){let b=document.getElementById('peekBtn');if(!b){b=document.createElement('button');b.id='peekBtn';b.textContent='Choose your spoils of conquest';b.style.cssText='position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:50;padding:10px 18px;font-weight:700;background:#c0392b;color:#fff;border:0;border-radius:8px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)';
+function showPeek(){let b=document.getElementById('peekBtn');if(!b){b=document.createElement('button');b.id='peekBtn';b.textContent='Choose your spoils of conquest';b.style.cssText='position:fixed;left:50%;top:108px;transform:translateX(-50%);z-index:50;padding:10px 18px;font-weight:700;background:#c0392b;color:#fff;border:0;border-radius:8px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)';
     b.addEventListener('click',()=>{if(G.techOffer)showTechPick(G.techOffer.civ,false);});document.body.appendChild(b);}b.hidden=false;}
 function hidePeek(){const b=document.getElementById('peekBtn');if(b)b.hidden=true;}
 function helpHtml(){const rows=PLAYER_UNITS.map(k=>{const u=UT[k];return`<tr><td>${u.n}</td><td>${u.a}/${u.d}</td><td>${u.ranged?u.r+(u.caster?' (spell)':''):u.a?'1':'-'}</td><td>${u.mv}</td><td>${UPG[k]?UT[UPG[k]].n:''}</td></tr>`;}).join('');
 return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</button></div>
 <div class="cols">
 <section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing the titan</b> in the Dread Heart (far east).</p></section>
-<section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
+<section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
 <section><h3>Units</h3><table><tr><th>Unit</th><th>Atk/Def</th><th>Rng</th><th>Mv</th><th>Upgrades to</th></tr>${rows}</table>
 <p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights and wizards.</p></section>
 <section><h3>Upgrades</h3><ul><li>Bowman → Crossbowman, Spearman → Pikeman, Shaman → Wizard, Wolf rider → Knight.</li><li>You must know the new unit. The unit must be in supply and have moves left; upgrading ends its turn and keeps its HP and kills.</li><li>Cost: 20 gold (pikeman, crossbowman), 30 gold (knight), 25 gold + 4 mana (wizard).</li></ul></section>
@@ -1690,7 +1767,7 @@ function showPending(us,ts){
     refresh();});
 }
 function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols'))closeModal();return;}showModal(helpHtml());}
-let toastT=-1e9;function toast(msg){const tip=$('tip');tip.hidden=false;tip.innerHTML=`<b>${msg}</b>`;tip.style.left='12px';tip.style.top='12px';toastT=performance.now();setTimeout(()=>{if(performance.now()-toastT>2400)tip.hidden=true;},2500);}
+let toastT=-1e9;function toast(msg){const tip=$('tip');tip.hidden=false;tip.innerHTML=`<b>${msg}</b>`;tip.style.left='12px';tip.style.top='12px';toastT=performance.now();alarmChip();setTimeout(()=>{if(performance.now()-toastT>2400)tip.hidden=true;},2500);}
 
 // ================= rendering =================
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -1809,6 +1886,7 @@ function draw(){
       if(n&&!n.start){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();let c=n;let[px,py]=w2s(c.x,c.y);ctx.moveTo(px,py);while(c.prev>=0){c=REACH.get(c.prev);[px,py]=w2s(c.x,c.y);ctx.lineTo(px,py);}ctx.stroke();ctx.setLineDash([]);}}}
   drawBattles(s);
   drawJoins(s);
+  drawAlarm(s);
   // floaters
   const now=performance.now();for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];const age=(now-f.t0)/1200;if(age>1){floaters.splice(i,1);continue;}const[cx,cy]=w2s(f.x,f.y);ctx.globalAlpha=1-age;ctx.fillStyle=f.color;ctx.font=`700 ${Math.max(13,s*.6)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.fillText(f.text,cx,cy-s*.6-age*s*.8);ctx.globalAlpha=1;}
   if(floaters.length)kick();
@@ -1993,7 +2071,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();}
+function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();alarmChip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -2050,7 +2128,7 @@ window.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){tMove(e);r
   else if(mouse){mouse=null;hover=null;updateTip();draw();}
 });
 window.addEventListener('pointercancel',e=>{if(e.pointerType!=='mouse')tUp(e,true);});
-window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){tUp(e);return;}if(e.button===2){const d=rdown;rdown=null;if(!d||e.target!==cv||Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>8)return;const r=cv.getBoundingClientRect();const h=s2h(e.clientX-r.left,e.clientY-r.top);if(h)rightClickHex(h[0],h[1]);return;}if(!drag)return;const d=drag;drag=null;if(d.moved||e.target!==cv)return;const r=cv.getBoundingClientRect();const h=s2h(e.clientX-r.left,e.clientY-r.top);if(h)clickHex(h[0],h[1]);});
+window.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){tUp(e);return;}if(e.button===2){const d=rdown;rdown=null;if(!d||e.target!==cv||Math.abs(e.clientX-d.x)+Math.abs(e.clientY-d.y)>8)return;const r=cv.getBoundingClientRect();const h=s2h(e.clientX-r.left,e.clientY-r.top);if(h)rightClickHex(h[0],h[1]);return;}if(!drag)return;const d=drag;drag=null;if(d.moved||d.eat||e.target!==cv)return;const r=cv.getBoundingClientRect();const h=s2h(e.clientX-r.left,e.clientY-r.top);if(h)clickHex(h[0],h[1]);});
 cv.addEventListener('contextmenu',e=>{e.preventDefault();});
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;const old=SZ();cam.z=clamp(cam.z*(e.deltaY<0?1.12:1/1.12),.55,2.4);const s=SZ();cam.x=(mx+cam.x)/old*s-mx;cam.y=(my+cam.y)/old*s-my;draw();updateTip();},{passive:false});
 window.addEventListener('keydown',e=>{
@@ -2131,6 +2209,7 @@ function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-
 function updLogBtn(){if(!G)return;if(logSeen>G.log.length)logSeen=G.log.length;const n=Math.min(99,G.log.length-logSeen);$('logBtn').innerHTML=`Log${n>0?` <span class="badge">${n}</span>`:''}`;}
 $('logBtn').addEventListener('click',()=>{if(!BUSY)showLog();});
 $('res').addEventListener('click',()=>{if(!document.body.classList.contains('compact')||!$('modal').hidden||!G)return;showModal(`<h2>Stockpile</h2><div class="resfull">${$('res').innerHTML}</div><div class="row"><button data-m="close">Close</button></div>`);});
+$('alarm').addEventListener('click',alarmNext);
 $('endBtn2').addEventListener('click',()=>endTurn(false));
 function disWhy(b){const t=b.title||'';const seg=t.split(' · ');const nh=seg.find(s=>/^Not here|^Needs|^Not enough|^Already/.test(s));if(nh)return nh;const sm=b.querySelector('small');if(sm&&/Needs|Not|Replaced|full|Already|Only|enough|No /.test(sm.textContent))return sm.textContent;return seg.length>1?seg[seg.length-1]:(t||'Not available right now.');}
 // hold any button with a title to read it
