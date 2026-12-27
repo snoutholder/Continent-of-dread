@@ -1675,7 +1675,8 @@ let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();})
 // one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
 const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
-const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x;
+// a tower goes down before the builder on its hex, whichever is newer
+const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x||!!UT[b.type].structure-!!UT[a.type].structure;
 const isTarget=u=>{if(BUSY||!selUnit())return false;const tg=TARGETS.get(idx(u.x,u.y));return!!tg&&tg.t===u;};
 function draw(){
   const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
@@ -1807,7 +1808,7 @@ function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hex
 // a unit stands on a disc in its side's colour
 const SPENT={f:'#7d745f',pl:'#37322b'};
 function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),dim=isSpent(u),c=dim?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town,ti=u.type==='titan';if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),k=1;const P=poseOf(u);if(P&&P.ox!=null){cx+=P.ox*s;cy+=P.oy*s*VK;}if(P&&P.alpha!=null){if(P.alpha<=0)return;ctx.globalAlpha=P.alpha;}
-  if(!an&&town){k=.78;cx+=s*.5;cy+=s*.02;}
+  if(!an&&town){k=.78;cx+=s*.5;cy+=s*.02;}else if(!an&&onTower(u)){k=.74;cx-=s*.46;cy+=s*.16;}
   const r=(ti?1.45:.6)*s*k,gy=cy+s*(ti?.2:.24)*k,el=(q,col)=>{ctx.beginPath();ctx.ellipse(cx,gy,r*q,r*q*VK*.92,0,0,7);ctx.fillStyle=col;ctx.fill();};
   if(ti){const g=ctx.createRadialGradient(cx,cy,r*.2,cx,cy,r*1.4);g.addColorStop(0,'rgba(180,90,255,.7)');g.addColorStop(1,'rgba(150,60,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.4,0,7);ctx.fill();}
   // a target in reach gets a thin red and white ring on the ground around its base, behind the figure
@@ -1847,7 +1848,9 @@ function marks(u,s,cx,cy,r,by0,barY,badgeY=by0+r*.06){const ut=UT[u.type],civ=!!
   if(u.asleep||u.slumber>0){ctx.font=`800 ${Math.max(12,r*.5)}px ${LF}`;ctx.textAlign='center';ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.strokeText('z z',cx+r*.9,by0);ctx.fillStyle='#e3c4ff';ctx.fillText('z z',cx+r*.9,by0);}
   if(u.team==='p'&&!civ){if(u.fort){const q=Math.max(5,r*.27);ctx.beginPath();ctx.moveTo(bx-q,by-q);ctx.lineTo(bx+q,by-q);ctx.lineTo(bx+q,by+q*.2);ctx.lineTo(bx,by+q*1.2);ctx.lineTo(bx-q,by+q*.2);ctx.closePath();ctx.fillStyle='#a9c6e0';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.stroke();ctx.fill();}
     else if(ut.structure?!u.shot:(u.mv>0&&!u.sleep&&!u.stop))dot();}
-  if(u.team==='p'&&civ){if(u.order){const q=Math.max(10,s*.27);ctx.save();ctx.translate(bx+q*.2,by);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(u.mv>0&&!u.sleep)dot();}}
+  if(u.team==='p'&&civ){if(u.order){const q=Math.max(10,s*.27);const left=onTower(u)&&!animPos(u);ctx.save();ctx.translate(left?cx-r*.85:bx+q*.2,left?by0-r*.4:by);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(u.mv>0&&!u.sleep)dot();}}
+// a builder standing on a tower's hex is drawn smaller and to the left, so both can be seen
+const onTower=u=>!!UT[u.type].civ&&towerAt(u.x,u.y);
 // a town shows one token: the unit you selected there, or else its garrison
 const hidden=(u,isSel,an)=>{if(!T(u.x,u.y).town||an||isSel||u.team!=='p')return false;const o=G.units.filter(q=>q!==u&&q.team==='p'&&q.x===u.x&&q.y===u.y&&!animPos(q));return o.length>0&&(!!UT[u.type].civ||o.some(q=>q===selUnit()));};
 let LAND=null,LAND_T=0;
