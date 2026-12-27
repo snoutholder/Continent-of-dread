@@ -2173,9 +2173,14 @@ function drawPips(w,cx,cy,s){const q=Math.max(4,s*.17),W=q*w.of,x=cx-W/2,y=cy;ct
 function drawWip(t,cx,cy,s){const r=t.wipRoad,w=t.wip;if(r&&!t.town)pc('wip','road',cx-s*(w?.3:0),cy+s*.1,s);
   if(w){const n=w.left*2<=w.of?2:1;pc('wip',w.k==='tower'||w.k==='temple'||w.k==='palisade'?w.k+n:'works',cx,cy+(w.k==='palisade'?0:s*.04),s*(w.k==='palisade'?1:1.08));}
   if(!t.town)drawPips(w||r,cx,cy+s*.56,s);}
-function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(12,9,12,.35)';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4,s*.15);ctx.stroke();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.2,s*.075);ctx.stroke();
+// how the selected unit can move into this town this turn: 'cap' to capture it, 'go' to enter, or null. A town covers its own hex, so it has to show the highlight itself.
+function townEntry(t){const u=selUnit(),i=idx(t.x,t.y),n=u&&REACH&&REACH.get(i);return!n||n.start||!canEnd(u,n,i)?null:n.cap?'cap':'go';}
+function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t),go=townEntry(t);hexPath(cx,cy,s*.93);ctx.fillStyle='rgba(12,9,12,.35)';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4,s*.15);ctx.stroke();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.2,s*.075);ctx.stroke();
   if(d>0){hexPath(cx,cy,s*.8);ctx.strokeStyle=d>=1?'#c4c0cc':'#a8703a';ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();}
-  pf('land',SHEET.land.m['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.04,s*(t.pop>=5?1:t.pop>=3?.94:.86));TAGS.push([cx,cy+s*.5,s,t.name,c,t.pop,t.cap]);}
+  pf('land',SHEET.land.m['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.04,s*(t.pop>=5?1:t.pop>=3?.94:.86));
+  // over the model, which fills the hex
+  if(go){hexPath(cx,cy,s*.9);ctx.fillStyle=go==='cap'?'rgba(220,60,40,.3)':'rgba(255,255,255,.3)';ctx.fill();ctx.strokeStyle=go==='cap'?'#ff8f7d':'#fff';ctx.lineWidth=Math.max(2.2,s*.07);ctx.stroke();}
+  TAGS.push([cx,cy+s*.5,s,t.name,c,t.pop,t.cap]);}
 // a unit stands on a disc in its side's colour
 const SPENT={f:'#7d745f',pl:'#37322b'};
 function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),dim=isSpent(u),c=dim?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town,ti=u.type==='titan';if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),k=1;const P=poseOf(u);if(P&&P.ox!=null){cx+=P.ox*s;cy+=P.oy*s*VK;}if(P&&P.alpha!=null){if(P.alpha<=0)return;ctx.globalAlpha=P.alpha;}
