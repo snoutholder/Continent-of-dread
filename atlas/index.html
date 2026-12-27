@@ -87,6 +87,10 @@ button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text
 .card td,.card th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 .card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .card .row button{flex:1 1 180px;min-height:44px}
+.card .row button.sm{flex:1 1 96px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:58px;margin:8px 0;padding:8px 14px;text-align:left}.set b{display:block;font-size:17px}.set small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.set i{flex:none;display:flex;align-items:center;gap:8px;font-style:normal;font-weight:700}.set i::before{content:'Off';min-width:24px;text-align:right}.set i::after{content:'';width:46px;height:26px;border-radius:13px;background:radial-gradient(circle at 13px 13px,#a59d92 9px,#3a3440 9.6px)}
+.set[aria-checked=true] i{color:var(--gold)}.set[aria-checked=true] i::before{content:'On'}.set[aria-checked=true] i::after{background:radial-gradient(circle at 33px 13px,#17120a 9px,var(--gold) 9.6px)}
 .choice{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px}
 .choice b{color:var(--gold)}
 .cols{columns:2 300px;column-gap:26px}
@@ -185,7 +189,7 @@ button:disabled,button.dis{opacity:.5}.dbar{border:1px solid #22150d;border-radi
   <div style="flex:none"><h1>Continent of Dread</h1><div class="sub" id="turnLbl">Turn 1</div></div>
   <div class="res" id="res"></div>
   <div class="dread"><div class="dl"><span>Dread</span><b id="dreadN">0</b></div><div class="dbar"><i id="dreadBar"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div></div>
-  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="sndBtn" title="Turn sound effects on or off">Sound: on</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
+  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
   <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
@@ -226,7 +230,7 @@ const TER={
   heart:{n:'The Dread Heart',f:0,w:0,s:0,def:.25,mv:1,c:'#b79ac4'},
   ocean:{n:'Sea',f:0,w:0,s:0,def:0,mv:Infinity,c:'#93adae'}
 };
-const ROCK_SITES=10; // rock deposits on a new map
+const IRON_SITES=18,ROCK_SITES=10; // iron and rock deposits on a new map
 const RINGS=['The Landing','The Marches','The Iron Reach'];
 // ================= difficulty knobs =================
 // The prototype is tuned easy. Raise these to make the game harder.
@@ -483,6 +487,25 @@ function spawn(type,team,x,y,extra){const u=Object.assign({id:++G.nid,type,team,
 function logMsg(msg,cls){G.log.push({t:G.turn,msg,cls:cls||''});if(G.log.length>120)G.log.shift();}
 
 const START_KNOWN=['u:spear','u:bow','u:scout','u:settler','u:worker','o:road','o:farm','o:repair','o:mine','o:palisade','o:tower','o:temple'];
+// Iron and rock. The spot where the settler lands always gets one of each. Any deposit within 2 hexes of a city
+// sits right beside it half the time, where a small town can work it, and 2 hexes away the other half.
+function placeDeposits(home){
+  const cities=[home,...G.towns],cityD=t=>Math.min(...cities.map(c=>dist(c.x,c.y,t.x,t.y)));
+  const KIND={iron:{max:IRON_SITES,gap:2,on:['hills','plains']},rock:{max:ROCK_SITES,gap:4,on:['grass','plains']}};
+  for(const k in KIND){const K=KIND[k],placed=[];
+    const free=t=>!t.town&&!t.mana&&!t.iron&&!t.rock&&t.t!=='heart',spaced=t=>placed.every(o=>dist(o.x,o.y,t.x,t.y)>=K.gap),fits=t=>free(t)&&spaced(t)&&K.on.includes(t.t);
+    const add=t=>{t[k]=true;placed.push(t);};
+    const byCity=c=>{const want=Math.random()<.5?1:2;
+      for(const r of[want,3-want]){const ring=within(c.x,c.y,2).map(([x,y])=>T(x,y)).filter(t=>dist(t.x,t.y,c.x,c.y)===r&&cityD(t)===r&&free(t)&&spaced(t)&&TER[t.t].mv<Infinity);
+        const good=ring.filter(t=>K.on.includes(t.t)),t=good.length?pick(good):ring.length?pick(ring):null;
+        if(t){if(!good.length)t.t='plains';add(t);return;}}};
+    byCity(home);
+    const c=G.tiles.filter(t=>fits(t)&&dist(t.x,t.y,home.x,home.y)>2).sort(()=>Math.random()-.5);
+    // a second iron deposit is never far from the landing
+    if(k==='iron'){const i=c.findIndex(t=>cityD(t)>2&&dist(t.x,t.y,G.L.x,G.L.y)<=6&&spaced(t));if(i>=0)add(c.splice(i,1)[0]);}
+    for(const t of c){if(placed.length>=K.max)break;if(!fits(t))continue;
+      if(cityD(t)>2)add(t);else byCity(cities.find(o=>dist(o.x,o.y,t.x,t.y)<=2));}}
+}
 function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   seed=seed??(Date.now()%1000000007);
   W=24;H=20;let m=null;for(let s=seed;!m;s++)m=genMap(s);
@@ -503,27 +526,21 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   G.heart=m.heart;T(m.heart.x,m.heart.y).explored=true;
   spawn('titan','dread',m.heart.x,m.heart.y,{role:'titan',hp:DIFF.titanHp,maxhp:DIFF.titanHp,asleep:true});
   for(let i=0;i<DIFF.guardians;i++)spawnGuardian();
-  // iron deposits
-  {const c=G.tiles.filter(t=>(t.t==='hills'||t.t==='plains')&&!t.town&&dist(t.x,t.y,G.L.x,G.L.y)>=3).sort(()=>Math.random()-.5);let n=0;
-   for(const t of c){if(n>=18)break;if(G.tiles.some(o=>o.iron&&dist(o.x,o.y,t.x,t.y)<2))continue;t.iron=true;n++;}
-   const near=G.tiles.filter(t=>(t.t==='hills'||t.t==='plains')&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&dist(t.x,t.y,G.L.x,G.L.y)<=6&&!t.iron);for(let k=G.tiles.filter(t=>t.iron&&dist(t.x,t.y,G.L.x,G.L.y)<=6).length;k<2&&near.length;k++){const t=near.splice(rnd(near.length),1)[0];t.iron=true;}}
-  // enemy roads and farms
-  for(const civ of['ashen','iron']){const ts=G.towns.filter(t=>t.owner===civ);
-    for(let i=1;i<ts.length;i++){let b=ts[0];for(let j=0;j<i;j++)if(dist(ts[j].x,ts[j].y,ts[i].x,ts[i].y)<dist(b.x,b.y,ts[i].x,ts[i].y))b=ts[j];buildEnemyRoad(ts[i],b,civ);}
-    for(const t of ts){const fs=within(t.x,t.y,1).map(([x,y])=>T(x,y)).filter(o=>!o.town&&!o.mana&&(o.t==='grass'||o.t==='plains')).sort(()=>Math.random()-.5).slice(0,2);for(const o of fs){o.imp='farm';o.io=civ;}}}
-  // ruins and villages
-  {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
-   cands.sort(()=>Math.random()-.5);const placed=[];
-   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
-  // rock deposits: rare, on open flat ground, with one a short walk from the landing
-  {const c=G.tiles.filter(t=>(t.t==='grass'||t.t==='plains')&&!t.town&&!t.mana&&!t.iron&&!t.site&&!t.imp&&!t.road&&dist(t.x,t.y,G.L.x,G.L.y)>=2).sort(()=>Math.random()-.5),near=t=>dist(t.x,t.y,G.L.x,G.L.y)<=5,placed=[];
-   for(const t of c.filter(near).slice(0,1).concat(c)){if(placed.length>=ROCK_SITES)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.rock=true;placed.push(t);}}
-  // player start
   // every unit gets its own hex: the settler by the river, the builder beside it, soldiers around them, the scout farthest inland
   const L=G.L,used=new Set(),open=within(L.x,L.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town);
   const put=(ty,score)=>{const s=open.filter(([x,y])=>!used.has(idx(x,y))).sort((p,q)=>score(...q)-score(...p))[0]||[L.x,L.y];used.add(idx(s[0],s[1]));spawn(ty,'p',s[0],s[1]);return s;};
   const far=(x,y)=>dist(x,y,L.x,L.y)>2?100:0,flat=(x,y)=>T(x,y).t==='grass'||T(x,y).t==='plains'?1:0;
   const[sx,sy]=put('settler',(x,y)=>(T(x,y).river?20:0)+flat(x,y)*2-dist(x,y,L.x,L.y)*3-far(x,y));
+  placeDeposits({x:sx,y:sy});
+  // enemy roads and farms
+  for(const civ of['ashen','iron']){const ts=G.towns.filter(t=>t.owner===civ);
+    for(let i=1;i<ts.length;i++){let b=ts[0];for(let j=0;j<i;j++)if(dist(ts[j].x,ts[j].y,ts[i].x,ts[i].y)<dist(b.x,b.y,ts[i].x,ts[i].y))b=ts[j];buildEnemyRoad(ts[i],b,civ);}
+    for(const t of ts){const fs=within(t.x,t.y,1).map(([x,y])=>T(x,y)).filter(o=>!o.town&&!o.mana&&!o.iron&&!o.rock&&(o.t==='grass'||o.t==='plains')).sort(()=>Math.random()-.5).slice(0,2);for(const o of fs){o.imp='farm';o.io=civ;}}}
+  // ruins and villages
+  {const cands=G.tiles.filter(t=>TER[t.t].mv<Infinity&&!t.town&&!t.mana&&!t.rock&&dist(t.x,t.y,G.L.x,G.L.y)>=3&&G.towns.every(o=>dist(o.x,o.y,t.x,t.y)>=3));
+   cands.sort(()=>Math.random()-.5);const placed=[];
+   for(const t of cands){if(placed.length>=7)break;if(placed.some(o=>dist(o.x,o.y,t.x,t.y)<4))continue;t.site=Math.random()<.5?'ruin':'village';placed.push(t);}}
+  // the rest of the landing party
   put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
   put('scout',(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));
   for(const ty of['spear','spear','bow','bow'])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
@@ -681,7 +698,7 @@ function makeEnemyTown(civ,name,x,y,cap,force){
   // strength varies: most Ashen towns are small, a few are strong (0 weak, 1 middling, 2 strong)
   const r=Math.random(),str=force!=null?force:cap?2:civ==='iron'?(r<.5?1:2):(r<.5?0:r<.85?1:2);
   const wall=civ==='iron'?1:cap?.75:[0,.5,.5][str];
-  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:cap?3:[1,2,2][str],str,seat:false,wasCap:cap};
+  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:cap?3:civ==='ashen'?[1,1,2][str]:[1,2,2][str],str,seat:false,wasCap:cap};
   G.towns.push(t);T(x,y).town=id;T(x,y).imp=null;
   // every enemy town sits beside a mana site, with a temple already on it
   {const opts=nbrs(x,y).map(([a,b])=>T(a,b)).filter(o=>TER[o.t].mv<Infinity&&o.t!=='heart'&&!o.town&&!o.mana);const ms=opts.find(o=>o.t==='grass'||o.t==='plains')||opts[0];
@@ -1030,8 +1047,7 @@ document.addEventListener('visibilitychange',()=>{if(!AU)return;if(document.hidd
 // buttons tick softly, unless the push already made a sound of its own. Presses that the game ignores never get this far
 document.addEventListener('click',()=>{SND_HIT=false;},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('dis')){if(b.id.startsWith('endBtn'))sfx('press');else if(!SND_HIT)sfx('tick');}});
-function soundLabel(){const b=$('sndBtn');if(b)b.textContent=SOUND?'Sound: on':'Sound: off';}
-function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}soundLabel();if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});toast(SOUND?'Sound is on.':'Sound is off.');}
+function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});}
 // what a blow sounds like: who strikes, and what is struck
 const HEAVY=new Set(['axe','berserk','wight','dread','dknight','dwraith','knight']);
 const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
@@ -1370,8 +1386,8 @@ function spawnRaid(civ){
   let src=ts.sort((a,b)=>dist(a.x,a.y,st.x,st.y)-dist(b.x,b.y,st.x,st.y))[0];
   // the rear city sends every other Iron Reach raid
   const rear=ts.find(t=>t.rear);if(rear){G.rearRaid=!G.rearRaid;if(!G.rearRaid)src=rear;}
-  // the first raid is always a single unit; later ones depend on the sending town's strength
-  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids===1?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
+  // the first two raids are always a single unit; later ones depend on the sending town's strength
+  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=2?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
   for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
@@ -2464,7 +2480,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
-$('sndBtn').addEventListener('click',toggleSound);SOUND=LS.getItem('cod-sound')!=='0';soundLabel();
+SOUND=LS.getItem('cod-sound')!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 $('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);showLanding();}
   else if(v==='late'){closeModal();lateGame();refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});});
@@ -2504,8 +2520,19 @@ function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-re
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
   if(app){try{window.close();}catch(e){}}
   showModal(`<h2>Game saved</h2><p>You can close this ${app?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;goFS();});}
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="sound">Sound: ${SOUND?'on':'off'}</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH&&LS.getItem('codatlas-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
-  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='sound')toggleSound();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}else if(v==='askjobs'){try{LS.setItem('codatlas-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
+// ---------- options: each row is a switch that works at once, and the dialog stays open until Done ----------
+const OPTIONS={
+  sound:{n:'Sound effects',d:'Combat, builders, movement and buttons',on:()=>SOUND,flip:toggleSound},
+  // full screen is automatic on phones, and only touch screens ask before a job
+  full:{n:'Full screen',d:'Hides the rest of the browser',show:()=>document.fullscreenEnabled&&!IS_TOUCH,on:()=>!!document.fullscreenElement,flip:toggleFS},
+  ask:{n:'Ask before builder jobs',d:'Roads, farms and other everyday jobs. The rest always ask.',show:()=>IS_TOUCH,on:()=>LS.getItem('codatlas-askjobs')!=='0',flip:()=>{try{LS.setItem('codatlas-askjobs',OPTIONS.ask.on()?'0':'1');}catch(_){}}}
+};
+function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.setAttribute('aria-checked',OPTIONS[b.dataset.m].on());}
+function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
+document.addEventListener('fullscreenchange',markOptions);
+$('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+  v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
 function updLogBtn(){if(!G)return;if(logSeen>G.log.length)logSeen=G.log.length;const n=Math.min(99,G.log.length-logSeen);$('logBtn').innerHTML=`Log${n>0?` <span class="badge">${n}</span>`:''}`;}
@@ -2850,7 +2877,7 @@ function showStory(){
 function showLanding(opening){const s=opening?latestSlot():null;
   showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
   <p class="hint">${TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>
-  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}</div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='cont'){closeModal();loadGame(s.key);}});
+  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
