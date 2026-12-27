@@ -87,6 +87,10 @@ button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text
 .card td,.card th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
 .card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .card .row button{flex:1 1 180px;min-height:44px}
+.card .row button.sm{flex:1 1 96px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:58px;margin:8px 0;padding:8px 14px;text-align:left}.set b{display:block;font-size:17px}.set small{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.set i{flex:none;display:flex;align-items:center;gap:8px;font-style:normal;font-weight:700}.set i::before{content:'Off';min-width:24px;text-align:right}.set i::after{content:'';width:46px;height:26px;border-radius:13px;background:radial-gradient(circle at 13px 13px,#a59d92 9px,#3a3440 9.6px)}
+.set[aria-checked=true] i{color:var(--gold)}.set[aria-checked=true] i::before{content:'On'}.set[aria-checked=true] i::after{background:radial-gradient(circle at 33px 13px,#17120a 9px,var(--gold) 9.6px)}
 .choice{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px}
 .choice b{color:var(--gold)}
 .cols{columns:2 300px;column-gap:26px}
@@ -185,7 +189,7 @@ button:disabled,button.dis{opacity:.5}.dbar{border:1px solid #22150d;border-radi
   <div style="flex:none"><h1>Continent of Dread</h1><div class="sub" id="turnLbl">Turn 1</div></div>
   <div class="res" id="res"></div>
   <div class="dread"><div class="dl"><span>Dread</span><b id="dreadN">0</b></div><div class="dbar"><i id="dreadBar"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div></div>
-  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="sndBtn" title="Turn sound effects on or off">Sound: on</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
+  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
   <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
@@ -1043,8 +1047,7 @@ document.addEventListener('visibilitychange',()=>{if(!AU)return;if(document.hidd
 // buttons tick softly, unless the push already made a sound of its own. Presses that the game ignores never get this far
 document.addEventListener('click',()=>{SND_HIT=false;},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('dis')){if(b.id.startsWith('endBtn'))sfx('press');else if(!SND_HIT)sfx('tick');}});
-function soundLabel(){const b=$('sndBtn');if(b)b.textContent=SOUND?'Sound: on':'Sound: off';}
-function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}soundLabel();if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});toast(SOUND?'Sound is on.':'Sound is off.');}
+function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});}
 // what a blow sounds like: who strikes, and what is struck
 const HEAVY=new Set(['axe','berserk','wight','dread','dknight','dwraith','knight']);
 const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
@@ -2467,7 +2470,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
-$('sndBtn').addEventListener('click',toggleSound);SOUND=LS.getItem('cod-sound')!=='0';soundLabel();
+SOUND=LS.getItem('cod-sound')!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 $('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);showLanding();}
   else if(v==='late'){closeModal();lateGame();refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});});
@@ -2507,8 +2510,19 @@ function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-re
   try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}
   if(app){try{window.close();}catch(e){}}
   showModal(`<h2>Game saved</h2><p>You can close this ${app?'app':'tab'} now. Next time, tap Continue on the start screen to pick up where you left off.</p><div class="row"><button data-m="back">Keep playing</button></div>`,v=>{closeModal();leftGame=false;goFS();});}
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu">${document.fullscreenEnabled&&!IS_TOUCH?`<button data-m="fs">${document.fullscreenElement?'Leave full screen':'Full screen'}</button>`:''}<button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="sound">Sound: ${SOUND?'on':'off'}</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH&&LS.getItem('codatlas-askjobs')==='0'?'<button data-m="askjobs">Confirm builder jobs again</button>':''}${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
-  v=>{if(v==='close')return;closeModal();if(v==='fs')toggleFS();else if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='sound')toggleSound();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}else if(v==='askjobs'){try{LS.setItem('codatlas-askjobs','1');}catch(_){}toast('Builder jobs will ask before starting again.');}});});
+// ---------- options: each row is a switch that works at once, and the dialog stays open until Done ----------
+const OPTIONS={
+  sound:{n:'Sound effects',d:'Combat, builders, movement and buttons',on:()=>SOUND,flip:toggleSound},
+  // full screen is automatic on phones, and only touch screens ask before a job
+  full:{n:'Full screen',d:'Hides the rest of the browser',show:()=>document.fullscreenEnabled&&!IS_TOUCH,on:()=>!!document.fullscreenElement,flip:toggleFS},
+  ask:{n:'Ask before builder jobs',d:'Roads, farms and other everyday jobs. The rest always ask.',show:()=>IS_TOUCH,on:()=>LS.getItem('codatlas-askjobs')!=='0',flip:()=>{try{LS.setItem('codatlas-askjobs',OPTIONS.ask.on()?'0':'1');}catch(_){}}}
+};
+function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.setAttribute('aria-checked',OPTIONS[b.dataset.m].on());}
+function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
+document.addEventListener('fullscreenchange',markOptions);
+$('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+  v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
 function updLogBtn(){if(!G)return;if(logSeen>G.log.length)logSeen=G.log.length;const n=Math.min(99,G.log.length-logSeen);$('logBtn').innerHTML=`Log${n>0?` <span class="badge">${n}</span>`:''}`;}
@@ -2853,7 +2867,7 @@ function showStory(){
 function showLanding(opening){const s=opening?latestSlot():null;
   showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
   <p class="hint">${TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>
-  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}</div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='cont'){closeModal();loadGame(s.key);}});
+  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
