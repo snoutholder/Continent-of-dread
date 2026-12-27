@@ -1779,10 +1779,12 @@ function upgradeBlock(u){const to=UPG[u.type];if(!to)return'No upgrade';if(!G.kn
   if(!G.supply[idx(u.x,u.y)])return'Must be in supply';if(u.mv<=0||u.stop)return'No moves left';const c=UPG_COST[to];if(G.gold<(c.gold||0))return`Needs ${c.gold} gold`;if(c.m&&G.mana<c.m)return`Needs ${c.m} mana`;return null;}
 function upgradeUnit(u){const b=upgradeBlock(u);if(b){toast(b);return;}const to=UPG[u.type],c=UPG_COST[to];G.gold-=c.gold||0;G.mana-=c.m||0;const from=UT[u.type].n;u.type=to;u.mv=0;u.stop=true;u.fort=false;
   logMsg(`Your ${from.toLowerCase()} is now a ${UT[to].n.toLowerCase()}.`,'good');sfx('muster');floatText(u.x,u.y,'▲ '+UT[to].n,'#f0c94a');refresh();}
+// a unit that is out of moves, or already fortified, has nothing to gain from Fortify
+function fortBlock(u){return u.fort?'Already fortified':u.mv<=0||u.stop?'No moves left':null;}
 function act(a){
   if(BUSY)return;
   const u=selUnit(),t=selTown();
-  if(a==='fort'&&u&&!UT[u.type].structure&&!UT[u.type].civ){if(u.mv<=0||u.stop){toast('Fortifying needs a move left this turn.');return;}u.fort=true;u.sleep=true;u.mv=0;refresh();nextUnit(true);}
+  if(a==='fort'&&u&&!UT[u.type].structure&&!UT[u.type].civ){if(fortBlock(u))return;u.fort=true;u.sleep=true;u.mv=0;refresh();nextUnit(true);}
   else if(a==='skip'&&u){u.sleep=true;refresh();nextUnit(true);}
   else if(a==='pillage'&&u){playerPillage(u);}
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
@@ -2146,7 +2148,7 @@ function unitPanel(u){
       if(u.order)h+=`<div style="width:100%">Working: <b>${ORD[u.order.k].n}</b>, ${u.order.left} turn${u.order.left>1?'s':''} left</div><button data-a="cancelord">Stop work</button>`;
       else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const k of Object.keys(ORD)){if(!G.known.has('o:'+k))continue;const tn=orderAvail(u,k),oc=orderCost(k),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood) and the treasury (${Math.floor(G.gold)} gold)`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}
     }
-    if(!ut.civ)h+=`<button data-a="fort">Fortify <kbd>F</kbd></button>`;
+    if(!ut.civ){const fb=fortBlock(u);h+=`<button data-a="fort" ${fb?'disabled':''} title="${fb||'Hold this hex for +25% defense until the unit moves'}">Fortify <kbd>F</kbd></button>`;}
     if(UPG[u.type]){const to=UPG[u.type],ub=upgradeBlock(u);h+=`<button data-a="upgrade" ${ub?'disabled':''} title="${UT[to].note}${ub?' · '+ub:''}">Upgrade to ${UT[to].n} <small>(${costStr(UPG_COST[to])})</small></button>`;if(ub&&G.known.has('u:'+to))h+=`<div class="m" style="width:100%">Upgrade: ${ub}</div>`;}
     if(canPlayerPillage(u))h+=`<button data-a="pillage" title="Wreck the enemy road or improvement here">Pillage <small>(${lootStr(pillageLoot(T(u.x,u.y)))})</small></button>`;
     if(u.goto)h+=`<div style="width:100%">Travelling to a marked hex. ${TX('Right click','Tap')} elsewhere to change.</div><button data-a="stopgo">Stop travelling</button>`;
@@ -2190,7 +2192,7 @@ function overviewPanel(){
   h+=`<h3>Known techs</h3><div class="m">${[...G.known].map(techName).join(', ')}</div>`;
   return h;
 }
-function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
+function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]:not([data-a="fort"])')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
 function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
