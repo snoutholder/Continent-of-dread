@@ -891,7 +891,7 @@ function floatText(x,y,text,color){floaters.push({x,y,text,color,t0:performance.
 // ---------- sound: every effect is computed here from tones and filtered noise, so there are no files to load and it works offline ----------
 const SND_RATE=32000,SND_BUF={};let AU=null,SND_OUT=null,SOUND=true;
 // builds one effect of dur seconds. o: a gliding tone, z: noise through a gliding filter, m: a struck object (a set of ringing partials), h: a horn note
-function synth(dur,seed,build){
+function synth(dur,seed,build,cut){
   const N=Math.ceil(dur*SND_RATE),d=new Float32Array(N),R=mulberry32(seed),TAU=Math.PI*2;
   // each part starts at `at`, rises over `up` seconds, dies away at rate `k` and always reaches silence at its end
   const part=(at,len,amp,k,up,f)=>{const s=Math.round(at*SND_RATE),n=Math.min(N-s,Math.round(len*SND_RATE));for(let i=0;i<n;i++){const t=i/SND_RATE,p=i/n;d[s+i]+=amp*Math.min(1,t/up)*Math.exp(-k*p)*Math.min(1,(1-p)*8)*f(p,t);}};
@@ -900,51 +900,54 @@ function synth(dur,seed,build){
   const m=(at,f,ratios,len,amp,k=5)=>ratios.forEach((r,i)=>o(at,len/(1+i*.35),f*r,f*r*.997,amp/(1+i*.55),k));
   const h=(at,len,f,amp)=>{for(let i=1;i<7;i++)o(at,len,f*i*.985,f*i,amp/i**1.15,1.2,'sin',.03+.012*i);};
   build({o,z,m,h,R});
+  // cut takes the edge off: everything above that pitch is rolled away
+  if(cut){const g=1-Math.exp(-TAU*cut/SND_RATE);let a=0,b=0;for(let i=0;i<N;i++){a+=g*(d[i]-a);b+=g*(a-b);d[i]=b;}}
   let top=0;for(let i=0;i<N;i++){d[i]=Math.tanh(d[i]*1.3);top=Math.max(top,Math.abs(d[i]));}
   for(let i=0;i<N;i++)d[i]*=.9/top;return d;}
 const METAL=[1,1.52,2.14,2.87,3.71,4.63],WOOD=[1,2.57,4.2],BAR=[1,3.98];
-// name: [seconds, volume, how it is made]
+// name: [seconds, volume, how it is made, softening in Hz]. The volumes are low on purpose: the sounds should sit behind the game
 const SOUNDS={
   // missiles: let go, then land
-  arrow:[.3,.6,({o,z})=>{z(0,.02,3200,2600,1,.6,3);o(0,.2,205,150,.55,6,'tri');o(0,.12,410,310,.25,6,'tri');z(.015,.26,2600,800,1.3,.75,3,.03);}],
-  arrowhit:[.26,.7,({o,z,m})=>{z(0,.06,1500,350,.8,1,3);o(0,.11,260,110,.7,4,'tri');m(0,430,WOOD,.12,.3);o(.02,.2,195,185,.22,4,'tri');}],
-  bolt:[.26,.65,({o,z,m})=>{z(0,.025,2000,1500,1.5,1,2);m(0,760,WOOD,.07,.5);o(.012,.1,170,95,.6,4,'saw');z(.03,.18,4200,1100,1.6,.65,3,.01);}],
-  bolthit:[.3,.8,({o,z,m})=>{z(0,.05,2600,500,.8,1,3);o(0,.13,300,90,.8,4,'tri');m(0,980,METAL,.2,.22);m(.004,360,WOOD,.12,.4);}],
-  spell:[.6,.55,({o,z,R})=>{o(0,.45,280,1250,.35,1.2,'sin',.05);o(0,.45,423,1880,.22,1.2,'sin',.07);o(0,.4,140,320,.25,1.5,'tri',.04);z(0,.5,900,5200,2.5,.5,1,.12);for(let i=0;i<9;i++)o(.05+R()*.38,.12,1700+R()*2600,1700+R()*2600,.13,4);}],
-  spellhit:[.6,.7,({o,z,R})=>{z(0,.34,5200,420,.8,.85,4);o(0,.3,820,85,.6,3.5,'tri');for(let i=0;i<14;i++)z(R()*.36,.022,2400+R()*3500,1800,2,.75*(1-i/20),2);for(let i=0;i<5;i++)o(.06+i*.055,.22,2900-i*330,2600-i*330,.12,5);}],
-  curse:[.6,.6,({o,z})=>{o(0,.5,96,210,.4,1,'saw',.06);o(0,.5,101,223,.35,1,'saw',.06);o(0,.45,620,330,.22,1.5,'sin',.08);z(0,.5,380,1700,2.2,.75,1,.14);}],
-  cursehit:[.7,.75,({o,z,R})=>{z(0,.42,2400,170,.8,.9,4);o(0,.45,360,52,.7,3.5,'saw');o(0,.5,233,155,.25,3,'tri');for(let i=0;i<9;i++)z(R()*.32,.03,900+R()*1500,600,2,.7,2);}],
+  arrow:[.3,0.354,({o,z})=>{z(0,.02,3200,2600,1,.6,3);o(0,.2,205,150,.55,6,'tri');o(0,.12,410,310,.25,6,'tri');z(.015,.26,2600,800,1.3,.75,3,.03);},4200],
+  arrowhit:[.26,0.401,({o,z,m})=>{z(0,.06,1500,350,.8,1,3);o(0,.11,260,110,.7,4,'tri');m(0,430,WOOD,.12,.3);o(.02,.2,195,185,.22,4,'tri');},2600],
+  bolt:[.26,0.343,({o,z,m})=>{z(0,.025,2000,1500,1.5,1,2);m(0,760,WOOD,.07,.5);o(.012,.1,170,95,.6,4,'saw');z(.03,.18,4200,1100,1.6,.65,3,.01);},4000],
+  bolthit:[.3,0.425,({o,z,m})=>{z(0,.05,2600,500,.8,1,3);o(0,.13,300,90,.8,4,'tri');m(0,980,METAL,.2,.22);m(.004,360,WOOD,.12,.4);},3200],
+  spell:[.6,0.245,({o,z,R})=>{o(0,.45,280,1250,.35,1.2,'sin',.05);o(0,.45,423,1880,.22,1.2,'sin',.07);o(0,.4,140,320,.25,1.5,'tri',.04);z(0,.5,900,5200,2.5,.5,1,.12);for(let i=0;i<9;i++)o(.05+R()*.38,.12,1700+R()*2600,1700+R()*2600,.13,4);},3600],
+  spellhit:[.6,0.297,({o,z,R})=>{z(0,.34,5200,420,.8,.85,4);o(0,.3,820,85,.6,3.5,'tri');for(let i=0;i<14;i++)z(R()*.36,.022,2400+R()*3500,1800,2,.75*(1-i/20),2);for(let i=0;i<5;i++)o(.06+i*.055,.22,2900-i*330,2600-i*330,.12,5);},3600],
+  curse:[.6,0.272,({o,z})=>{o(0,.5,96,210,.4,1,'saw',.06);o(0,.5,101,223,.35,1,'saw',.06);o(0,.45,620,330,.22,1.5,'sin',.08);z(0,.5,380,1700,2.2,.75,1,.14);},2600],
+  cursehit:[.7,0.334,({o,z,R})=>{z(0,.42,2400,170,.8,.9,4);o(0,.45,360,52,.7,3.5,'saw');o(0,.5,233,155,.25,3,'tri');for(let i=0;i<9;i++)z(R()*.32,.03,900+R()*1500,600,2,.7,2);},2600],
   // melee: the swing, then what it hits
-  swing:[.2,.4,({z})=>{z(0,.19,600,2300,1.4,1,1,.09);}],
-  blade:[.55,.6,({o,z,m})=>{z(0,.03,5200,3600,.8,.7,3);m(0,790,METAL,.5,.42,6);m(.012,1130,METAL,.3,.2,6);o(0,.1,230,90,.55,4,'tri');}],
-  heavy:[.5,.75,({o,z,m})=>{z(0,.09,1700,300,.8,.9,3);m(0,455,METAL,.38,.38,6);o(0,.18,210,62,.95,4,'tri');m(.006,300,WOOD,.12,.3);}],
-  bones:[.35,.7,({z,m})=>{z(0,.04,2200,900,1,.8,3);[[0,900],[.035,1240],[.075,760],[.13,1080],[.19,930]].forEach(([t,f],i)=>m(t,f,WOOD,.06,.6-.09*i));}],
-  crush:[.9,1,({o,z,m,R})=>{z(0,.55,1100,110,.7,1,4,.002,'low');o(0,.6,125,34,1,3.5,'tri');o(0,.25,260,70,.6,4,'saw');for(let i=0;i<8;i++)m(.08+R()*.4,240+R()*500,WOOD,.07,.35*(1-i/12));}],
-  stone:[.45,.75,({o,z,m,R})=>{z(0,.07,1900,500,.9,.9,3);o(0,.12,240,95,.7,4,'tri');m(0,1320,[1,1.7,2.6],.06,.3);for(let i=0;i<7;i++)z(.06+R()*.3,.03,1100+R()*1700,900,2,.4,3);}],
-  fall:[.5,.85,({o,z,m})=>{z(0,.12,800,250,.7,.6,3);o(0,.16,170,65,.8,4,'tri');z(.15,.2,560,180,.7,.75,3);o(.15,.2,130,52,.9,4,'tri');m(.17,640,METAL,.14,.1);}],
+  swing:[.2,0.198,({z})=>{z(0,.19,600,2300,1.4,1,1,.09);},2600],
+  blade:[.55,0.307,({o,z,m})=>{z(0,.03,5200,3600,.8,.7,3);m(0,790,METAL,.5,.42,6);m(.012,1130,METAL,.3,.2,6);o(0,.1,230,90,.55,4,'tri');},4200],
+  heavy:[.5,0.378,({o,z,m})=>{z(0,.09,1700,300,.8,.9,3);m(0,455,METAL,.38,.38,6);o(0,.18,210,62,.95,4,'tri');m(.006,300,WOOD,.12,.3);},3200],
+  bones:[.35,0.379,({z,m})=>{z(0,.04,2200,900,1,.8,3);[[0,900],[.035,1240],[.075,760],[.13,1080],[.19,930]].forEach(([t,f],i)=>m(t,f,WOOD,.06,.6-.09*i));},3200],
+  crush:[.9,0.576,({o,z,m,R})=>{z(0,.55,1100,110,.7,1,4,.002,'low');o(0,.6,125,34,1,3.5,'tri');o(0,.25,260,70,.6,4,'saw');for(let i=0;i<8;i++)m(.08+R()*.4,240+R()*500,WOOD,.07,.35*(1-i/12));},2600],
+  stone:[.45,0.489,({o,z,m,R})=>{z(0,.07,1900,500,.9,.9,3);o(0,.12,240,95,.7,4,'tri');m(0,1320,[1,1.7,2.6],.06,.3);for(let i=0;i<7;i++)z(.06+R()*.3,.03,1100+R()*1700,900,2,.4,3);},2600],
+  fall:[.5,0.366,({o,z,m})=>{z(0,.12,800,250,.7,.6,3);o(0,.16,170,65,.8,4,'tri');z(.15,.2,560,180,.7,.75,3);o(.15,.2,130,52,.9,4,'tri');m(.17,640,METAL,.14,.1);},2000],
   // builders: one stroke each
-  dig:[.62,.7,({o,z,R})=>{z(0,.17,1900,750,.9,1,1.6,.015);z(.005,.12,4200,2600,1.2,.3,2,.01);o(.02,.1,190,95,.45,4,'tri');z(.27,.15,800,1500,1.1,.35,1,.07);for(let i=0;i<9;i++)z(.4+R()*.16,.035,450+R()*900,350,1.2,.42,3);}],
-  pick:[.42,.6,({o,z,m,R})=>{z(0,.02,4500,3000,1,.8,2);m(0,1720,[1,1.47,2.09,2.71],.26,.38,6);o(0,.07,330,140,.6,4,'tri');for(let i=0;i<7;i++)z(.08+R()*.24,.025,1500+R()*2200,1200,2,.4,3);}],
-  axe:[.3,.75,({o,z,m,R})=>{z(0,.05,1700,700,1,1,3);m(0,385,WOOD,.13,.65);o(0,.09,290,150,.7,4,'tri');for(let i=0;i<3;i++)z(.09+R()*.1,.02,2300+R()*900,1700,2,.25,3);}],
-  hammer:[.2,.6,({o,z,m})=>{z(0,.014,3600,2800,1,.7,2);m(0,610,WOOD,.09,.6);o(0,.07,310,170,.6,4,'tri');m(0,2350,[1,1.6],.06,.14);}],
-  built:[.55,.36,({o,m})=>{m(0,300,WOOD,.07,.5);m(.11,300,WOOD,.07,.5);for(const[t,f]of[[.22,196],[.31,261.6]]){o(t,.24,f,f,.5,3.5,'sin',.008);o(t,.18,f*2,f*2,.16,4,'sin',.008);}}],
+  dig:[.62,0.172,({o,z,R})=>{z(0,.17,1900,750,.9,1,1.6,.015);z(.005,.12,4200,2600,1.2,.3,2,.01);o(.02,.1,190,95,.45,4,'tri');z(.27,.15,800,1500,1.1,.35,1,.07);for(let i=0;i<9;i++)z(.4+R()*.16,.035,450+R()*900,350,1.2,.42,3);},1900],
+  pick:[.42,0.164,({o,z,m,R})=>{z(0,.02,4500,3000,1,.8,2);m(0,1720,[1,1.47,2.09,2.71],.26,.38,6);o(0,.07,330,140,.6,4,'tri');for(let i=0;i<7;i++)z(.08+R()*.24,.025,1500+R()*2200,1200,2,.4,3);},2600],
+  axe:[.3,0.181,({o,z,m,R})=>{z(0,.05,1700,700,1,1,3);m(0,385,WOOD,.13,.65);o(0,.09,290,150,.7,4,'tri');for(let i=0;i<3;i++)z(.09+R()*.1,.02,2300+R()*900,1700,2,.25,3);},2000],
+  hammer:[.2,0.163,({o,z,m})=>{z(0,.014,3600,2800,1,.7,2);m(0,610,WOOD,.09,.6);o(0,.07,310,170,.6,4,'tri');m(0,2350,[1,1.6],.06,.14);},1900],
+  built:[.55,0.152,({o,m})=>{m(0,300,WOOD,.07,.5);m(.11,300,WOOD,.07,.5);for(const[t,f]of[[.22,196],[.31,261.6]]){o(t,.24,f,f,.5,3.5,'sin',.008);o(t,.18,f*2,f*2,.16,4,'sin',.008);}},2200],
   // buttons
-  tick:[.06,.2,({o,z,m})=>{m(0,430,WOOD,.04,.6);z(0,.012,1500,900,.8,.35,2);}],
-  press:[.11,.32,({o,z,m})=>{m(0,255,WOOD,.07,.7);o(0,.08,170,110,.5,4,'tri');z(0,.018,1100,600,.8,.4,2);}],
+  tick:[.06,0.129,({o,z,m})=>{m(0,430,WOOD,.04,.6);z(0,.012,1500,900,.8,.35,2);},2200],
+  press:[.11,0.181,({o,z,m})=>{m(0,255,WOOD,.07,.7);o(0,.08,170,110,.5,4,'tri');z(0,.018,1100,600,.8,.4,2);},1800],
   // getting about
-  step:[.1,.28,({o,z})=>{z(0,.075,950,380,.8,1,3,.006);o(0,.06,150,85,.5,4,'tri');}],
-  hoof:[.12,.3,({o,z,m})=>{m(0,560,WOOD,.05,.7);o(0,.06,270,130,.6,4,'tri');z(.004,.06,800,400,.8,.4,3);}],
+  // marching: a squad's feet coming down almost together. Galloping: three beats, the last one heaviest
+  march:[.2,0.103,({o,z,R})=>{for(let i=0;i<7;i++){const t=.004+R()*.055,a=.4+R()*.5;z(t,.07,620+R()*260,240,.8,a,3,.01);o(t,.07,150+R()*30,80,a*.5,4,'tri',.006);}z(.03,.13,1500,900,1,.1,2,.03);},1300],
+  gallop:[.36,0.142,({o,z})=>{for(const[t,f,a]of[[0,1,.55],[.085,1.12,.6],[.175,.88,1]]){o(t,.09,250*f,105*f,a,4,'tri',.004);z(t,.07,620*f,260,.9,a*.8,3,.006);z(t+.03,.09,1100,600,1,a*.12,2,.03);}},1500],
   // towns and events
-  coins:[.5,.5,({o,z,m})=>{const C=[1,1.34,1.83,2.41,2.93];[[0,840,.5],[.055,1010,.42],[.1,760,.5],[.17,930,.38],[.215,700,.42],[.29,880,.24],[.33,790,.18]].forEach(([t,f,a])=>{z(t,.01,2600,1900,1.2,a*.7,2);m(t,f,C,.15,a,6);m(t,f*1.035,[1,1.83],.11,a*.45,6);});o(.02,.12,200,110,.45,4,'tri');z(.02,.16,700,350,.8,.35,3,.01);}],
-  welcome:[.9,.5,({m})=>{[523.3,659.3,784,1046.5].forEach((f,i)=>m(i*.085,f,BAR,.5,.45,4));}],
-  muster:[.75,.5,({o,z,h})=>{for(const t of[0,.13]){o(t,.13,210,110,.9,4,'tri');z(t,.04,900,400,.8,.5,3);}h(.26,.45,392,.3);}],
-  founded:[1.6,.55,({m,h})=>{h(0,.24,261.6,.28);h(.2,.24,329.6,.28);h(.4,.26,392,.28);h(.62,.9,523.3,.32);h(.62,.9,329.6,.16);m(.62,1046.5,BAR,.8,.16,4);}],
-  taken:[1.5,.6,({o,z,h})=>{for(const t of[0,.15,.3]){o(t,.16,190,85,.9,4,'tri');z(t,.05,900,350,.8,.5,3);}h(.3,.26,392,.3);h(.55,.85,587.3,.3);h(.55,.85,392,.2);}],
-  lost:[1.7,.6,({o,h})=>{h(0,.4,311.1,.3);h(.36,.4,261.6,.3);h(.72,.9,207.7,.34);h(.72,.9,246.9,.16);o(.72,.5,120,48,.8,4,'tri');}],
-  smash:[.75,.75,({o,z,m,R})=>{z(0,.4,2300,260,.7,1,4);o(0,.3,160,48,.8,4,'tri');for(let i=0;i<13;i++)m(.02+R()*.5,260+R()*620,WOOD,.06,.5*(1-i/18));}],
-  roar:[2.4,.95,({o,z})=>{o(0,2.2,72,44,.55,1.4,'saw',.35);o(0,2.2,109,63,.4,1.4,'saw',.4);o(.1,1.9,215,118,.3,1.5,'saw',.45);z(0,2.3,260,700,1.1,1,1.4,.4);z(.2,2,900,300,1.6,.5,1.6,.4);o(0,.7,90,33,.8,3,'tri');}]
+  coins:[.5,0.183,({o,z,m})=>{const C=[1,1.34,1.83,2.41,2.93];[[0,840,.5],[.055,1010,.42],[.1,760,.5],[.17,930,.38],[.215,700,.42],[.29,880,.24],[.33,790,.18]].forEach(([t,f,a])=>{z(t,.01,2600,1900,1.2,a*.7,2);m(t,f,C,.15,a,6);m(t,f*1.035,[1,1.83],.11,a*.45,6);});o(.02,.12,200,110,.45,4,'tri');z(.02,.16,700,350,.8,.35,3,.01);},3200],
+  welcome:[.9,0.21,({m})=>{[523.3,659.3,784,1046.5].forEach((f,i)=>m(i*.085,f,BAR,.5,.45,4));},3000],
+  muster:[.75,0.226,({o,z,h})=>{for(const t of[0,.13]){o(t,.13,210,110,.9,4,'tri');z(t,.04,900,400,.8,.5,3);}h(.26,.45,392,.3);},2400],
+  founded:[1.6,0.258,({m,h})=>{h(0,.24,261.6,.28);h(.2,.24,329.6,.28);h(.4,.26,392,.28);h(.62,.9,523.3,.32);h(.62,.9,329.6,.16);m(.62,1046.5,BAR,.8,.16,4);},3000],
+  taken:[1.5,0.332,({o,z,h})=>{for(const t of[0,.15,.3]){o(t,.16,190,85,.9,4,'tri');z(t,.05,900,350,.8,.5,3);}h(.3,.26,392,.3);h(.55,.85,587.3,.3);h(.55,.85,392,.2);},2800],
+  lost:[1.7,0.36,({o,h})=>{h(0,.4,311.1,.3);h(.36,.4,261.6,.3);h(.72,.9,207.7,.34);h(.72,.9,246.9,.16);o(.72,.5,120,48,.8,4,'tri');},2400],
+  smash:[.75,0.462,({o,z,m,R})=>{z(0,.4,2300,260,.7,1,4);o(0,.3,160,48,.8,4,'tri');for(let i=0;i<13;i++)m(.02+R()*.5,260+R()*620,WOOD,.06,.5*(1-i/18));},2600],
+  roar:[2.4,0.603,({o,z})=>{o(0,2.2,72,44,.55,1.4,'saw',.35);o(0,2.2,109,63,.4,1.4,'saw',.4);o(.1,1.9,215,118,.3,1.5,'saw',.45);z(0,2.3,260,700,1.1,1,1.4,.4);z(.2,2,900,300,1.6,.5,1.6,.4);o(0,.7,90,33,.8,3,'tri');}]
 };
-function soundBuf(n){if(!SND_BUF[n]){const[dur,,f]=SOUNDS[n],d=synth(dur,n.length*977+n.charCodeAt(0)*31+n.charCodeAt(1),f),b=SND_BUF[n]=AU.createBuffer(1,d.length,SND_RATE);b.getChannelData(0).set(d);}return SND_BUF[n];}
+function soundBuf(n){if(!SND_BUF[n]){const[dur,,f,cut]=SOUNDS[n],d=synth(dur,n.length*977+n.charCodeAt(0)*31+n.charCodeAt(1),f,cut),b=SND_BUF[n]=AU.createBuffer(1,d.length,SND_RATE);b.getChannelData(0).set(d);}return SND_BUF[n];}
 // plays an effect after wait seconds. Pitch varies a little, so that repeats do not sound like a machine
 const SND_LAST={};let SND_HIT=false;
 function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||window.__fast||document.hidden)return;if(wait<.3)SND_HIT=true;
@@ -973,11 +976,11 @@ function hearBattle(b,age){b.heard=true;if(age>400)return;const at=ms=>(ms-age)/
   if(b.ghost)sfx(fallSound(b.ghost),at(fallAt(b)+120));if(b.ghostA)sfx(fallSound(b.ghostA),at(CLASH_BACK+120));}
 // with reduced motion a clash is not drawn, but it is still heard
 function hearClash(b,att,def){if(b.ranged||!b.vis)return;sfx(blowSound(att,def.type));if(def.hp<=0)sfx(fallSound(def),.15);}
-// footfalls for as long as a unit glides, quieter for enemies; ghosts make none
+// marching or galloping for as long as a unit glides, quieter for enemies, builders, settlers and scouts; ghosts make no sound
 function hearSteps(){const now=performance.now();for(const[id,a]of ANIM){if(a.heard||now<a.t0)continue;a.heard=true;const u=G.units.find(u=>u.id===id);if(!u||GHOSTLY.has(u.type)||!T(u.x,u.y).vis)continue;
-    const big=u.type==='titan',horse=UT[u.type].mounted,ms=a.seg*(a.pts.length-1),gap=big?a.seg:horse?95:145,v=u.team==='p'?1:.6;for(let t=30,i=0;t<ms;t+=gap,i++)sfx(big?'crush':horse?'hoof':'step',t/1000,big?.45:v*(i%2?.8:1),i%2?.93:1.04);}}
+    const big=u.type==='titan',horse=UT[u.type].mounted,ms=a.seg*(a.pts.length-1),gap=big?a.seg:horse?345:260,v=(u.team==='p'?1:.6)*(UT[u.type].civ||u.type==='scout'?.65:1);for(let t=20,i=0;t<ms-60||(i<2&&!big&&!horse);t+=gap,i++)sfx(big?'crush':horse?'gallop':'march',t/1000,big?.4:v,i%2?.94:1.03);}}
 // a job starts with a few strokes of its tool
-function hearJob(k){const tool=TOOL[k]||'hammer',[n,gap]={dig:[2,.62],pick:[3,.36],axe:[3,.4],hammer:[4,.2]}[tool];for(let i=0;i<n;i++)sfx(tool,.05+i*gap,1-.1*i);}
+function hearJob(k){const tool=TOOL[k]||'hammer',[n,gap]={dig:[2,.66],pick:[2,.42],axe:[2,.46],hammer:[3,.24]}[tool];for(let i=0;i<n;i++)sfx(tool,.05+i*gap,1-.25*i);}
 // ---------- missiles: arrows from bows and towers, bolts from crossbows, energy bolts from casters ----------
 const SHOTS={arrow:{ms:400,arc:.2},bolt:{ms:260,arc:.04},spell:{ms:420,arc:0}},SHOT_FLAT=false,SHOT_HIT=400;
 const shotKind=type=>UT[type].caster||type==='wraith'||type==='dwraith'?'spell':type==='xbow'?'bolt':'arrow';
