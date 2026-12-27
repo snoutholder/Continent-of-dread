@@ -789,7 +789,7 @@ function growthRate(t,y){return Math.max(1,y.f-t.pop)*(1+connBonus(t)*.1+(T(t.x,
 // recruiting gets pricier with every local you have brought in anywhere; a Temple makes it 30% cheaper in its town
 function recruitCost(t){const m=(1+.35*(G.recruits||0))*inflation();return{f:Math.round(20*m),w:Math.round(15*m),s:Math.round(10*m),gold:Math.round(40*m)};}
 function recruitBlock(t){if(t.pop>=8)return'Town is full';if(t.recruitTurn===G.turn)return'Already recruited this turn';const c=recruitCost(t);if(!canAfford(netOf(t).stock,c))return'Not enough resources';if(G.gold<c.gold)return'Not enough gold';return null;}
-function recruit(t){const b=recruitBlock(t);if(b){toast(b);return;}const c=recruitCost(t);pay(netOf(t).stock,c);G.gold-=c.gold;t.pop++;t.recruits=(t.recruits||0)+1;G.recruits=(G.recruits||0)+1;t.recruitTurn=G.turn;assignTiles();logMsg(`Locals join ${t.name} (population ${t.pop}).`,'good');refresh();}
+function recruit(t){const b=recruitBlock(t);if(b){toast(b);return;}const c=recruitCost(t);pay(netOf(t).stock,c);G.gold-=c.gold;t.pop++;t.recruits=(t.recruits||0)+1;G.recruits=(G.recruits||0)+1;t.recruitTurn=G.turn;assignTiles();logMsg(`Locals join ${t.name} (population ${t.pop}).`,'good');refresh();welcome(t);}
 // upkeep: every unit eats 1 food; each unit past the first 8 also costs 1 more food, plus gold that escalates (see unitGold/popGold)
 const FREE_UNITS=8;function armySize(){return G.units.filter(u=>u.team==='p'&&!UT[u.type].structure).length;}
 function overArmy(){return G.founded?Math.max(0,armySize()-FREE_UNITS):0;}
@@ -1661,6 +1661,22 @@ function inView(pts){const w=cv.clientWidth,h=cv.clientHeight;return pts.every(p
 // centers the view on all of these hexes together, unless they are in view already
 function bringIntoView(pts){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),mid=i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2;cam.x+=mid(0)-cv.clientWidth/2;cam.y+=mid(1)-cv.clientHeight/2;draw();}
 function hexPath(cx,cy,s){ctx.beginPath();for(let i=0;i<6;i++){const a=Math.PI/180*(60*i-30);const x=cx+s*Math.cos(a),y=cy+s*Math.sin(a);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();}
+// ---------- recruiting: a farmer, a woman and a child walk into the town, then it lights up and counts one more ----------
+const JOINS=[],JOIN={walk:1300,gap:330,lit:1650,end:3000},FOLK=[['farmer',0],['woman',.1],['child',.2]];
+function welcome(t){JOINS.push({game:G,t,t0:performance.now()-(REDUCED?JOIN.lit:0)});bringIntoView([[t.x,t.y]]);kick();}
+function drawJoins(s){const now=performance.now();for(let i=JOINS.length-1;i>=0;i--){const j=JOINS[i],age=now-j.t0;if(age>JOIN.end||j.game!==G){JOINS.splice(i,1);continue;}
+  const[cx,cy]=w2s(j.t.x,j.t.y),k=(age-JOIN.lit)/750;ctx.save();
+  // the glow stops short of the town's name
+  if(k>=0&&k<1){ctx.save();ctx.beginPath();ctx.rect(cx-s*2,cy-s*2,s*4,s*2.5);ctx.clip();hexPath(cx,cy,s*.9);ctx.fillStyle=`rgba(255,214,110,${.5*(1-k)})`;ctx.fill();ctx.globalAlpha=1-k;hexPath(cx,cy,s*(REDUCED?1:.9+.45*k));for(const[c,w]of[[INK,.17],['#ffd66e',.09]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(w*28,s*w);ctx.stroke();}ctx.restore();}
+  FOLK.forEach(([n,dy],q)=>{const a=(age-q*JOIN.gap)/JOIN.walk;if(a<=0||a>=1)return;ctx.globalAlpha=Math.min(1,a*6,(1-a)*7);drawFolk(n,cx+s*(2.2-2.05*a),cy+s*(.3+dy),s,a*3.5%1);});
+  const b=(age-JOIN.lit)/(JOIN.end-JOIN.lit);if(b>0){ctx.globalAlpha=Math.min(1,b*9,(1-b)*3.5);drawPlusOne(cx,cy-s*(REDUCED?1.25:.85+.75*(1-(1-b)**3)),Math.max(15,s*.62));}
+  ctx.restore();}if(JOINS.length)kick();}
+// a small plate that reads: one more person
+function drawPlusOne(x,y,f){const w=f*2.5,h=f*1.4,l=x-w/2;ctx.lineJoin='round';ctx.beginPath();ctx.roundRect(l,y-h/2,w,h,f*.3);ctx.fillStyle='rgba(12,10,13,.94)';ctx.fill();ctx.strokeStyle='#f2b32c';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#f2b32c';ctx.beginPath();ctx.arc(l+f*.68,y-f*.2,f*.23,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(l+f*.28,y+f*.45);ctx.quadraticCurveTo(l+f*.3,y+f*.08,l+f*.68,y+f*.08);ctx.quadraticCurveTo(l+f*1.06,y+f*.08,l+f*1.08,y+f*.45);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff6dc';ctx.font=`800 ${f}px "Alegreya Sans",sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('+1',l+f*1.28,y+f*.06);ctx.textBaseline='alphabetic';}
+// they walk in from the right, so they are drawn facing left
+function drawFolk(n,x,y,s,w){const q=s*1.5/108;ctx.save();ctx.translate(x,y);ctx.scale(q,q);ctx.translate(-50,-93.3);ctx.lineCap=ctx.lineJoin='round';FIG[n](ctx,'',0,{w,fw:-1});ctx.restore();}
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
 // one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
@@ -1734,6 +1750,7 @@ function draw(){
     const u=selUnit();if(u&&REACH){const i=idx(hover[0],hover[1]);let n=REACH.get(i);const tg=TARGETS.get(i);if(tg&&!tg.start)n=REACH.get(tg.from);
       if(n&&!n.start){ctx.strokeStyle='rgba(34,21,13,.8)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();let c=n;let[px,py]=w2s(c.x,c.y);ctx.moveTo(px,py);while(c.prev>=0){c=REACH.get(c.prev);[px,py]=w2s(c.x,c.y);ctx.lineTo(px,py);}ctx.stroke();ctx.setLineDash([]);}}}
   drawBattles(s);
+  drawJoins(s);
   // floaters
   const now=performance.now();for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];const age=(now-f.t0)/1200;if(age>1){floaters.splice(i,1);continue;}const[cx,cy]=w2s(f.x,f.y);ctx.globalAlpha=1-age;ctx.fillStyle=f.color;ctx.font=`700 ${Math.max(13,s*.6)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.strokeText(f.text,cx,cy-s*.6-age*s*.8);ctx.lineJoin='miter';ctx.fillText(f.text,cx,cy-s*.6-age*s*.8);ctx.globalAlpha=1;}
   if(floaters.length)kick();
@@ -1864,13 +1881,17 @@ return{
   ruin(g){FP(g,'M12 40V30H54V40Z',PAGE);for(const x of[20,46])FP(g,`M${x-6} 40H${x+6}V84H${x-6}Z`,PAGE);FP(g,'M66 84V60L72 54L78 62V84Z',PAGE);FP(g,'M6 84H94V92H6Z',STONE);},
   village(g){for(const[x,w,h]of[[34,48,58],[73,38,44]]){FI(g,`M${x-5} ${92-h-9}L${x+3} ${92-h+4}M${x+5} ${92-h-9}L${x-3} ${92-h+4}`,4);FP(g,`M${x-w/2} 92L${x} ${92-h}L${x+w/2} 92Z`,'#f0cf7c');FP(g,`M${x-7} 92L${x} ${92-h*.42}L${x+7} 92Z`,INK,0);}},
   ore(g){const bar=(x,y,c,t)=>{FP(g,`M${x} ${y}L${x+7} ${y-20}H${x+37}L${x+44} ${y}Z`,c);FP(g,`M${x+7} ${y-20}L${x+13} ${y-28}H${x+31}L${x+37} ${y-20}Z`,t);};bar(4,90,'#6f93b3','#cfe3f2');bar(52,90,'#6f93b3','#cfe3f2');bar(28,61,'#8fb0cb','#eaf4fb');},
+  farmer(g,c,t,P=REST){U(g,P,()=>{FL(g,'M42 60L86 34',WOOD,3.5);FP(g,'M80 34Q66 40 68 54Q72 66 86 64Q99 60 97 48Q95 38 86 34Z',PAGE);FI(g,'M78 38Q86 42 92 37',3);});body(g,'#8a9a4c',46,P);U(g,P,()=>{FI(g,'M34 70H58',4);head(g,45);FP(g,'M25 32Q45 25 65 32Q45 39 25 32Z','#e0bd69');FP(g,'M35 30Q36 17 45 17Q54 17 55 30Q45 33 35 30Z','#e0bd69');FL(g,'M50 56L38 62',PAGE,5);});},
+  woman(g,c,t,P=REST){robe(g,'#c4603a',52,P);U(g,P,()=>{FP(g,'M41 26Q53 14 65 28Q69 42 62 53L50 50Z',PAGE);FC(g,48,36,9.5,'#f3cfa4');FP(g,'M38 31Q44 19 58 24L56 31Q46 26 38 31Z',PAGE,3.5);for(const[x,y]of[[24,59],[34,59],[29,54]])FC(g,x,y,5.5,'#d8412f',3);FP(g,'M14 61H44L39 77H19Z','#d9a765');FL(g,'M54 57L38 66',PAGE,5);});},
+  child(g,c,t,P=REST){S(g,0,0,0,14,26,()=>{g.scale(.72,.72);body(g,'#6f9bb0',50,P);U(g,P,()=>{FC(g,48,36,12,'#f3cfa4');FP(g,'M35 35Q34 20 50 20Q64 21 63 42L57 43Q57 33 50 31Q42 34 35 35Z','#6b4426');FL(g,'M53 57L42 68','#6f9bb0',5);});});},
+  family(g){g.save();g.translate(-7,2);g.scale(.88,.88);FIG.farmer(g);g.restore();g.save();g.translate(24,7);g.scale(.88,.88);FIG.woman(g);g.restore();g.save();g.translate(4,14);g.scale(.84,.84);FIG.child(g);g.restore();},
   rocks(g){FP(g,'M20 72L26 38L46 22L70 28L84 52L82 74Z','#b9b2a4');FP(g,'M46 22L70 28L60 44L38 42Z','#e9e3d4',3);FP(g,'M4 92L8 70L24 62L42 72L46 92Z','#9d9688');FP(g,'M8 70L24 62L42 72L26 78Z','#d8d1c1',3);FP(g,'M50 92L54 72L72 62L92 72L96 92Z','#aaa396');FP(g,'M54 72L72 62L92 72L74 78Z','#e2dbcb',3);},
   mine(g){FP(g,'M6 92Q14 34 50 32Q86 34 94 92Z','#a59c8b');FP(g,'M30 92V58H70V92Z',INK);FL(g,'M30 90V56M70 90V56M24 54H76',WOOD,6);FL(g,'M40 88L60 70',WOOD,3);FP(g,'M48 66Q62 62 68 78Q62 71 48 66Z',STEEL,3);},
   lumber(g){for(const[x,y]of[[26,78],[52,78],[39,56]]){FC(g,x,y,13,'#e5bf7c');FC(g,x,y,5,'#e5bf7c',2.6);}FL(g,'M84 90L72 36',WOOD);axeHead(g,72,32,1,.62);},
   quarry(g){FP(g,'M8 62H44V92H8Z',PAGE);FP(g,'M50 62H92V92H50Z',STONE);FP(g,'M28 32H66V60H28Z',PAGE);FI(g,'M58 70V82M20 72H32',3);},
   pasture(g){FI(g,'M41 60V74M61 60V74',6);FP(g,'M34 62Q20 60 24 46Q26 34 38 36Q44 24 56 29Q68 26 71 38Q84 42 78 54Q74 64 62 60Q52 68 44 60Q40 64 34 62Z',PAGE);FP(g,'M32 36Q18 34 13 46Q12 54 21 54Q30 52 32 36Z',INK,0);FL(g,'M12 92V66M50 92V72M88 92V66M6 74H94M6 85H94',WOOD,3);}
 };})();
-const SIDED=new Set(['skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks']);
+const SIDED=new Set(['skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks','family']);
 const FCACHE=new Map();
 // figures are inked at stepped sizes and scaled down a touch, so zooming doesn't redraw them all
 function figure(n,team,tier,px){let q=16;while(q<px)q=Math.ceil(q*1.2);const k=n+(SIDED.has(n)?'':team)+tier+'@'+q;let c=FCACHE.get(k);if(c)return c;if(FCACHE.size>260)FCACHE.clear();
@@ -2039,7 +2060,7 @@ function townPanel(t){
   h+=`<h3>Train this turn</h3>`;
   if(t.order)h+=`<div class="q"><span><b>${itemInfo(t.order.k).n}</b> <small class="m">ready next turn</small></span><button data-a="cancelbuy" title="Cancel and refund">✕</button></div>`;
   else h+=`<div class="m tut">Towns train units; builders build everything else. Pick one unit: you pay now and it is ready next turn. If you are short, gold covers the gap at ${GOLD_PER_RES} gold per missing resource (never mana).</div>`;
-  {const rc=recruitCost(t),rb=recruitBlock(t);h+=`<button class="opt" data-a="recruit" ${rb?'disabled':''} title="Coax locals to join: +1 population now. Gets pricier every time you do it, in any town."><span>Recruit locals (+1 pop)</span><small>${rb&&rb!=='Not enough resources'&&rb!=='Not enough gold'?rb:costStr(rc)}</small></button>`;}
+  {const rc=recruitCost(t),rb=recruitBlock(t);h+=`<button class="opt fig" data-a="recruit" ${rb?'disabled':''} title="Coax locals to join: +1 population now. Gets pricier every time you do it, in any town.">${portrait('family','p')}<span>Recruit locals (+1 pop)</span><small>${rb&&rb!=='Not enough resources'&&rb!=='Not enough gold'?rb:costStr(rc)}</small></button>`;}
   h+=`<h3>Units</h3><div class="m tut">Every unit except the scout takes 1 population from the town. Once you have 2 of a type, each extra one costs 25% more (builders 40%).</div>`;
   for(const k of PLAYER_UNITS){if(!G.known.has('u:'+k))continue;const b=buildBlock(t,'u:'+k);const ut=UT[k];const soft=b&&b.startsWith('Needs population');
     h+=`<button class="opt fig" data-a="buy:u:${k}" ${b?'disabled':''} title="${ut.note}">${portrait(k,'p')}<span>${ut.n}${unitCount(k)?` <small class="m">(have ${unitCount(k)}${unitMult(k)>1?`, +${Math.round((unitMult(k)-1)*100)}%`:''})</small>`:''}</span><small>${b||priceStr(t,'u:'+k)}</small></button>`;}
