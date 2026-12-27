@@ -59,6 +59,10 @@ canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 .stats b{display:block;font-size:16px}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .acts button{flex:1 1 auto}
+.acts.jobs{gap:5px 6px;margin-top:8px}
+.acts.jobs button{padding-top:4px;padding-bottom:4px;min-height:32px}
+.acts .grp{width:100%;font-size:12.5px;line-height:1.3;font-weight:600;color:var(--mute);margin:3px 0 -2px}
+.acts .grp.end{height:1px;margin:3px 0 1px;background:var(--line)}
 .opt{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;text-align:left;margin:3px 0}
 .opt small{color:var(--mute);font-weight:400}
 button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text-decoration:underline;cursor:pointer;font:inherit}
@@ -340,6 +344,12 @@ const ORD={
   quarry:{n:'Quarry',desc:'+1 stone on hills, or +2 on a rock deposit'},
   pasture:{n:'Pasture',desc:'+2 gold on plains or hills (a farm gives food instead)'}
 };
+// how the builder's jobs are grouped in the side panel; every job in ORD belongs to one group
+const JOB_GROUPS=[
+  ['Improve the land',['farm','pasture','lumber','quarry','mine']],
+  ['Roads and repairs',['road','repair']],
+  ['Structures',['palisade','tower','temple']]
+];
 // structures: cost rises with how many you have now (built plus under way), plus upkeep each turn
 const STRUCT={
   palisade:{base:{w:20,s:10},step:{w:5,s:5},turns:4,up:{w:1}},
@@ -2348,11 +2358,11 @@ function unitPanel(u){
   if(own&&ut.caster)det+=`<p class="m tut">Each combat spell costs 1 mana. You have ${Math.floor(G.mana)}.${G.mana<1?' <span style="color:#9c2216">No mana: cannot attack.</span>':''}</p>`;
   if(own){
     {const st=[u.fort?'Fortified (+25% def)':'',u.drum?'War drums +1 move':''].filter(Boolean).join(' · ');if(st)det+=`<p>${st}</p>`;}
-    h+='<h3>Orders</h3><div class="acts">';
+    h+=u.type==='worker'&&!u.order?'<div class="acts jobs">':'<h3>Orders</h3><div class="acts">';
     if(u.type==='settler'){const err=siteCheck(u.x,u.y);h+=`<button data-a="found" ${err?'disabled':''} title="${err||'Found a town here'}">Found town <kbd>B</kbd></button>`;if(err)h+=`<div class="m" style="width:100%">${err}</div>`;}
     if(u.type==='worker'){
       if(u.order)h+=`<div style="width:100%">Working: <b>${ORD[u.order.k].n}</b>, ${u.order.left} turn${u.order.left>1?'s':''} left</div><button data-a="cancelord">Stop work</button>`;
-      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const k of Object.keys(ORD)){if(!G.known.has('o:'+k))continue;const tn=orderAvail(u,k),oc=orderCost(k),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood) and the treasury (${Math.floor(G.gold)} gold)`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}
+      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const[gn,ks]of JOB_GROUPS){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood) and the treasury (${Math.floor(G.gold)} gold)`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div>';}
     }
     if(!ut.civ){const fb=fortBlock(u);h+=`<button data-a="fort" ${fb?'disabled':''} title="${fb||'Hold this hex for +25% defense until the unit moves'}">Fortify <kbd>F</kbd></button>`;}
     if(UPG[u.type]){const to=UPG[u.type],ub=upgradeBlock(u);h+=`<button data-a="upgrade" ${ub?'disabled':''} title="${UT[to].note}${ub?' · '+ub:''}">Upgrade to ${UT[to].n} <small>(${costStr(UPG_COST[to])})</small></button>`;if(ub&&G.known.has('u:'+to))h+=`<div class="m" style="width:100%">Upgrade: ${ub}</div>`;}
