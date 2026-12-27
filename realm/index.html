@@ -969,6 +969,9 @@ const SOUNDS={
   axe:[.3,.75,({o,z,m,R})=>{z(0,.05,1700,700,1,1,3);m(0,385,WOOD,.13,.65);o(0,.09,290,150,.7,4,'tri');for(let i=0;i<3;i++)z(.09+R()*.1,.02,2300+R()*900,1700,2,.25,3);}],
   hammer:[.2,.6,({o,z,m})=>{z(0,.014,3600,2800,1,.7,2);m(0,610,WOOD,.09,.6);o(0,.07,310,170,.6,4,'tri');m(0,2350,[1,1.6],.06,.14);}],
   built:[.55,.36,({o,m})=>{m(0,300,WOOD,.07,.5);m(.11,300,WOOD,.07,.5);for(const[t,f]of[[.22,196],[.31,261.6]]){o(t,.24,f,f,.5,3.5,'sin',.008);o(t,.18,f*2,f*2,.16,4,'sin',.008);}}],
+  // buttons
+  tick:[.06,.2,({o,z,m})=>{m(0,430,WOOD,.04,.6);z(0,.012,1500,900,.8,.35,2);}],
+  press:[.11,.32,({o,z,m})=>{m(0,255,WOOD,.07,.7);o(0,.08,170,110,.5,4,'tri');z(0,.018,1100,600,.8,.4,2);}],
   // getting about
   step:[.1,.28,({o,z})=>{z(0,.075,950,380,.8,1,3,.006);o(0,.06,150,85,.5,4,'tri');}],
   hoof:[.12,.3,({o,z,m})=>{m(0,560,WOOD,.05,.7);o(0,.06,270,130,.6,4,'tri');z(.004,.06,800,400,.8,.4,3);}],
@@ -984,8 +987,8 @@ const SOUNDS={
 };
 function soundBuf(n){if(!SND_BUF[n]){const[dur,,f]=SOUNDS[n],d=synth(dur,n.length*977+n.charCodeAt(0)*31+n.charCodeAt(1),f),b=SND_BUF[n]=AU.createBuffer(1,d.length,SND_RATE);b.getChannelData(0).set(d);}return SND_BUF[n];}
 // plays an effect after wait seconds. Pitch varies a little, so that repeats do not sound like a machine
-const SND_LAST={};
-function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||window.__fast||document.hidden)return;
+const SND_LAST={};let SND_HIT=false;
+function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||window.__fast||document.hidden)return;if(wait<.3)SND_HIT=true;
   try{const t=AU.currentTime+Math.max(0,wait);if(Math.abs(t-(SND_LAST[n]??-9))<.045)return;SND_LAST[n]=t;
     const tune=['built','welcome','muster','founded','taken','lost','coins'].includes(n),s=AU.createBufferSource(),g=AU.createGain();s.buffer=soundBuf(n);s.playbackRate.value=pitch*(tune?1:.94+Math.random()*.12);g.gain.value=SOUNDS[n][1]*vol*(tune?1:.88+Math.random()*.12);s.connect(g);g.connect(SND_OUT);s.start(t);}catch(e){console.warn('sound',e);}}
 // browsers allow sound only after a tap or a key. The effects are then made one at a time, so nothing stutters
@@ -995,8 +998,11 @@ function wakeSound(){if(!SOUND)return;try{
     if(AU.state!=='running'&&!document.hidden)AU.resume().catch(()=>{});}catch(e){console.warn('sound',e);}}
 for(const e of['pointerup','click','keydown'])document.addEventListener(e,wakeSound,true);
 document.addEventListener('visibilitychange',()=>{if(!AU)return;if(document.hidden)AU.suspend().catch(()=>{});else if(SOUND)AU.resume().catch(()=>{});});
+// buttons tick softly, unless the push already made a sound of its own. Presses that the game ignores never get this far
+document.addEventListener('click',()=>{SND_HIT=false;},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('dis')){if(b.id.startsWith('endBtn'))sfx('press');else if(!SND_HIT)sfx('tick');}});
 function soundLabel(){const b=$('sndBtn');if(b)b.textContent=SOUND?'Sound: on':'Sound: off';}
-function toggleSound(){SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}soundLabel();if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});toast(SOUND?'Sound is on.':'Sound is off.');}
+function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}soundLabel();if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});toast(SOUND?'Sound is on.':'Sound is off.');}
 // what a blow sounds like: who strikes, and what is struck
 const HEAVY=new Set(['axe','berserk','wight','dread','dknight','dwraith','knight']);
 const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
@@ -1359,7 +1365,7 @@ async function endTurn(force){
         if(t.imp){logMsg(`The tower replaced the ${ORD[t.imp].n.toLowerCase()} on its hex.`);t.imp=null;t.pill=false;}
         spawn('tower','p',u.x,u.y,{hp:20,maxhp:20,shot:true});recalcNets();assignTiles();}
       else if(o.k==='road'){t.road=true;t.ro='p';}else if(o.k==='repair'){const tw=G.units.find(q=>q.type==='tower'&&q.team==='p'&&q.x===u.x&&q.y===u.y);if(tw&&tw.hp<maxHp(tw)){tw.hp=maxHp(tw);tw.wear=0;logMsg('Your builder repaired the tower.','good');}t.pill=false;if(t.road)t.ro='p';if(t.imp)t.io='p';}else{t.imp=o.k;t.io='p';t.pill=false;t.decay=0;}
-      u.order=null;sfx('built');logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
+      u.order=null;sfx('built',.2);logMsg(`Builder finished: ${ORD[o.k].n.toLowerCase()}.`,ORD[o.k].struct?'good':'');}}
   recalcNets();
   // towers that did not shoot this turn fire at the best target in range
   for(const tw of G.units.slice())if(tw.team==='p'&&tw.type==='tower'&&!tw.shot&&G.units.includes(tw)){let best=null,bs=-1e9;
