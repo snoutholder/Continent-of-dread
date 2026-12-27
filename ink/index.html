@@ -1612,7 +1612,7 @@ function upkeepPhase(){
     if(shortT&&up.s){G.towerFell=G.turn;logMsg('Not enough stone or gold for tower upkeep: your towers crumble (-3 HP). They mend once upkeep is paid again.','bad');for(const tw of G.units.slice())if(tw.team==='p'&&tw.type==='tower'){tw.hp-=3;tw.wear=(tw.wear||0)+3;if(tw.hp<=0)killUnit(tw);}}
     else if(up.s){for(const tw of G.units)if(tw.team==='p'&&tw.type==='tower'&&tw.wear>0){const h=Math.min(3,tw.wear,maxHp(tw)-tw.hp);tw.wear=Math.max(0,tw.wear-3);if(h>0){tw.hp+=h;floatText(tw.x,tw.y,'+'+h,'#7fd36a');}}}
     for(const t of G.tiles)if(t.imp==='palisade'&&!t.pill&&(t.io||'p')==='p'){if(shortP){t.decay=(t.decay||0)+1;if(t.decay>=3){t.imp=null;logMsg('An unkept palisade rotted away.','bad');}}else t.decay=0;}
-    if(shortP&&up.w)logMsg('Not enough wood for palisade upkeep: palisades decay (gone after 3 unpaid turns).','bad');}
+    if(shortP&&up.w){G.palFell=G.turn;logMsg('Not enough wood for palisade upkeep: palisades decay (gone after 3 unpaid turns).','bad');}}
   if(G.spellCd>0)G.spellCd--;
   // healing & supply
   const lim=G.known.has('p:forage')?6:3;
@@ -1709,6 +1709,7 @@ function startTurn(){
   signTell(sign);
   supplyWarning();
   towerWarning(sign?1900:0);
+  palWarning(sign?1900:0);
   alarmTurn(sign?1900:0);
 }
 // once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
@@ -1733,10 +1734,11 @@ function towerForecast(){
   return null;}
 const towerWhen=f=>f.n===1?'when you end this turn':`in ${f.n} turns`;
 const towerLack=f=>f.stone&&f.gold?'stone and gold':f.stone?'stone':'gold';
-// the town on the seat's network that would gain the most stone by switching to Wood & stone
-function stoneTown(){const n=netOf(seatTown()),sum=()=>n.towns.reduce((a,id)=>a+townOutput(townById(id)).s,0),was=sum();let best=null;
+// the town on the seat's network that would gain the most stone (or wood) by switching to Wood & stone
+function focusTown(r){const n=netOf(seatTown()),sum=()=>n.towns.reduce((a,id)=>a+townOutput(townById(id))[r],0),was=sum();let best=null;
   for(const id of n.towns){const t=townById(id),f=t.focus;if(f==='prod')continue;t.focus='prod';assignTiles();const d=Math.round((sum()-was)*10)/10;t.focus=f;if(d>0&&(!best||d>best.d))best={t,d};}
   assignTiles();return best;}
+function showTown(t){if(!pTowns().includes(t))return;G.sel={kind:'town',id:t.id};refresh();centerOn(t.x,t.y);}
 // At the start of your turn: a message when a shortage is coming, and another if the towers did go unpaid.
 // Each comes once per shortage. If another message is open, this waits for it to close
 function towerWarning(wait){
@@ -1745,20 +1747,48 @@ function towerWarning(wait){
   if(!$('modal').hidden)return;
   G.towerChk=G.turn;const f=towerForecast(),fell=G.towerFell===G.turn-1&&structUpkeep().s>0,w=G.towerWarn=G.towerWarn||{l:0,t:0};
   if(!f&&!fell){if(G.turn-w.t>=TOWER_REARM)w.l=0;return;}
-  w.t=G.turn;const l=fell?2:1;if(w.l>=l){towerNag();return;}
+  w.t=G.turn;const l=fell?2:1;if(w.l>=l){upkeepNag();return;}
   w.l=l;G.towerSaid=G.turn;
-  const r1=v=>Math.round(v*10)/10,st=netOf(seatTown()).stock,many=f&&f.towers>1,best=f&&f.stone?stoneTown():null;let h='';
+  const r1=v=>Math.round(v*10)/10,st=netOf(seatTown()).stock,many=f&&f.towers>1,best=f&&f.stone?focusTown('s'):null;let h='';
   if(fell)h+=`<p>You couldn't pay their upkeep last turn, so <b>every tower lost 3 HP</b>.${f?'':' You can pay again now, so they will mend 3 HP a turn.'}</p>`;
   if(f){const need=[];if(f.stone)need.push(`You have <b>${Math.floor(st.s)} stone</b> and your towns bring in ${r1(f.inc)} a turn.`);if(f.gold)need.push(`You have <b>${Math.floor(G.gold)} gold</b> and ${f.gi<0?`lose ${r1(-f.gi)}`:`gain ${r1(f.gi)}`} a turn before paying for towers.`);
     h+=`<p>Your ${many?`${f.towers} towers cost`:'tower costs'} ${f.towers} stone and ${f.towers} gold a turn. ${need.join(' ')}</p><p>${fell&&f.n===1?`<b>You are still short of ${towerLack(f)}</b>, so ${many?'they lose':'it loses'} another 3 HP when you end this turn.`:`<b>The ${towerLack(f)} for ${many?'them':'it'} runs out ${towerWhen(f)}.</b> ${many?'Each tower':'The tower'} then loses 3 HP every unpaid turn.`}</p>`;
     if(f.stone)h+=`<p>${best?`Set <b>${best.t.name}</b> to Wood & stone for ${best.d} more stone a turn.`:'Have a builder improve hills or a rock deposit for a town to work, and hold off on building with stone.'}</p>`;
     if(f.gold)h+=`<p>Hold off on spending gold. Bigger towns, roads between towns, mines and pastures all bring in more.</p>`;}
   logMsg(f?`The ${towerLack(f)} for your towers runs out ${towerWhen(f)}.`:'Your towers went unpaid last turn. They can be paid again now.',f?'bad':'');renderLog();
-  showInfo(fell?'Your towers are crumbling':`Your towers need ${towerLack(f)}`,h,best?`Show me ${best.t.name}`:undefined,best?()=>{if(!pTowns().includes(best.t))return;G.sel={kind:'town',id:best.t.id};refresh();centerOn(best.t.x,best.t.y);}:undefined,'p:masonry');
+  showInfo(fell?'Your towers are crumbling':`Your towers need ${towerLack(f)}`,h,best?`Show me ${best.t.name}`:undefined,best?()=>showTown(best.t):undefined,'p:masonry');
 }
 // after that, a short notice once a turn when ending the turn would leave them unpaid, also if you spend the last of it mid-turn
-function towerNag(){if(!G||BUSY||G.towerChk!==G.turn||G.towerSaid===G.turn||!$('modal').hidden)return;const f=towerForecast();if(!f||f.n>1)return;
-  G.towerSaid=G.turn;toast(`Not enough ${towerLack(f)} for your towers: they lose 3 HP when you end this turn.`);}
+function upkeepNag(){if(!G||BUSY||!$('modal').hidden)return;const out=[];
+  if(G.towerChk===G.turn&&G.towerSaid!==G.turn){const f=towerForecast();if(f&&f.n===1){G.towerSaid=G.turn;out.push(`Not enough ${towerLack(f)} for your towers: they lose 3 HP when you end this turn.`);}}
+  if(G.palChk===G.turn&&G.palSaid!==G.turn){const f=palForecast();if(f&&f.n===1){G.palSaid=G.turn;const r=palLast();out.push(`Not enough wood for your palisades: ${r?`${r>1?r+' rot':'one rots'} away`:'they decay'} when you end this turn.`);}}
+  if(out.length)toast(out.join('<br>'));}
+// ================= palisade upkeep warning =================
+// The same for palisades, which cost wood and rot away after 3 unpaid turns in a row
+const myPals=()=>G.tiles.filter(t=>t.imp==='palisade'&&!t.pill&&(t.io||'p')==='p'),palLast=()=>myPals().filter(t=>t.decay>=2).length;
+function palForecast(){
+  const st=seatTown();if(!st||!G.founded||G.over)return null;
+  const n=netOf(st),cap=netCap(n),inc=n.towns.reduce((a,id)=>a+townOutput(townById(id)).w,0),up=structUpkeep().w;
+  const soon=G.units.filter(u=>u.team==='p'&&u.order&&u.order.k==='palisade'&&u.order.x===u.x&&u.order.y===u.y).map(u=>u.order.left);
+  let w=n.stock.w;
+  for(let k=1;k<=TOWER_WARN;k++){const t=up+soon.filter(l=>l<=k).length;if(w<t)return{n:k,pals:t,inc};w=Math.min(cap,w-t+inc);}
+  return null;}
+function palWarning(wait){
+  if(!G||BUSY||G.over||G.palChk===G.turn)return;
+  if(wait){const g=G,t=G.turn;setTimeout(()=>{if(G===g&&G.turn===t)palWarning();},wait);return;}
+  if(!$('modal').hidden)return;
+  G.palChk=G.turn;const f=palForecast(),fell=G.palFell===G.turn-1&&structUpkeep().w>0,w=G.palWarn=G.palWarn||{l:0,t:0};
+  if(!f&&!fell){if(G.turn-w.t>=TOWER_REARM)w.l=0;return;}
+  w.t=G.turn;const l=fell?2:1;if(w.l>=l){upkeepNag();return;}
+  w.l=l;G.palSaid=G.turn;
+  const many=f&&f.pals>1,best=f?focusTown('w'):null;let h='';
+  if(fell)h+=`<p>You couldn't pay their upkeep last turn. <b>A palisade rots away after 3 unpaid turns in a row.</b>${f?'':' You can pay again now, so they are safe.'}</p>`;
+  if(f){h+=`<p>Your ${many?`${f.pals} palisades cost`:'palisade costs'} ${f.pals} wood a turn. You have <b>${Math.floor(netOf(seatTown()).stock.w)} wood</b> and your towns bring in ${Math.round(f.inc*10)/10} a turn.</p>`;
+    h+=fell&&f.n===1?`<p><b>You are still short of wood</b>, so this turn goes unpaid too.</p>`:`<p><b>The wood for ${many?'them':'it'} runs out ${towerWhen(f)}.</b>${fell?'':` ${many?'Each palisade':'The palisade'} rots away after 3 unpaid turns in a row.`}</p>`;
+    h+=`<p>${best?`Set <b>${best.t.name}</b> to Wood & stone for ${best.d} more wood a turn.`:'Have a town work a forest, and hold off on building with wood.'}</p>`;}
+  logMsg(f?`The wood for your palisades runs out ${towerWhen(f)}.`:'Your palisades went unpaid last turn. They can be paid again now.',f?'bad':'');renderLog();
+  showInfo(fell?'Your palisades are rotting':'Your palisades need wood',h,best?`Show me ${best.t.name}`:undefined,best?()=>showTown(best.t):undefined,'palisade');
+}
 function checkEnd(){
   if(G.over)return;
   const towns=pTowns().length,settlers=G.units.some(u=>u.team==='p'&&u.type==='settler');
@@ -1987,7 +2017,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const inModal=$('mo
   const b=e.target.closest('button,#res');if(b&&!b.classList.contains('choice'))btnAt=performance.now();},true);
 function holdModal(){const now=performance.now(),m=$('modal');clearTimeout(holdTm);const wait=now-btnAt>60;holdEnd=wait?now+HOLD_MS:0;m.classList.toggle('hold',wait);if(wait)holdTm=setTimeout(()=>m.classList.remove('hold'),HOLD_MS);}
 function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.toggle('end',!!full);c.innerHTML=html;c.classList.toggle('arty',html.startsWith('<div class="art"'));$('modal').hidden=false;mountArt();holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
-function closeModal(){$('modal').hidden=true;modalCb=null;refresh();setTimeout(towerWarning,80);if(ALARM.q.length)setTimeout(alarmTour,80);}
+function closeModal(){$('modal').hidden=true;modalCb=null;refresh();setTimeout(()=>{towerWarning();palWarning();},80);if(ALARM.q.length)setTimeout(alarmTour,80);}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
 function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`;showModal(art?withArt(art,h):h,()=>{closeModal();if(after)after();});}
 function showKeepRaze(){
@@ -2034,7 +2064,7 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <li><b>Tower</b> (${STRUCT.tower.turns} turns, not on a town): a stationary ranged defender, attack 5, defense 7, range 2, 20 HP, sees 3. Fires once a turn: right-click a target, or it fires on its own. Replaces any improvement on its hex, and nobody can work that hex. Must be ${TOWER_GAP}+ hexes from your other towers (red hexes show where you can't). Upkeep 1 stone + 1 gold.</li>
 <li><b>Temple</b> (${STRUCT.temple.turns} turns): only on a mana site.</li>
 <li>Palisades and towers cost more for each one you have now (palisade +5 wood +5 stone, tower +10 stone). Losing one lowers the price. You pay when you give the order; moving the builder off or stopping refunds it.</li>
-<li>Unpaid upkeep: towers lose 3 HP a turn (they mend 3 a turn once it is paid again), and a ⚠ by your stone or gold counts down the last ${TOWER_WARN} turns before that; palisades rot away after 3 unpaid turns. Damage from enemies needs a builder's Repair.</li>
+<li>Unpaid upkeep: towers lose 3 HP a turn (they mend 3 a turn once it is paid again); palisades rot away after 3 unpaid turns in a row. A ⚠ by your stone, gold or wood counts down the last ${TOWER_WARN} turns before you can't pay. Damage from enemies needs a builder's Repair.</li>
 <li>Enemies destroy your palisades, towers and temples; they never capture them. They keep towns they take, and raise a defender there within a turn or two if it has 2+ population.</li>
 <li>Roads, farms and mines as before; lumber camps, quarries and pastures are learned from the Ashen Clans.</li></ul></section>
 <section><h3>Moving</h3><ul><li>Grass, plains 1 move. Forest, hills 2. Mountains and sea: impassable. Crossing a river +1.</li><li>Roads: moves between two of your road hexes cost 1/3. Enemy-colored roads give you no bonus until you take the town that controls them.</li><li>A unit with full moves can always step 1 hex. You must stop next to an enemy.</li><li>One military unit (or tower) per hex, plus one settler or builder.</li></ul></section>
@@ -2373,12 +2403,12 @@ function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),spent=isSpent(u),
 
 // ================= panels =================
 const lowTag=f=>` <em>⚠ ${f.n===1?'this turn':f.n+' turns'}</em>`;
-function resHtml(stock,cap,inc,low){const f=(k,l)=>`<span${k==='s'&&low?' class="low"':''}>${l} <b>${Math.floor(stock[k])}</b>/${cap}${inc?` <small class="${inc[k]<0?'bad':''}">(${inc[k]>=0?'+':''}${Math.round(inc[k]*10)/10})</small>`:''}${k==='s'&&low?lowTag(low):''}</span>`;return f('f','Food')+f('w','Wood')+f('s','Stone')+f('o','Ore');}
+function resHtml(stock,cap,inc,lows={}){const f=(k,l)=>{const low=lows[k];return`<span${low?' class="low"':''}>${l} <b>${Math.floor(stock[k])}</b>/${cap}${inc?` <small class="${inc[k]<0?'bad':''}">(${inc[k]>=0?'+':''}${Math.round(inc[k]*10)/10})</small>`:''}${low?lowTag(low):''}</span>`;};return f('f','Food')+f('w','Wood')+f('s','Stone')+f('o','Ore');}
 function renderTop(){
   $('turnLbl').textContent=`Turn ${G.turn}${G.turn>60&&!document.body.classList.contains('compact')?' · past the 60-turn checkpoint':''}`;
-  let h='';const st=selTown()&&selTown().owner==='p'?selTown():seatTown(),low=towerForecast();
+  let h='';const st=selTown()&&selTown().owner==='p'?selTown():seatTown(),low=towerForecast(),lowP=palForecast();
   if(!G.founded)h=`<span>Ship stores: Food <b>${G.camp.f}</b> · Wood <b>${G.camp.w}</b> · Stone <b>${G.camp.s}</b> · Ore <b>${G.camp.o||0}</b></span><span class="net">No upkeep until your first town is founded.</span>`;
-  else if(st){const n=netOf(st),other=seatTown()&&netOf(seatTown())!==n;h=(other?`<span class="ntag" title="This town is not linked to your seat by road, so it keeps its own stores and pays no unit upkeep.">${st.name} (unlinked)</span>`:'')+resHtml(n.stock,netCap(n),netIncome(n),!other&&low&&low.stone?low:null)+`${low?`<span class="net low">Your towers go unpaid ${towerWhen(low)}: not enough ${towerLack(low)}. Each unpaid turn costs every tower 3 HP.</span>`:''}<span class="net">Stockpile of ${st.name}'s network${n.towns.length>1?` (${n.towns.length} towns)`:''}${netOf(seatTown())===n?` · upkeep ${upkeep()} food${goldUpkeep()?`, ${goldUpkeep()} gold`:''} (${armySize()} units, ${FREE_UNITS} free${popGold()?`; population ${popTotal()} costs ${popGold()} of the gold`:''})${(()=>{const s=structUpkeep();return s.w||s.s?` · structures ${[s.w?s.w+' wood':'',s.s?s.s+' stone':'',s.gold?s.gold+' gold':''].filter(Boolean).join(', ')}`:''})()}`:''}${inflation()>1.001?` · <span style="color:#e07a6a">Dread prices x${inflation().toFixed(2)}</span>`:''}</span>`;}
+  else if(st){const n=netOf(st),other=seatTown()&&netOf(seatTown())!==n;h=(other?`<span class="ntag" title="This town is not linked to your seat by road, so it keeps its own stores and pays no unit upkeep.">${st.name} (unlinked)</span>`:'')+resHtml(n.stock,netCap(n),netIncome(n),other?{}:{s:low&&low.stone?low:null,w:lowP})+`${low?`<span class="net low">Your towers go unpaid ${towerWhen(low)}: not enough ${towerLack(low)}. Each unpaid turn costs every tower 3 HP.</span>`:''}${lowP?`<span class="net low">Your palisades go unpaid ${towerWhen(lowP)}: not enough wood. They rot away after 3 unpaid turns in a row.</span>`:''}<span class="net">Stockpile of ${st.name}'s network${n.towns.length>1?` (${n.towns.length} towns)`:''}${netOf(seatTown())===n?` · upkeep ${upkeep()} food${goldUpkeep()?`, ${goldUpkeep()} gold`:''} (${armySize()} units, ${FREE_UNITS} free${popGold()?`; population ${popTotal()} costs ${popGold()} of the gold`:''})${(()=>{const s=structUpkeep();return s.w||s.s?` · structures ${[s.w?s.w+' wood':'',s.s?s.s+' stone':'',s.gold?s.gold+' gold':''].filter(Boolean).join(', ')}`:''})()}`:''}${inflation()>1.001?` · <span style="color:#e07a6a">Dread prices x${inflation().toFixed(2)}</span>`:''}</span>`;}
   h=`<span${low&&low.gold?' class="low"':''}>Gold <b style="color:#ffd34a">${Math.floor(G.gold)}</b>${G.founded?(()=>{const v=Math.round((goldIncome()-goldUpkeep()-structUpkeep().gold)*10)/10;return` <small style="${v<0?'color:#e07b6e':''}">(${v>=0?'+':''}${v})</small>`;})():''}${low&&low.gold?lowTag(low):''}</span><span title="Mana: shared by all your towns. Harvest it by working a temple on a mana site next to an enemy town.">Mana <b style="color:#8fb8ff">${Math.floor(G.mana)}</b> <small>(+${manaIncome()})</small></span>`+h;
   $('res').innerHTML=h;
   $('dreadN').textContent=Math.floor(G.dread);$('dreadBar').style.width=G.dread+'%';
@@ -2457,7 +2487,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();towerNag();alarmChip();}
+function refresh(){flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
