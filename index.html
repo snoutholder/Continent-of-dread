@@ -1336,6 +1336,8 @@ function doAttack(att,def,ranged){
   }
   if(att.hp<=0){killUnit(att,def);if(def.hp>0)addWin(def);}
   if(att.team==='p'||def.team==='p')tellStory('fight');
+  // winning the fight for a village or ruin moves you onto it, which opens it like any other move. It comes after the fight's own story, so what you learn there isn't lost behind it
+  if(att.team==='p'&&!G.over&&G.units.includes(att)&&T(att.x,att.y).site)exploreSite(att);
 }
 function killUnit(u,by){
   removeUnit(u);
