@@ -3436,12 +3436,12 @@ function showField(k=fgAt,after){fgAt=k;
 // For someone who has never played a game like this: a real game on a map with a weak clan town close by, and one thing to do at a time, up to
 // the first captured city with a guard in it. The next step is worked out from the board each time, so doing things in another order, losing a
 // soldier or loading a save never breaks it. Nothing is blocked: the player can always do something else, or skip the rest.
-const GUIDE_GOALS=5,TIP_TURNS=20,GUIDE_KEY=SAVE_KEY+'-guide',TUT_SLOT=SAVE_KEY+'-tutorial',TIPS_KEY=SAVE_KEY+'-tips';
+const GUIDE_GOALS=5,GUIDE_KEY=SAVE_KEY+'-guide',TUT_SLOT=SAVE_KEY+'-tutorial',TIPS_KEY=SAVE_KEY+'-tips';
 let STEP=null,stepKey='',guideTm=0;
 const guideOn=()=>!!(G&&G.guide&&G.guide.on&&!G.over);
 const guideKnown=()=>LS.getItem(GUIDE_KEY)==='1';
-// tips on what to do next follow the guided start for a while, or stay for good once switched on in Options
-const tipsOn=()=>{const v=LS.getItem(TIPS_KEY);return v==='1'||(v!=='0'&&!!(G&&G.guide&&(G.guide.on||(G.guide.end&&G.turn<=G.guide.end+TIP_TURNS))));};
+// tips on what to do next are off unless the player switches them on in Options
+const tipsOn=()=>LS.getItem(TIPS_KEY)==='1';
 const unitName=u=>UT[u.type].n.toLowerCase();
 const soldier=u=>u.team==='p'&&!UT[u.type].civ&&!UT[u.type].structure&&!UT[u.type].noCap;
 // The tutorial has a small land of its own, drawn here by hand. It is the same every time, and so is what happens in it: rnd() gives the
