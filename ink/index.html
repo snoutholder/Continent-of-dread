@@ -3343,9 +3343,9 @@ function guideMove(u,tw,min=0){const keep=G.sel;G.sel={kind:'unit',id:u.id};comp
   const aim=UT[u.type].ranged&&milAt(tw.x,tw.y)?firingField(u,tw):null,f=aim||distField(idx(tw.x,tw.y),'p'),gap=Math.max(min,UT[u.type].ranged&&milAt(tw.x,tw.y)&&!aim?2:0);let b=null,bv=f[idx(u.x,u.y)]-.01;
   for(const[i,n]of res){if(n.start||!canEnd(u,n,i)||dist(n.x,n.y,tw.x,tw.y)<gap)continue;const v=n.cap==='town'&&n.x===tw.x&&n.y===tw.y?-1:n.end?1e9:f[i];if(v<bv){bv=v;b=n;}}
   return b&&{x:b.x,y:b.y,take:bv===-1};}
-function firingField(u,tw){let at=within(tw.x,tw.y,Math.max(1,rangeOf(u))).filter(([x,y])=>{const d=dist(x,y,tw.x,tw.y),m=milAt(x,y);return d>0&&TER[T(x,y).t].mv<Infinity&&(!m||m===u)&&!T(x,y).town&&!towerSite(x,y)&&shotLOS(x,y,tw.x,tw.y);});
-  // from two hexes off if there is room, next to the enemy only if there is not
-  const off=at.filter(([x,y])=>dist(x,y,tw.x,tw.y)>1);if(off.length)at=off;if(!at.length)return null;
+function firingField(u,tw){let at=within(tw.x,tw.y,Math.max(1,rangeOf(u))).filter(([x,y])=>{return dist(x,y,tw.x,tw.y)>0&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!towerSite(x,y)&&shotLOS(x,y,tw.x,tw.y);});
+  // from two hexes off; next to the enemy only where nothing else has a clear shot
+  const off=at.filter(([x,y])=>dist(x,y,tw.x,tw.y)>1);if(off.length)at=off;at=at.filter(([x,y])=>{const m=milAt(x,y);return!m||m===u;});if(!at.length)return null;
   const o=new Float32Array(W*H).fill(1e9);for(const[x,y]of at){const f=distField(idx(x,y),'p');for(let i=0;i<o.length;i++)if(f[i]<o[i])o[i]=f[i];}return o;}
 const hitsInReach=u=>{const keep=G.sel;G.sel={kind:'unit',id:u.id};computeSel();const n=TARGETS.size;G.sel=keep;computeSel();return n>0;};
 const PICK_IT=u=>TX(`Click your ${unitName(u)} to select it.`,`Tap your ${unitName(u)} to select it.`);
