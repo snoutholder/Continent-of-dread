@@ -72,6 +72,7 @@ button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text
 .bar2 i{display:block;height:100%;background:var(--ok)}
 .seg{display:flex;gap:4px}.seg button{flex:1;min-height:30px;padding:3px}
 .seg button.on{border-color:var(--gold);color:var(--gold)}
+.newopt{margin:10px 0}.newopt .seg{margin:5px 0;flex-wrap:wrap}.newopt .seg button{flex:1 1 auto;min-height:38px;padding:3px 8px}.newopt p{margin:4px 0;min-height:2.6em}
 .logbox{flex:1 1 40%;overflow:auto;padding:8px 14px}
 .logbox h3{font:600 13px Cinzel,serif;color:var(--mute);margin:2px 0 6px;letter-spacing:.05em;text-transform:uppercase}
 #log{list-style:none;margin:0;padding:0;font-size:13px}
@@ -310,7 +311,7 @@ const TER={
 const IRON_SITES=18,ROCK_SITES=10; // iron and rock deposits on a new map
 const RINGS=['The Landing','The Marches','The Iron Reach'];
 // ================= difficulty knobs =================
-// The prototype is tuned easy. Raise these to make the game harder.
+// These are the Standard level. LEVELS, below, says what the other levels change. DIFF always holds the level of the game being played.
 const DIFF={
   titanLevelEvery:20,     // the sleeping titan gains a level every this many turns: +20 HP, +1 attack (none once awake)
   titanMoves:2,           // hexes (or attacks) the awake titan gets each turn, on any land but mountains
@@ -345,6 +346,9 @@ const DIFF={
   garrisonEvery:10,       // a town short of defenders raises one this often
   ashenGarrisonEvery:12,  // the same for Ashen towns
   ironFewer:2,            // the Iron Reach starts with this many fewer units, and its towns keep that many fewer
+  townMore:0,             // every enemy town starts with this many more units, and keeps that many more
+  soloRaids:2,            // the first raids of a game are a single unit each: this many of them
+  raidMore:0,             // units added to every raid after those
   reinforceEvery:10,      // turns between soldiers the Iron Reach's rear city sends to a sister city that is short of defenders
   startStores:{f:40,w:30,s:20,o:0}, // ship stores unloaded into your first town
   startGold:10,           // gold you start with
@@ -360,6 +364,29 @@ const DIFF={
   riteCooldown:3,         // turns between ceremonies, for all wizards together
   slumberCost:80,slumberStep:20,slumberTurns:2
 };
+// ================= difficulty levels =================
+// Each level lists only the knobs it changes from Standard. Units fight the same at every level: a harder one sends more of them, sooner.
+const LEVELS={
+  gentle:{n:'Gentle',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper wakes about 40 turns later.',set:{
+    startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
+    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,titanHp:100,gateEvery:5}},
+  standard:{n:'Standard',d:'The balance the game was made with. A good first game.',set:{}},
+  harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
+    firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
+    cryptEvery:10,cryptSpawnEvery:3,dreadPerTurn:1,heartRiderEvery:4,guardians:3,riderCap:10,titanHp:160}},
+  nightmare:{n:'Nightmare',d:'Few supplies, stronger enemy towns and constant raids. The Sleeper wakes about 45 turns sooner, and his riders come in pairs.',set:{
+    startStores:{f:30,w:20,s:10,o:0},startGold:0,firstRaid:10,ashenRaidGap:9,raidGap:8,soloRaids:1,raidMore:1,garrisonEvery:7,ashenGarrisonEvery:8,ironFewer:0,townMore:1,reinforceEvery:7,
+    cryptEvery:8,cryptSpawnEvery:3,cryptMax:4,wraithDelay:3,dreadPerTurn:1.25,heartRiderEvery:3,guardians:4,riderCap:12,titanHp:200,titanLevelEvery:15,titanRegenAwake:15,gateEvery:3,gateRiders:2,wrathWaveMax:5}}
+};
+const STANDARD={...DIFF};
+function useLevel(k){Object.assign(DIFF,STANDARD,(LEVELS[k]||LEVELS.standard).set);}
+// What a new game asks. Each row is one choice, kept in the game as G.setup[key] and remembered for the next new game.
+// def is used by the tutorial, by games saved before the choice existed, and until the player picks something else.
+const NEW_OPTS={
+  level:{n:'Difficulty',def:'standard',of:LEVELS}
+};
+const defSetup=()=>Object.fromEntries(Object.entries(NEW_OPTS).map(([k,o])=>[k,o.def]));
+const setupOf=(k,g=G)=>{const o=NEW_OPTS[k],v=g&&g.setup&&g.setup[k];return o.of[v]?v:o.def;};
 // Enemy priorities, as named weights so a tuning loop can adjust them later.
 const AI_W={
   undefendedTown:40,      // walking into an empty player town
@@ -596,10 +623,11 @@ function placeDeposits(home){
     for(const t of c){if(placed.length>=K.max)break;if(!fits(t))continue;
       if(cityD(t)>2)add(t);else byCity(cities.find(o=>dist(o.x,o.y,t.x,t.y)<=2));}}
 }
-function newGame(seed){if(typeof hidePeek==='function')hidePeek();
+function newGame(seed,setup){if(typeof hidePeek==='function')hidePeek();
+  setup={...defSetup(),...setup};useLevel(setup.level);
   seed=seed??(Date.now()%1000000007);
   W=24;H=20;let m=null;for(let s=seed;!m;s++)m=genMap(s);
-  G={W,H,seed:m.seed,turn:1,tiles:m.tiles,riverEdges:m.riverEdges,riverSegs:m.riverSegs,L:m.L,units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:DIFF.startGold,mana:DIFF.startMana,spellCd:0,wraiths:{},
+  G={W,H,seed:m.seed,setup,turn:1,tiles:m.tiles,riverEdges:m.riverEdges,riverSegs:m.riverSegs,L:m.L,units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:DIFF.startGold,mana:DIFF.startMana,spellCd:0,wraiths:{},
     pools:{ashen:POOLS.ashen.slice(),iron:POOLS.iron.slice()},dread:0,nets:[],pending:{},log:[],raidAt:{ashen:DIFF.firstRaid+rnd(3),iron:0},ironActive:false,flags:{},sel:null,over:false,founded:false,camp:Object.assign({},DIFF.startStores),nameI:0,supply:new Uint8Array(W*H),kills:0,taken:0,summary60:false,towersSeen:new Set(),story:{seen:{},q:[],turn:0}};
   const ashNames=['Cinderhold','Bonefen','Ashwake'],ironNames=['Ironvale','Greyspire','Coldforge'];
   // capital = farthest Ashen site
@@ -642,8 +670,8 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   G.sel={kind:'unit',id:G.units.find(u=>u.type==='settler').id};
 }
 // ----- late-game test start: a colony at about turn 75, with the titan close to waking -----
-function lateGame(){
-  newGame();FC=new Map();
+function lateGame(setup){
+  newGame(undefined,setup);FC=new Map();
   for(const u of G.units.slice())if(u.team==='p'&&u.type!=='settler')removeUnit(u);
   const st=G.units.find(u=>u.type==='settler'&&u.team==='p');foundTown(st);
   // three more colony towns on good open sites
@@ -798,12 +826,12 @@ function makeEnemyTown(civ,name,x,y,cap,force){
   // strength varies: most Ashen towns are small, a few are strong (0 weak, 1 middling, 2 strong)
   const r=Math.random(),str=force!=null?force:cap?2:civ==='iron'?(r<.5?1:2):(r<.5?0:r<.85?1:2);
   const wall=civ==='iron'?1:cap?.75:[0,.5,.5][str];
-  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:cap?3:civ==='ashen'?[1,1,2][str]:[1,2,2][str],str,seat:false,wasCap:cap};
+  const t={id,name,owner:civ,x,y,pop:civ==='iron'?3+str:cap?5:2+str,growth:0,cap,wall,queue:[],focus:'bal',orig:civ,net:-1,worked:[],garTimer:0,garCap:(cap?3:civ==='ashen'?[1,1,2][str]:[1,2,2][str])+DIFF.townMore,str,seat:false,wasCap:cap};
   G.towns.push(t);T(x,y).town=id;T(x,y).imp=null;
   // every enemy town sits beside a mana site, with a temple already on it
   {const opts=nbrs(x,y).map(([a,b])=>T(a,b)).filter(o=>TER[o.t].mv<Infinity&&o.t!=='heart'&&!o.town&&!o.mana);const ms=opts.find(o=>o.t==='grass'||o.t==='plains')||opts[0];
    if(ms){ms.mana=true;ms.imp='temple';ms.io=civ;ms.wo=civ;ms.road=ms.road;}}
-  const n=cap?3:[1,1,2][str];
+  const n=(cap?3:[1,1,2][str])+DIFF.townMore;
   for(let i=0;i<n;i++)spawnGarrison(t);
 }
 function buildEnemyRoad(a,b,civ){
@@ -1581,8 +1609,8 @@ function spawnRaid(civ){
   let src=ts.sort((a,b)=>dist(a.x,a.y,st.x,st.y)-dist(b.x,b.y,st.x,st.y))[0];
   // the rear city sends every other Iron Reach raid
   const rear=ts.find(t=>t.rear);if(rear){G.rearRaid=!G.rearRaid;if(!G.rearRaid)src=rear;}
-  // the first two raids are always a single unit; later ones depend on the sending town's strength
-  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=2?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
+  // the first raids are always a single unit; later ones depend on the sending town's strength
+  G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=DIFF.soloRaids?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0)+DIFF.raidMore;let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
   for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(civ==='iron'&&G.due&&G.due.length?G.due.shift():pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
@@ -1964,7 +1992,7 @@ function showEnding(){
   road.sort((p,q)=>p[0]-q[0]);road.push([w.turn,slayer||hero||'spear','p','The Sleeper falls']);
   const hex=(n,team)=>{const pts=(r,dy)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return`${(50+r*Math.cos(a)).toFixed(1)},${(55+dy+r*Math.sin(a)).toFixed(1)}`;}).join(' '),c=CIV[team];
     return`<span class="hx"><svg viewBox="0 0 100 110" aria-hidden="true"><polygon points="${pts(53,2)}" fill="${INK}"/><polygon points="${pts(48,0)}" fill="${c.f}"/><polygon points="${pts(40,0)}" fill="${c.pl}"/></svg><img src="${figUrl(n,team,220,2)}" alt=""></span>`;};
-  const nums=[['turns',w.turn],['towns held',pTowns().length],['towns taken',G.taken],['enemies slain',G.kills],['units lost',G.lost||0],['skills learned',G.known.size-START_KNOWN.length]];
+  const nums=[['difficulty',LEVELS[setupOf('level')].n],['turns',w.turn],['towns held',pTowns().length],['towns taken',G.taken],['enemies slain',G.kills],['units lost',G.lost||0],['skills learned',G.known.size-START_KNOWN.length]];
   showModal(`<div class="fin"><svg class="fin-art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="The Sleeper lies dead across the plain at sunrise, with your banner planted on his back">${art}</svg>
     <div class="fin-t"><h2>The Sleeper falls</h2><p>${endingText(w)}</p></div><div class="fin-b b1"><button data-m="tale">${w.sea?'Your story':'Continue'}</button></div>
     <div class="fin-s"><h2>How the colony endured</h2><ol>${road.map(([t,n,team,say])=>`<li>${hex(n,team)}<b>Turn ${t}</b>${say}</li>`).join('')}</ol>
@@ -1974,7 +2002,7 @@ function showEnding(){
     if(v==='tale'&&!w.sea){w.sea=true;showInfo(SEA_T,seaText(),'Your story',()=>{showEnding();$('modalCard').querySelector('.b1 button').click();},'story_sea');return;}
     if(v==='tale'||v==='art'){const f=$('modalCard').querySelector('.fin');f.classList.toggle('told',v==='tale');const n=f.querySelector(v==='tale'?'.b2 [data-m=new]':'.b1 button');if(n)n.focus({preventScroll:true});}
     else if(v==='map')closeModal();
-    else if(v==='new'){if(PREVIEW){location.href=location.pathname;return;}closeModal();newGame();refresh();centerOn(G.L.x,G.L.y);showLanding();}},true);
+    else if(v==='new'){if(PREVIEW){location.href=location.pathname;return;}showNewGame(showEnding);}},true);
 }
 // opening the page with ?ending shows the ending on a made-up run, without touching any save
 const PREVIEW=/[?&]ending\b/.test(location.search);
@@ -1982,8 +2010,8 @@ function previewEnding(){
   lateGame();G.beats={found:{t:3,n:'Landfall'},learn:{t:9,n:UT.wolf.n},take:{t:18,n:'Cinderhold'},lose:{t:31,n:'Saltmarch'},wake:{t:47,n:''}};G.turn=53;G.lost=23;
   titan().asleep=false;killUnit(titan(),G.units.find(u=>u.team==='p'&&u.type==='wizard'&&u.wins>=5));
 }
-function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);showLanding();},win?'won':'lost');}
-function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
+function endGame(win,title,body){G.over=true;showInfo(title,body+statsHtml(),'New game',()=>showNewGame(),win?'won':'lost');}
+function statsHtml(){return`<table><tr><td>Difficulty</td><td>${LEVELS[setupOf('level')].n}</td></tr><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
 function showSummary(){showInfo('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
 // ================= player actions =================
@@ -2764,7 +2792,7 @@ const LS=(()=>{try{const s=window.localStorage;s.setItem('__cod','1');s.removeIt
 const SAVE_KEY='continent-of-dread-bold-save-v1';
 function packG(){return JSON.stringify(G,(k,v)=>v instanceof Set?{__set:[...v]}:(v instanceof Uint8Array?undefined:v));}
 function writeSlot(key,label){if(inTutorial()){key=TUT_SLOT;label='Tutorial';} // the tutorial never saves over a real game
-  LS.setItem(key,packG());LS.setItem(key+'-meta',JSON.stringify({turn:G.turn,at:new Date().toLocaleString(),label,ts:Date.now()}));}
+  LS.setItem(key,packG());LS.setItem(key+'-meta',JSON.stringify({turn:G.turn,level:setupOf('level'),at:new Date().toLocaleString(),label,ts:Date.now()}));}
 const AUTO_SLOTS=3;
 // autosave at the start of every turn, over the oldest of 3 slots
 function autoSave(){if(!G||G.over)return;try{writeSlot(SAVE_KEY+'-auto'+(G.turn%AUTO_SLOTS),'Autosave');}catch(e){console.warn('autosave failed',e);}}
@@ -2776,18 +2804,34 @@ function retireOld(){const old=c=>c==='barb'?'ashen':c;
   for(const u of G.units){u.team=old(u.team);delete u.enrage;if(!UT[u.type]){u.type='dwraith';u.role='dwraith';delete u.maxhp;u.hp=Math.min(u.hp,maxHp(u));}}
   for(const t of G.towns){t.owner=old(t.owner);if(t.orig)t.orig=old(t.orig);}for(const t of G.tiles){if(t.ro)t.ro=old(t.ro);if(t.io)t.io=old(t.io);}}
 function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);if(!data){toast('No saved game yet.');return;}
-  try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;G.supply=new Uint8Array(W*H);FC=new Map();
+  try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;useLevel(setupOf('level'));G.supply=new Uint8Array(W*H);FC=new Map();
     fixTownIds();retireOld();
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
 SOUND=LS.getItem('cod-sound')!=='0';
 $('saveBtn').addEventListener('click',saveGame);
-$('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);showLanding();}
-  else if(v==='late'){closeModal();lateGame();refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});});
+// ---------- new game: every real game starts here ----------
+const NEW_KEY=SAVE_KEY+'-new-';
+const lastSetup=()=>Object.fromEntries(Object.entries(NEW_OPTS).map(([k,o])=>{const v=LS.getItem(NEW_KEY+k);return[k,o.of[v]?v:o.def];}));
+function startNew(setup){for(const k in setup)try{LS.setItem(NEW_KEY+k,setup[k]);}catch(_){}
+  // the first real game after the tutorial still counts as that
+  const g=G&&G.turn===1&&G.guide&&!G.guide.world&&!G.guide.on?G.guide:null;closeModal();FC=new Map();newGame(undefined,setup);if(g)G.guide=g;refresh();centerOn(G.L.x+4,G.L.y);}
+// back: where Back leads. told: the opening story has just been read, so the game starts at once
+function showNewGame(back,told,setup=lastSetup()){const mid=!back&&G&&!G.over&&G.turn>1&&!inTutorial();
+  showModal(`<h2>New game</h2>${mid?`<p>Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p>`:''}
+  ${Object.entries(NEW_OPTS).map(([k,o])=>`<div class="newopt"><b>${o.n}</b><div class="seg" role="group" aria-label="${o.n}">${Object.entries(o.of).map(([v,c])=>`<button data-m="${k}:${v}" class="${setup[k]===v?'on':''}" aria-pressed="${setup[k]===v}">${c.n}</button>`).join('')}</div><p class="m">${o.of[setup[k]].d}</p></div>`).join('')}
+  <div class="row"><button data-m="new" class="go">Start</button><button data-m="${back?'back':'close'}">${back?'Back':'Cancel'}</button><button data-m="late" class="sm" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button></div>`,v=>{
+    const[k,c]=v.split(':');
+    if(c){setup={...setup,[k]:c};showNewGame(back,told,setup);const b=$('modalCard').querySelector(`[data-m="${v}"]`);if(b)b.focus({preventScroll:true});}
+    else if(v==='new'){startNew(setup);if(!told)showLanding();}
+    else if(v==='back')back();
+    else if(v==='late'){closeModal();lateGame(setup);refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});
+}
+$('newBtn').addEventListener('click',()=>{if(!BUSY)showNewGame();});
 $('loadBtn').addEventListener('click',()=>{if(BUSY)return;const ss=saveSlots();if(!ss.length){toast('No saved game yet.');return;}
   showModal(`<h2>Load game</h2><p>The game saves itself at the start of each turn and keeps the last ${AUTO_SLOTS} turns. Your current game will be lost unless you saved it.</p>`+
-    ss.map((s,i)=>`<button class="choice" data-m="${i}"><b>${s.label||'Save'}: turn ${s.turn}</b> <span class="m">${s.at}</span></button>`).join('')+`<div class="row"><button data-m="close">Cancel</button></div>`,
+    ss.map((s,i)=>`<button class="choice" data-m="${i}"><b>${s.label||'Save'}: turn ${s.turn}</b> <span class="m">${LEVELS[s.level]&&s.key!==TUT_SLOT?LEVELS[s.level].n+' · ':''}${s.at}</span></button>`).join('')+`<div class="row"><button data-m="close">Cancel</button></div>`,
     v=>{const s=ss[+v];if(!s)return;closeModal();loadGame(s.key);});});
 window.addEventListener('resize',()=>applyLayout());document.addEventListener('fullscreenchange',()=>applyLayout());
 
@@ -2833,7 +2877,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="versions">All versions</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -3188,7 +3232,7 @@ function showStory(){
 function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
   showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}${classicNote()}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
   ${s&&old?'':`<p class="hint">${!old?`<b>First time here?</b> The tutorial shows you how to play, one step at a time. It takes about five turns.`:TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>`}
-  <div class="row">${s?`<button data-m="cont">Continue${s.key===TUT_SLOT?' the tutorial':''} (turn ${s.turn})</button>`:''}${old?`<button data-m="close">${s?'New game':'Begin'}</button><button data-m="guide">Tutorial</button>`:`<button data-m="guide"${s?'':' class="go"'}>Tutorial</button><button data-m="close">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Field Guide</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='help')showField(undefined,()=>showLanding(opening));else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
+  <div class="row">${s?`<button data-m="cont">Continue${s.key===TUT_SLOT?' the tutorial':''} (turn ${s.turn})</button>`:''}${old?`<button data-m="${opening?'begin':'close'}">${s?'New game':'Begin'}</button><button data-m="guide">Tutorial</button>`:`<button data-m="guide"${s?'':' class="go"'}>Tutorial</button><button data-m="${opening?'begin':'close'}">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Field Guide</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='begin')showNewGame(()=>showLanding(opening),true);else if(v==='help')showField(undefined,()=>showLanding(opening));else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
