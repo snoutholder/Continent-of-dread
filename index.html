@@ -3166,8 +3166,9 @@ function guide(){const el=$('guide'),css=$('guideCss');if(!el)return;let h='';ST
   if(STEP&&!STEP.tip&&key!==stepKey&&$('modal').hidden&&!ALARM.on){stepKey=key;
     if(STEP.hex)guideLook(STEP.hex);else if(STEP.btn!=='end')requestAnimationFrame(()=>{const u=selUnit();if(u)guideLook([u.x,u.y]);const p=$('panel').querySelector(b);if(p)p.scrollIntoView({block:'nearest'});});}
   if(STEP&&STEP.hex)kick();}
+// it leaves the view alone while an enemy warning is moving it, and tries again on the next change.
 // the hex to press is never under the card, the top edge or outside the view
-function guideLook([x,y]){const[px,py]=w2s(x,y),w=cv.clientWidth,h=cv.clientHeight,c=$('guide').offsetHeight+16,s=SZ(),up=$('guide').offsetTop<60,lo=s*1.6+(up?c:20),hi=h-(up?60:Math.max(c,60))-s*.6;
+function guideLook([x,y]){if(ALARM.on){stepKey='';return;}const[px,py]=w2s(x,y),w=cv.clientWidth,h=cv.clientHeight,c=$('guide').offsetHeight+16,s=SZ(),up=$('guide').offsetTop<60,lo=s*1.6+(up?c:20),hi=h-(up?60:Math.max(c,60))-s*.6;
   if(px>s+20&&px<w-s-40&&py>lo&&py<hi)return;ALARM.run++;camGlide(cam.x+px-w/2,cam.y+py-(lo+hi)/2,ALARM.run);}
 // shows the town the march is for, then comes back. Touching the map stops it
 async function guideTour(tw){if(window.__fast||ALARM.on||!$('modal').hidden||BUSY)return;const g=G,run=++ALARM.run,x=cam.x,y=cam.y,[a,b]=w2s(tw.x,tw.y);ALARM.on=true;GLOW={at:[tw.x,tw.y],until:performance.now()+2300};
