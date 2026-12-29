@@ -193,6 +193,24 @@ body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(
 @keyframes guideBtn{from{box-shadow:0 0 0 2px #ffd34a55}to{box-shadow:0 0 0 8px #ffd34a66,0 0 22px #ffd34a}}
 @media(prefers-reduced-motion:reduce){#guide~*,button{animation:none!important}}
 .builds{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 14px}.builds li{display:flex;gap:10px;align-items:center;margin:0;line-height:1.3}body.compact .builds{gap:5px 14px;font-size:14.5px;margin:2px 0}body.compact .builds .thumb{flex-basis:62px;height:46px}.builds+.row{position:sticky;bottom:0;background:var(--panel);padding:6px 0 0;margin-top:0}
+/* the Field Guide: chapters down the left, one illustrated page at a time */
+.card:has(>.fg){max-width:980px;padding:0;overflow:hidden}body.compact .card:has(>.fg){padding:0;max-height:96vh}
+.fg{display:grid;grid-template-columns:172px minmax(0,1fr);height:min(680px,90vh)}body.compact .fg{grid-template-columns:128px minmax(0,1fr);height:96vh}
+.fg nav{display:flex;flex-direction:column;gap:5px;padding:16px 10px;border-right:1px solid var(--line);background:var(--panel2);overflow:auto}
+.fg nav b{font:800 19px/1.15 Cinzel,serif;padding:0 6px 6px}.fg nav button{text-align:left;background:none;border-color:transparent;font-size:16px;min-height:40px;padding:4px 10px}
+.fg nav button.on{background:var(--panel);border-color:var(--gold);color:var(--gold);font-weight:800}.fg nav .all{margin-top:auto;font-size:14px;color:var(--mute);text-decoration:underline}
+body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:38px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}
+.fg article{overflow:auto;padding:0 22px 20px;overscroll-behavior:contain}body.compact .fg article{padding:0 14px 12px}
+.fg .fgh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);padding:12px 0 8px}.fg .fgh h2{margin:0}body.compact .fg .fgh{padding:4px 0}
+.fg p{margin:5px 0 9px;font-size:16px}body.compact .fg p{font-size:14.5px;line-height:1.35;margin:3px 0 7px}.fg ul:not(.builds){margin:6px 0;padding-left:19px;font-size:16px}.fg ul:not(.builds) li{margin:5px 0}body.compact .fg ul:not(.builds){font-size:14.5px}body.compact .fg ul:not(.builds) li{margin:3px 0;line-height:1.35}
+.fg .pics{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;margin:8px 0 10px}body.compact .fg .pics{gap:8px}.fg figure{margin:0}.fg figcaption{font-size:15px;line-height:1.3;margin-top:5px;text-align:center}.fg figcaption>b:first-child{display:block}body.compact .fg figcaption{font-size:13.5px}
+.fgpic{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#0008}.fgpic canvas{display:block;cursor:default;touch-action:auto}
+.fg .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center;margin:6px 0 10px}.fg .two ul{margin:0}
+.fg .builds{gap:12px 18px;margin:8px 0 12px;padding:0;font-size:15.5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fg .builds li{align-items:flex-start}.fg .builds .thumb{flex:0 0 104px;height:80px}body.compact .fg .builds{gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));font-size:14px}body.compact .fg .builds .thumb{flex-basis:74px;height:58px}
+.fg .builds small{display:block;color:var(--mute);font-size:14px;margin-top:2px}body.compact .fg .builds small{font-size:13px}.fg .builds small.new{color:var(--gold)}
+.fg .who{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:4px 0 10px}.fg .who span{display:flex;align-items:center;gap:4px;font-weight:700}.fg .who .por{float:none;margin:0;width:46px;height:46px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 2px #f6efe0)}.fg .who .no{color:var(--mute)}
+.fg .meter{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#3b1512,#c8372d);margin:12px 14px 30px}.fg .meter i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}.fg .meter i::after{content:attr(data-n);position:absolute;top:27px;left:50%;transform:translateX(-50%);font:700 15px "Alegreya Sans",sans-serif;color:var(--ink)}
+@media(max-width:640px){.fg,body.compact .fg{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.fg nav,body.compact .fg nav{flex-flow:row wrap;border-right:0;border-bottom:1px solid var(--line);padding:6px}.fg nav b{display:none}.fg nav .all{margin:0}.fg .two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -200,7 +218,7 @@ body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(
   <div style="flex:none"><h1>Continent of Dread</h1><div class="sub" id="turnLbl">Turn 1</div></div>
   <div class="res" id="res"></div>
   <div class="dread"><div class="dl"><span>Dread</span><b id="dreadN">0</b></div><div class="dbar"><i id="dreadBar"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div></div>
-  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
+  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Field Guide (H)">Field Guide</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
   <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="guide" aria-live="polite" hidden></div><style id="guideCss"></style><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
@@ -1948,7 +1966,7 @@ function showPeek(){let b=document.getElementById('peekBtn');if(!b){b=document.c
     b.addEventListener('click',()=>{if(G.techOffer)showTechPick(G.techOffer.civ,false);});document.body.appendChild(b);}b.hidden=false;}
 function hidePeek(){const b=document.getElementById('peekBtn');if(b)b.hidden=true;}
 function helpHtml(){const rows=PLAYER_UNITS.map(k=>{const u=UT[k];return`<tr><td>${u.n}</td><td>${u.a}/${u.d}</td><td>${u.ranged?u.r+(u.caster?' (spell)':''):u.a?'1':'-'}</td><td>${u.mv}</td><td>${UPG[k]?UT[UPG[k]].n:''}</td></tr>`;}).join('');
-return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</button></div>
+return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</button></div>
 <div class="cols">
 <section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing The Sleeper</b> in the Dread Heart (far east).</p></section>
 <section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
@@ -1971,7 +1989,7 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 3 stone, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
 <section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (wraiths on giant spiders; mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
 <section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> The Sleeper wakes.</li></ul></section>
-<section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> this sheet</p></section>
+<section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> Field Guide</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
   const row=(lbl,sub,v)=>`<button class="choice" data-m="${v}"><b>${lbl}</b> <span class="m">${sub}</span></button>`;
@@ -1983,11 +2001,12 @@ function showPending(us,ts){
     else if(v[0]==='u'){const u=G.units.find(x=>x.id===+v.slice(1));if(u){G.sel={kind:'unit',id:u.id};centerOn(u.x,u.y);pingUnit(u);}}
     refresh();});
 }
-function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols'))closeModal();return;}showModal(helpHtml());}
+function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols,.fg'))closeModal();return;}showField();}
 let toastEnd=-1e9;function toast(msg,ms=2500){const tip=$('tip');tip.hidden=false;tip.innerHTML=msg.startsWith('<div')?msg:`<b>${msg}</b>`;mountArt(tip);tip.style.left='12px';tip.style.top='12px';toastEnd=performance.now()+ms-100;alarmChip();setTimeout(()=>{if(performance.now()>toastEnd)tip.hidden=true;},ms);}
 
 // ================= rendering =================
-const cv=$('cv'),ctx=cv.getContext('2d');
+let cv=$('cv'),ctx=cv.getContext('2d');
+let PIC=false; // painting a picture for the Field Guide, not the live map
 let cam={x:0,y:0,z:1};const BASE=30;let hover=null;
 const SZ=()=>BASE*cam.z;
 function w2s(x,y){const[px,py]=centerPx(x,y);return[px*SZ()-cam.x,py*SZ()-cam.y];}
@@ -2102,6 +2121,7 @@ function draw(){
     for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(176,92,255,.22)';ctx.fill();ctx.strokeStyle='rgba(214,150,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     ctx.font=`700 ${Math.max(10,s*.3)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText('DREAD HEART',hx,hy+s*1.05);ctx.fillStyle='#e6c8ff';ctx.fillText('DREAD HEART',hx,hy+s*1.05);}}
+  if(PIC){drawPic(s,sel,stown);return;}
   trackMoves();stepBattles();drawFlashes(s);for(const u of standing()){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}drawTargets(s);if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   if(stown&&stown.owner==='p')drawWorkedBadges(stown,s);
@@ -2456,7 +2476,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="report">Send to Claude</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="report">Send to Claude</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -2851,7 +2871,7 @@ const ART_W=320,ART_H=260;let ART_UP=0,ART_DN=0;// extra sky and ground, in fram
 function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[data-art]')){const[a,...r]=el.dataset.art.split('/'),f=SCENES[a];if(!f)continue;
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
-  try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}}
+  try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}fgMount(root);}
 const COPY='';
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
@@ -2932,7 +2952,7 @@ function showStory(){
 function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
   showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
   ${s&&old?'':`<p class="hint">${!old?`<b>First time here?</b> The guided start shows you what to do, one step at a time, until you take your first enemy town.`:TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>`}
-  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}${old?`<button data-m="close">${s?'New game':'Begin'}</button><button data-m="guide">Guided start</button>`:`<button data-m="guide"${s?'':' class="go"'}>Guided start</button><button data-m="close">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='help')showModal(helpHtml());else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
+  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}${old?`<button data-m="close">${s?'New game':'Begin'}</button><button data-m="guide">Guided start</button>`:`<button data-m="guide"${s?'':' class="go"'}>Guided start</button><button data-m="close">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Field Guide</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='help')showField(undefined,()=>showLanding(opening));else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
@@ -3056,6 +3076,122 @@ async function sendReport(note){toast('Sending…');try{
 // keep the game when the phone puts the tab away, and offer to continue it
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&G&&!G.over&&G.founded!==undefined&&!BUSY){try{writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}}});
 function latestSlot(){const ss=saveSlots();return ss.sort((a,b)=>(b.ts||0)-(a.ts||0)||b.turn-a.turn)[0]||null;}
+// ================= the field guide =================
+// An illustrated page for each basic a new player needs. Its maps are painted by the game's own draw(), on a tiny world made for each picture,
+// and its numbers come from the game's own rules, so neither can fall out of step with play.
+// A picture: rows of terrain letters from hex (ox,oy), then what stands there. over() adds the notes on top.
+const FG_VK=typeof VK==='number'?VK:1; // how flat this version draws its hexes
+const FG_T={g:'grass',p:'plains',f:'forest',h:'hills',m:'mount',o:'ocean'};let fgId=0;
+function fgWorld(p){
+  const tiles=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)tiles.push({x,y,t:'mount',ring:0,river:false,road:false,imp:null,pill:false,town:0,explored:false,vis:false,coast:false});
+  G={W,H,seed:1,turn:1,tiles,riverEdges:new Set(),riverSegs:[],L:{x:0,y:0},units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:0,mana:0,wraiths:{},pools:{ashen:[],iron:[]},dread:0,nets:[],pending:{},log:[],flags:{},sel:null,over:false,founded:true,camp:{},supply:new Uint8Array(W*H),story:{seen:{},q:[],turn:0},raidAt:{}};
+  p.rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(FG_T[c])Object.assign(T(p.ox+i,p.oy+j),{t:FG_T[c],explored:true,vis:true});}));
+  for(const[x,y,o]of p.land||[])Object.assign(T(x,y),o);
+  for(const[owner,x,y,o]of p.towns||[]){const id=G.towns.length+1;G.towns.push({id,name:owner==='p'?'Landfall':'Ashwake',owner,x,y,pop:3,growth:0,cap:false,queue:[],focus:'bal',net:-1,worked:[],locked:[],...o});T(x,y).town=id;}
+  for(const[type,team,x,y,o]of p.units||[])G.units.push({id:'fg'+fgId++,type,team,x,y,hp:10,mv:UT[type].mv,wins:0,oos:0,sleep:false,...o});
+  recalcNets();assignTiles();
+  if(p.sel!=null)G.sel=p.sel<0?{kind:'town',id:G.towns[0].id}:{kind:'unit',id:G.units[p.sel].id};
+  computeSel();markReady();}
+// runs fn inside the picture's world, then puts the player's game back exactly as it was
+function fgIn(p,fn){
+  const land=typeof LAND!=='undefined',k={G,cam,cv,ctx,hover,PING,PEND,REACH,TARGETS,READY,L:land?LAND:0};
+  try{hover=PING=PEND=null;PIC=p;if(land)LAND=null;fgWorld(p);return fn();}
+  finally{({G,cam,cv,ctx,hover,PING,PEND,REACH,TARGETS,READY}=k);PIC=false;if(land)LAND=k.L;}}
+function fgPaint(el,p){const w=el.clientWidth;if(!w)return;
+  // the hexes shown fill the width
+  const at=[];p.rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(FG_T[c])at.push(centerPx(p.ox+i,p.oy+j));}));
+  const xs=at.map(a=>a[0]),ys=at.map(a=>a[1]),x0=Math.min(...xs)-SQ3/2,x1=Math.max(...xs)+SQ3/2,y0=Math.min(...ys)-1.15,y1=Math.max(...ys)+1.1,s=w/(x1-x0+.3),h=Math.round(s*FG_VK*(y1-y0+.1));
+  const c=document.createElement('canvas');Object.defineProperties(c,{clientWidth:{value:w},clientHeight:{value:h}});c.style.cssText=`width:${w}px;height:${h}px`;c.setAttribute('role','img');c.setAttribute('aria-label',p.alt);
+  try{fgIn(p,()=>{cv=c;ctx=c.getContext('2d');cam={x:(x0-.15)*s,y:(y0-.05)*s*FG_VK,z:s/BASE};draw();if(p.over){ctx.lineJoin=ctx.lineCap='round';p.over(s);}});el.replaceChildren(c);}
+  catch(e){console.warn('field guide picture',e);el.hidden=true;}}
+function fgMount(root){for(const el of root.querySelectorAll('[data-map]'))fgPaint(el,FG_PICS[el.dataset.map]);}
+// draw() hands over here for a picture: just the pieces, with none of the live game's effects
+function drawPic(s,sel,town){if(PIC.under)PIC.under(s);for(const u of G.units.slice().sort(byDepth))drawUnit(u,s,u===sel);
+  if(typeof flushMarks==='function'){flushTags();flushMarks();}if(town)drawWorkedBadges(town,s);}
+// ---------- notes on the pictures ----------
+function fgPill(x,y,s,text,bg,fg='#fff'){const f=Math.max(12,s*.36);ctx.font=`800 ${f}px "Alegreya Sans",sans-serif`;const w=ctx.measureText(text).width+f*.8,h=f*1.35;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='#0b0908';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+f*.05);ctx.textBaseline='alphabetic';}
+function fgArrow(a,b,s,p=.42,q=.42){let[x0,y0]=w2s(...a),[x1,y1]=w2s(...b);const L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,k=s*.3;x0+=ux*s*p;y0+=uy*s*p;x1-=ux*s*q;y1-=uy*s*q;
+  for(const[c,w]of[['#0b0908',.3],['#fff',.2],['#ff2a1c',.12]]){ctx.strokeStyle=c;ctx.lineWidth=s*w;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.moveTo(x1-ux*k-uy*k,y1-uy*k+ux*k);ctx.lineTo(x1,y1);ctx.lineTo(x1-ux*k+uy*k,y1-uy*k-ux*k);ctx.stroke();}}
+const fgOver=(x,y,s,...a)=>{const[cx,cy]=w2s(x,y);fgPill(cx,cy-s*.82*FG_VK,s,...a);};
+// ---------- the pictures ----------
+const FG_HEX=['gg.','ggg','gg.'];
+// a spearman strikes a bowman from the left, with this many friends beside the target
+const FG_FRIENDS=[['bow',9,11],['spear',10,9],['axe',11,10]];
+const fgFlank=(n,alt)=>({alt,rows:FG_HEX,ox:9,oy:9,units:[['bow','ashen',10,10],['spear','p',9,10],...FG_FRIENDS.slice(0,n).map(([t,x,y])=>[t,'p',x,y])],
+  over(s){fgArrow([9,10],[10,10],s,.5,.62);for(const[,x,y]of FG_FRIENDS.slice(0,n)){const[cx,cy]=w2s(x,y);fgPill(cx,cy+s*(y>10?.8:-.82)*FG_VK,s,'+15%','#2f7d32');};}});
+const fgHit=n=>fgIn(FG_PICS['flank'+n],()=>combatCalc(G.units[1],G.units[0],false));
+const FG_TOWN={rows:['fh.','fgg','gp.'],ox:9,oy:9,land:[[10,9,{imp:'mine'}],[11,10,{imp:'farm'}]],sel:-1};
+const fgTown=(focus,alt)=>({...FG_TOWN,alt,towns:[['p',10,10,{focus}]]});
+const fgYield=k=>fgIn(FG_PICS['town_'+k],()=>townOutput(G.towns[0]));
+const FG_SIEGE={rows:['.gg.','gggg','.gg.'],ox:8,oy:9};
+const fgLand=(c,alt,o)=>({alt,rows:[c],ox:10,oy:10,...o});
+const FG_PICS={
+  flank0:fgFlank(0,'A spearman attacks an enemy bowman alone'),flank1:fgFlank(1,'One friendly soldier stands next to the enemy: 15% more damage'),flank3:fgFlank(3,'Three friendly soldiers stand next to the enemy: 45% more damage'),
+  town:{...FG_TOWN,alt:'A town of three people working three of the hexes around it, one of them pinned by hand',get towns(){return[['p',10,10,{locked:[idx(9,10)]}]];}},
+  town_bal:fgTown('bal','The hexes worked on the Balanced setting'),town_food:fgTown('food','The hexes worked on the Food setting'),town_prod:fgTown('prod','The hexes worked on the Materials setting'),
+  reach:{alt:'The hexes a spearman can reach this turn are marked',rows:['.ghg.','ggfg.','gggmg','gfgg.','.ggg.'],ox:8,oy:8,units:[['spear','p',9,10]],sel:0},
+  t_open:fgLand('g','Grassland'),t_forest:fgLand('f','Forest'),t_hills:fgLand('h','Hills'),t_mount:fgLand('m','Mountain'),
+  supply:{alt:'A town, a road and two soldiers: the near one is in supply and the far one is not',rows:['ggpggggg.','gggggpggg','gpggggfg.'],ox:6,oy:9,land:[[8,10,{road:true,ro:'p'}],[9,10,{road:true,ro:'p'}]],towns:[['p',7,10,{pop:2}]],units:[['spear','p',11,10],['spear','p',13,10,{hp:5}]],
+    under(s){ctx.save();for(const t of G.tiles)if(t.explored&&!t.town&&G.supply[idx(t.x,t.y)]){const[x,y]=w2s(t.x,t.y);hexPath(x,y,s*.86);ctx.strokeStyle='#0b0908';ctx.lineWidth=s*.13;ctx.stroke();ctx.strokeStyle='#7fe06a';ctx.lineWidth=s*.07;ctx.stroke();}ctx.restore();drawTown(G.towns[0],s);if(typeof TAGS!=='undefined')TAGS.length=1;},
+    over(s){fgOver(11,10,s,'+2 HP','#2f7d32');fgOver(13,10,s,'-1 HP','#b3261e');}},
+  siege1:{...FG_SIEGE,alt:'Bowmen shoot the defender of an enemy town from two hexes away',towns:[['ashen',10,10]],units:[['axe','ashen',10,10],['bow','p',8,10],['spear','p',9,9]],over(s){fgArrow([8,10],[10,10],s,.6,.75);}},
+  siege2:{...FG_SIEGE,alt:'A spearman charges the wounded defender',towns:[['ashen',10,10]],units:[['axe','ashen',10,10,{hp:3}],['bow','p',8,10],['spear','p',9,10]],over(s){fgArrow([9,10],[10,10],s,.5,.6);}},
+  siege3:{...FG_SIEGE,alt:'The spearman holds the captured town, fortified',towns:[['p',10,10,{name:'Ashwake'}]],units:[['spear','p',10,10,{fort:true}],['bow','p',9,10]]}
+};
+// ---------- the pages ----------
+const fgPic=(k,cap)=>`<figure><span class="fgpic" data-map="${k}"></span>${cap?`<figcaption>${cap}</figcaption>`:''}</figure>`;
+const fgPics=(...f)=>`<div class="pics" style="--n:${f.length}">${f.join('')}</div>`;
+const fgWho=(ok,ty,n)=>`<span class="${ok?'':'no'}">${portrait(ty,'p')}${ok?'✓':'✗'} ${n}</span>`;
+const pct=v=>`+${Math.round(v*100)}%`;
+function fgBuild(k,what,meta){const known=!G||G.known.has('o:'+k);return`<li>${thumb(k)}<span><b>${ORD[k].n}.</b> ${what}<small>${meta}</small>${known?'':'<small class="new">Not learned yet: beat the Ashen Clans, or explore villages and ruins.</small>'}</span></li>`;}
+const FIELD={
+  build:['Builders',()=>`<p>Builders make everything outside your towns. Move one to the right hex, then pick a job from its orders.</p>
+  <h3>Improve the land</h3><p>These only pay off while a town works the hex, so build them right beside a town.</p><ul class="builds">${
+    fgBuild('farm','More food, so the town grows faster.','+1 food · grassland, plains or river · 2 turns')}${
+    fgBuild('mine','Ore for stronger soldiers, and a little gold.','+2 ore, +1 gold · hills or iron · 3 turns')}${
+    fgBuild('lumber','More wood.','+1 wood · forest · 2 turns')}${
+    fgBuild('quarry','More stone.','+1 stone on hills, +2 on a rock deposit · 3 turns')}${
+    fgBuild('pasture','Gold instead of food.','+2 gold · plains or hills · 2 turns')}${
+    fgBuild('temple','Mana, which pays for magic.',`+${DIFF.manaPerTemple} mana · only on a blue swirl · ${costStr(STRUCT.temple.base)} · ${STRUCT.temple.turns} turns`)}</ul>
+  <h3>Roads and defenses</h3><ul class="builds">${
+    fgBuild('road','Soldiers move three times as far along it, and towns joined by road share their stores.',`${costStr(ROAD_PRICE)} a hex · 2 turns`)}${
+    fgBuild('palisade',`A wall. Whoever stands on it gets +75% defense, and your units next to it get +25%. It can go on a town.`,`${costStr(STRUCT.palisade.base)}, more for each one you have · ${STRUCT.palisade.turns} turns`)}${
+    fgBuild('tower',`Shoots an enemy within ${UT.tower.r} hexes every turn, all by itself. Put it where enemies come from.`,`${costStr(STRUCT.tower.base)}, more for each one you have · not on a town · ${STRUCT.tower.turns} turns`)}${
+    fgBuild('repair','Mends what enemies have wrecked, and damaged towers.','Free · 1 turn')}</ul>
+  <ul><li>A builder needs a move left to start a job.</li><li>Unfinished work stays there, and any builder can finish it.</li><li>Enemies kill a builder caught alone, so keep a soldier close.</li></ul>`],
+  town:['Towns',()=>{const y=k=>{const o=fgYield(k);return`Food ${o.f} · Wood ${o.w}<br>Stone ${o.s} · Ore ${o.o}`;};return`<div class="two">${fgPic('town')}<ul><li><b>Each person works one hex.</b> This town has 3 people, so 3 hexes are lit up. Unlit hexes give nothing.</li><li>Towns reach the 6 hexes around them, and 2 hexes out once they have 4 people.</li><li>To choose a hex yourself, select the town and ${TX('right-click the hex','tap <b>Pick worked tiles</b>, then the hex')}. It gets a gold pin.</li></ul></div>
+  <h3>Tell a town what to focus on</h3><p>Select the town and scroll down its panel. One setting decides which hexes its people work.</p>${
+    fgPics(fgPic('town_bal',`<b>Balanced</b>${y('bal')}`),fgPic('town_food',`<b>Food</b>${y('food')}`),fgPic('town_prod',`<b>Materials</b>${y('prod')}`))}
+  <h3>Train units</h3><ul><li>A town trains one unit a turn, ready next turn. Each one except the scout <b>takes 1 person</b> out of the town.</li><li>Short of something? Gold covers the gap, at ${GOLD_PER_RES} gold for each missing piece.</li><li><b>Settlers start new towns</b>, which is how a colony grows. They need a town of ${UT.settler.minPop} people, and a spot at least 4 hexes from any other town.</li></ul>
+  <div class="who">${['settler','worker','spear','bow','scout'].map(k=>`<span>${portrait(k,'p')}${UT[k].n}</span>`).join('')}</div>
+  <h3>Grow</h3><ul><li>More food means faster growth, up to 8 people. Farms help most.</li><li><b>Recruit locals</b> adds a person at once, but costs more each time.</li><li>Every unit eats 1 food a turn, and 2 for each one past your first ${FREE_UNITS}.</li></ul>`;}],
+  flank:['Flanking',()=>{const h=n=>fgHit(n).dmg;return`<p><b>Gang up.</b> An attack is 15% stronger for each <b>other</b> soldier of yours standing next to the target.</p>${
+    fgPics(fgPic('flank0',`<b>Alone</b>About ${h(0)} damage`),fgPic('flank1',`<b>One friend beside it</b>About ${h(1)} damage`),fgPic('flank3',`<b>Three friends beside it</b>About ${h(3)} damage`))}
+  <p class="hint"><b>Move first, then strike.</b> Bring everyone next to the enemy before the first attack, so every blow gets the bonus.</p>
+  <h3>Who counts</h3><div class="who">${fgWho(1,'spear','Any soldier')}${fgWho(1,'bow','Bowmen')}${fgWho(1,'scout','Scouts')}${fgWho(1,'tower','Towers')}${fgWho(0,'worker','Builders')}${fgWho(0,'settler','Settlers')}</div>
+  <ul><li>Any side of the enemy works. Friends don't need to be opposite each other, or have moves left.</li><li>Bowmen shooting from 2 hexes away get the bonus from friends beside the target too.</li><li><b>Enemies get the same bonus against you</b>, so don't leave a soldier alone among them.</li></ul>
+  <h3>Before you strike</h3><ul><li>Shoot first. Bowmen take no damage back, but a soldier who charges does.</li><li>Defenders are harder to hurt in forest (${pct(TER.forest.def)}), on hills (${pct(TER.hills.def)}) and when fortified (+25%).</li><li>${TX('Hover over','Tap')} an enemy in reach to see the odds.</li></ul>`;}],
+  move:['Moving',()=>`<div class="two">${fgPic('reach')}<ul><li>Select a unit and the hexes it can reach light up. Then ${TX('right-click','double-tap')} one to go there.</li><li><b>Leftover moves are not always enough.</b> With 1 move left, a unit can't enter a forest, which costs 2.</li><li>A unit that hasn't moved yet can always go 1 hex, even onto rough ground.</li><li>A unit that comes next to an enemy has to stop there.</li></ul></div>
+  <h3>What each hex costs</h3>${fgPics(fgPic('t_open',`<b>Open ground</b>${TER.grass.mv} move`),fgPic('t_forest',`<b>Forest</b>${TER.forest.mv} moves<br>${pct(TER.forest.def)} defense`),fgPic('t_hills',`<b>Hills</b>${TER.hills.mv} moves<br>${pct(TER.hills.def)} defense`),fgPic('t_mount','<b>Mountain, sea</b>No way through'))}
+  <ul><li><b>Roads:</b> going from one road hex to the next costs only a third of a move.</li><li><b>Rivers:</b> crossing one costs 1 move more.</li><li><b>One unit to a hex.</b> ${TX('Right-click','Double-tap')} a neighbor of yours to trade places with it.</li></ul>`],
+  supply:['Supply',()=>`<p>Soldiers need to stay near home. The green hexes are <b>in supply</b>: within 2 hexes of a town, a palisade, or a road that leads to a town.</p>${fgPics(fgPic('supply'))}
+  <ul><li><b>In supply</b>, a hurt unit heals 2 HP a turn.</li><li><b>Out of supply</b> for more than 3 turns, it loses 1 HP every turn until it gets back.</li><li>On a long march, bring a builder and lay a road behind you.</li><li>Scouts live off the land, so they can go anywhere.</li></ul>`],
+  take:['Taking towns',()=>`${fgPics(fgPic('siege1','<b>1. Shoot</b>Bowmen wear the defender down.'),fgPic('siege2','<b>2. Charge</b>Whoever kills the defender hand to hand moves in and takes the town.'),fgPic('siege3','<b>3. Guard</b>Press <b>Fortify</b> to hold it.'))}
+  <ul><li>If a bowman lands the last blow, the town is empty. Move any soldier in to take it. Scouts can't.</li><li><b>Keep it</b> to gain a town, or <b>raze it</b> for loot. Either way, you learn something from its people.</li><li>Its people will come back for it, so leave a guard.</li></ul>
+  <h3>Guard your own towns</h3><ul><li><b>An empty town falls to the first enemy who walks in.</b> Keep a soldier in every one.</li><li>A fortified soldier defends 25% better. A palisade on the town adds 75% more.</li><li>Raiders come for farms and lone builders too. The red ⚠ button shows you who is close.</li></ul>`],
+  dread:['Dread',()=>`<p>The red meter at the top is a countdown. When it reaches 100, <b>The Sleeper</b> wakes and marches on your towns. <b>Kill him and you win.</b></p>
+  <div class="meter">${[[DIFF.cryptDread],[50],[DIFF.signDread],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
+  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('tremor')}<span><b>${DIFF.signDread}.</b> The land itself turns against you.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
+  <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
+};
+let fgAt='build';
+function fgPage(k){fgAt=k;return`<div class="fgh"><h2>${FIELD[k][0]}</h2><button data-m="close">Close</button></div>${FIELD[k][1]()}`;}
+// after: what to show once it is closed, when it was opened from another dialog
+function showField(k=fgAt,after){fgAt=k;
+  showModal(`<div class="fg"><nav aria-label="Field Guide"><b>Field Guide</b>${Object.entries(FIELD).map(([i,[n]])=>`<button data-m="fg:${i}">${n}</button>`).join('')}<button class="all" data-m="rules">All the rules</button></nav><article></article></div>`,v=>{
+    if(v==='close'){if(after)after();}else if(v==='rules')showModal(helpHtml(),()=>{if(after)after();});else if(v.startsWith('fg:'))turn(v.slice(3));});
+  const turn=i=>{const a=$('modalCard').querySelector('.fg article');a.innerHTML=fgPage(i);a.scrollTop=0;mountArt(a);for(const b of $('modalCard').querySelectorAll('.fg nav button')){const on=b.dataset.m==='fg:'+i;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}};
+  turn(k);$('modalCard').querySelector('.fg nav .on').focus({preventScroll:true});}
 // ================= the guided start =================
 // For someone who has never played a game like this: a real game on a map with a weak clan town close by, and one thing to do at a time, up to
 // the first captured city with a guard in it. The next step is worked out from the board each time, so doing things in another order, losing a
