@@ -299,7 +299,11 @@ const DIFF={
   titanRegenAwake:10,      // HP the titan regains each turn once awake
   titanRegenAsleep:5,     // HP the titan regains each turn while asleep
   firstRaid:14,           // turn of the first Ashen raid (plus 0-2)
-  raidGap:12,             // base turns between raids
+  raidGap:12,             // base turns between Iron Reach raids
+  ashenRaidGap:14,        // base turns between Ashen raids
+  garrisonEvery:10,       // a town short of defenders raises one this often
+  ashenGarrisonEvery:12,  // the same for Ashen towns
+  ironFewer:2,            // the Iron Reach starts with this many fewer units, and its towns keep that many fewer
   reinforceEvery:10,      // turns between soldiers the Iron Reach's rear city sends to a sister city that is short of defenders
   startStores:{f:40,w:30,s:20,o:0}, // ship stores unloaded into your first town
   startGold:10,           // gold you start with
@@ -569,6 +573,7 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   for(const[civ,need]of[['ashen',['axe','bow','shaman','wolf']],['iron',['pike','xbow','knight','wizard','berserk']]]){const ts=G.towns.filter(t=>t.owner===civ);if(!ts.length)continue;
     for(const ty of need){const us=G.units.filter(u=>u.team===civ);if(us.some(u=>u.type===ty))continue;const dup=us.find(u=>us.filter(o=>o.type===u.type).length>1);
       if(dup)dup.type=ty;else{const t=ts[need.indexOf(ty)%ts.length];const s=freeNear(t.x,t.y,2,civ);if(s)spawn(ty,civ,s[0],s[1],{role:'garrison',home:t.id});}}}
+  thinIron();
   // the sleeping titan and its guardians
   G.heart=m.heart;T(m.heart.x,m.heart.y).explored=true;
   spawn('titan','dread',m.heart.x,m.heart.y,{role:'titan',hp:DIFF.titanHp,maxhp:DIFF.titanHp,asleep:true});
@@ -783,7 +788,17 @@ function buildEnemyRoad(a,b,civ){
   let cur=idx(a.x,a.y);if(d[cur]>=1e9)return;cur=prev[cur];
   while(cur>=0&&cur!==s0){const t=G.tiles[cur];if(!t.town&&!t.road){t.road=true;t.ro=civ;}cur=prev[cur];}
 }
-function garrisonType(civ){if(civ==='dread')return'dwraith';if(civ==='barb')return'axe';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
+// The Iron Reach starts a few units short. Every town still holds its gate, and a wizard is always among them.
+// The kinds left out are the next ones it raises (G.due), so each can still be learned.
+function thinIron(){
+  const ts=G.towns.filter(t=>t.owner==='iron'),men=t=>G.units.filter(u=>u.home===t.id),kinds=()=>new Set(G.units.filter(u=>u.team==='iron').map(u=>u.type)),all=kinds();
+  for(let i=0;i<DIFF.ironFewer;i++){const t=ts.filter(o=>men(o).length>1).sort((a,b)=>men(b).length-men(a).length)[0];if(!t)break;
+    removeUnit(pick(men(t).filter(u=>u.x!==t.x||u.y!==t.y)));}
+  for(let i=0;i<DIFF.ironFewer;i++){const t=ts.filter(o=>o.garCap>1).sort((a,b)=>men(a).length-men(b).length)[0];if(t)t.garCap--;}
+  if(!kinds().has('wizard'))pick(G.units.filter(u=>u.team==='iron')).type='wizard';
+  const left=kinds();G.due=[...all].filter(k=>!left.has(k));
+}
+function garrisonType(civ){if(civ==='iron'&&G.due&&G.due.length)return G.due.shift();if(civ==='dread')return'dwraith';if(civ==='barb')return'axe';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
 function freeNear(x,y,maxR,forCiv){for(let r=0;r<=maxR;r++){const opts=within(x,y,r).filter(([a,b])=>dist(x,y,a,b)===r&&TER[T(a,b).t].mv<Infinity&&!milAt(a,b)&&!civsAt(a,b).length&&!(T(a,b).town&&townAt(a,b).owner!==forCiv));if(opts.length)return pick(opts);}return null;}
 function spawnGarrison(t){const s=freeNear(t.x,t.y,2,t.owner);if(!s)return null;return spawn(garrisonType(t.owner),t.owner,s[0],s[1],{role:'garrison',home:t.id});}
 
@@ -1465,7 +1480,7 @@ function spawnRaid(civ){
   // the first two raids are always a single unit; later ones depend on the sending town's strength
   G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=2?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
-  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(pick(types),civ,s[0],s[1],{role:'raider'});made++;}
+  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(civ==='iron'&&G.due&&G.due.length?G.due.shift():pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
 }
 
@@ -1620,7 +1635,7 @@ function upkeepPhase(){
   }
   // garrisons
   for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'&&t.garAt&&G.turn+1>=t.garAt){t.garAt=0;if(t.pop>=2&&!milAt(t.x,t.y)){const g=spawn(garrisonType(t.owner),t.owner,t.x,t.y,{role:'garrison',home:t.id});if(T(t.x,t.y).vis)logMsg(`${CIV[t.owner].n} raised a ${UT[g.type].n.toLowerCase()} to hold ${t.name}.`,'bad');}}
-  for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'){t.garTimer=(t.garTimer||0)+1;if(t.garTimer>=10){t.garTimer=0;const n=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;if(n<t.garCap)spawnGarrison(t);}}
+  for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'){t.garTimer=(t.garTimer||0)+1;if(t.garTimer>=(t.owner==='ashen'?DIFF.ashenGarrisonEvery:DIFF.garrisonEvery)){t.garTimer=0;const n=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;if(n<t.garCap)spawnGarrison(t);}}
   // the rear city sends a soldier to whichever sister city is shortest of defenders
   {const r=G.towns.find(t=>t.rear&&t.owner==='iron');if(r){r.sendT=(r.sendT||0)+1;if(r.sendT>=DIFF.reinforceEvery){
     const short=t=>t.garCap-G.units.filter(u=>u.home===t.id&&u.role==='garrison').length,to=G.towns.filter(t=>t.owner==='iron'&&t!==r&&short(t)>0).sort((a,b)=>short(b)-short(a))[0];
@@ -1640,7 +1655,7 @@ function upkeepPhase(){
       if(G.units.filter(u=>u.team==='undead'&&u.crypt&&u.crypt.x===c.x&&u.crypt.y===c.y).length>=5)continue;
       const s=freeNear(c.x,c.y,1,'undead');if(s){const ty=c.n%3===0?'wight':'skel';spawn(ty,'undead',s[0],s[1],{role:'raider',age:0,crypt:{x:c.x,y:c.y}});if(T(c.x,c.y).vis)logMsg(`A ${UT[ty].n.toLowerCase()} climbs out of the crypt.`,'bad');}}}
   // raids
-  if(G.turn+1>=G.raidAt.ashen&&G.towns.some(t=>t.owner==='ashen')){spawnRaid('ashen');G.raidAt.ashen=G.turn+1+Math.max(6,DIFF.raidGap-2+rnd(6)-Math.floor(G.dread/20));}
+  if(G.turn+1>=G.raidAt.ashen&&G.towns.some(t=>t.owner==='ashen')){spawnRaid('ashen');G.raidAt.ashen=G.turn+1+Math.max(6,DIFF.ashenRaidGap-2+rnd(6)-Math.floor(G.dread/20));}
   if(G.ironActive&&G.raidAt.iron&&G.turn+1>=G.raidAt.iron&&G.towns.some(t=>t.owner==='iron')){spawnRaid('iron');G.raidAt.iron=G.turn+1+Math.max(7,DIFF.raidGap-1+rnd(6)-Math.floor(G.dread/20));}
   else if(G.ironActive&&!G.raidAt.iron)G.raidAt.iron=G.turn+6;
   // titan and guardians
