@@ -3085,7 +3085,8 @@ function startGuide(){
     const o=within(st.x,st.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&dist(x,y,t.x,t.y)>3&&!G.units.some(q=>q.x===x&&q.y===y)).sort((p,q)=>dist(...p,st.x,st.y)-dist(...q,st.x,st.y))[0];if(o){u.x=o[0];u.y=o[1];}}}
   // the builder waits where the road to that town will start, so its farm and the road share a hex
   {const st=G.units.find(u=>u.type==='settler'),w=G.units.find(u=>u.team==='p'&&u.type==='worker'),f=distField(idx(t.x,t.y),'p');const o=w&&nbrs(st.x,st.y).filter(([x,y])=>{const q=T(x,y);return(q.t==='grass'||q.t==='plains')&&!q.town&&!q.imp&&!q.mana&&!q.iron&&!q.rock&&!q.site&&!G.units.some(u=>u!==w&&u.x===x&&u.y===y&&(UT[u.type].civ||u.team!=='p'));}).sort((p,q)=>f[idx(...p)]-f[idx(...q)])[0];
-    if(o){w.x=o[0];w.y=o[1];}}
+    // a soldier standing there changes places with it, so the builder is never hidden behind someone
+    if(o){const m=milAt(o[0],o[1]);if(m){m.x=w.x;m.y=w.y;}w.x=o[0];w.y=o[1];}}
   // everyone but the settler rests until the guide calls on them
   for(const u of G.units)if(u.team==='p'&&u.type!=='settler')u.sleep=true;
   G.guide={on:true,town:t.id,goal:1,team:[]};stepKey='';updateVision();refresh();const s=selUnit();if(s)centerOn(s.x,s.y);
