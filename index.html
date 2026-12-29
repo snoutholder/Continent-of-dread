@@ -265,9 +265,7 @@ const RINGS=['The Landing','The Marches','The Iron Reach'];
 // The prototype is tuned easy. Raise these to make the game harder.
 const DIFF={
   titanLevelEvery:20,     // the sleeping titan gains a level every this many turns: +20 HP, +1 attack (none once awake)
-  dknightEvery:3,         // turns between Dread knights while the titan is awake (2 from titan level 3)
-  dknightCap:3,
-  titanMoves:2,           // hexes (or attacks) the awake titan gets each turn, on any terrain
+  titanMoves:2,           // hexes (or attacks) the awake titan gets each turn, on any land but mountains
   dwraithEvery:2,         // turns between Hollow Riders rising from the awake titan
   inflationAt100:0,       // Dread inflation (off): prices rise by this fraction at Dread 100
   cryptDread:20,          // crypts of the restless dead start appearing at this Dread
@@ -308,7 +306,7 @@ const DIFF={
   spellCooldown:3,        // turns all wizards wait after a titan spell
   riteMana:[[20,5],[40,12],[60,20]], // the wizards' ceremony: resources given up (half comes back as another kind) and the mana it takes
   riteCooldown:3,         // turns between ceremonies, for all wizards together
-  enrageCost:20,enrageStep:10,slumberCost:80,slumberStep:20,slumberTurns:2
+  slumberCost:80,slumberStep:20,slumberTurns:2
 };
 // Enemy priorities, as named weights so a tuning loop can adjust them later.
 const AI_W={
@@ -338,15 +336,13 @@ const UT={
   pike:{n:'Pikeman',a:4,d:6,r:1,mv:2,antiMount:1,cost:{f:15,w:10,s:5,o:10},bp:7,g:'Pk',note:'Heavy line holder. x2 defense against mounted units'},
   xbow:{n:'Crossbowman',a:6,d:3,r:2,mv:2,ranged:1,cost:{f:15,w:15,o:5},bp:7,g:'Xb',note:'Hard-hitting ranged, range 2'},
   knight:{n:'Knight',a:7,d:4,r:1,mv:3,mounted:1,cost:{f:20,w:10,o:10},bp:8,g:'Kn',note:'Fast, heavy mounted attacker'},
-  wizard:{n:'Wizard',a:7,d:3,r:3,mv:2,ranged:1,caster:1,cost:{f:20,w:10,m:6},bp:8,g:'Wz',note:'Casts a combat spell for 1 mana at range 2, or range 3 once Elite (5 kills), but sees only 2 hexes: use scouts or other units to spot. At Veteran rank, can cast Enrage and Slumber on The Sleeper once he wakes'},
+  wizard:{n:'Wizard',a:7,d:3,r:3,mv:2,ranged:1,caster:1,cost:{f:20,w:10,m:6},bp:8,g:'Wz',note:'Casts a combat spell for 1 mana at range 2, or range 3 once Elite (5 kills), but sees only 2 hexes: use scouts or other units to spot. At Veteran rank, can cast Slumber on The Sleeper once he wakes'},
   tower:{n:'Tower',a:5,d:7,r:2,mv:0,ranged:1,structure:1,g:'Tw',sight:3,noCap:1,nolearn:1,note:'Stationary ranged defender built by a builder. Shoots once a turn at range 2 (automatically at end of turn if you do not). Upkeep 1 stone and 1 gold a turn'},
   wraith:{n:'Wraith',a:4,ma:6,d:4,r:2,mv:2,ranged:1,g:'Wr',nolearn:1,note:'A ley-bound caster sent to destroy a temple you took on a mana site. Casts at range 2, or claws in melee (attack 6). Each Wraith is stronger than the last'},
-  dknight:{n:'Dread knight',a:7,d:5,r:1,mv:3,mounted:1,g:'DK',nolearn:1,noCap:1,note:'The Sleeper\'s own spawn. Rides down your nearest unit and never retreats. Spearmen and pikemen get x2 defense against it'},
   dwraith:{n:'Hollow Rider',a:5,ma:8,d:4,r:2,mv:3,ranged:1,mounted:1,g:'HR',nolearn:1,note:'The Sleeper\'s wraith, mounted on a giant spider. Casts at range 2 (attack 5) or claws in melee (attack 8). Takes undefended towns and turns them Hollowed. Spearmen and pikemen get x2 defense against it'},
   skel:{n:'Skeleton',a:3,d:2,r:1,mv:2,g:'Sk',nolearn:1,noCap:1,raze:1,note:'Restless dead from a crypt. Weak, but they raid what you leave unguarded'},
   wight:{n:'Wight',a:6,d:4,r:1,mv:2,g:'Wi',nolearn:1,noCap:1,raze:1,note:'A crypt\'s champion. Hits hard'},
-  dread:{n:'Dreadkin',a:6,d:5,r:1,mv:2,g:'Dk',nolearn:1,note:'Spawn of The Sleeper'},
-  titan:{n:'The Sleeper',a:20,d:8,r:1,mv:2,g:'Ti',nolearn:1,noCap:1,note:'Asleep: half defense, no counterattack. Awake (Dread 100): walks 2 hexes a turn on any terrain toward one of your settlements, and strikes twice if blocked, smashing structures on and next to his path. Kill him to win.'}
+  titan:{n:'The Sleeper',a:20,d:8,r:1,mv:2,g:'Ti',nolearn:1,noCap:1,note:'Asleep: wakes if your units come within 2 hexes. A hit from farther away does double damage and wakes him. Awake (Dread 100): walks 2 hexes a turn over any land except mountains toward one of your settlements, and strikes twice if blocked, smashing structures on and next to his path. Kill him to win.'}
 };
 // unit upgrades: done in supply, for gold (and mana for wizards); you must know the target unit
 const UPG={bow:'xbow',spear:'pike',shaman:'wizard',wolf:'knight',axe:'berserk'};
@@ -400,7 +396,7 @@ const PERK={
   ceremony:{n:'Ceremony of exchange',desc:'A wizard in one of your towns can spend mana to turn food, wood, stone or ore into another of them, 2 for 1'}
 };
 const POOLS={ashen:['o:lumber','o:quarry','o:pasture','p:forage','p:masonry'],iron:['p:engineering','p:ballista','p:leylore']};
-const CIV={p:{n:'Colony',c:'#e0b856',dark:'#3a2f12'},ashen:{n:'The Ashen Clans',c:'#d24a32',dark:'#3a120c'},iron:{n:'The Iron Reach',c:'#8fa6bb',dark:'#1d2833'},dread:{n:'The Hollow',c:'#b05cff',dark:'#24112f'},barb:{n:'Barbarians',c:'#d0d0d0',dark:'#2a2a2a'},undead:{n:'The Restless Dead',c:'#9fcf9a',dark:'#16261a'}};
+const CIV={p:{n:'Colony',c:'#e0b856',dark:'#3a2f12'},ashen:{n:'The Ashen Clans',c:'#d24a32',dark:'#3a120c'},iron:{n:'The Iron Reach',c:'#8fa6bb',dark:'#1d2833'},dread:{n:'The Hollow',c:'#b05cff',dark:'#24112f'},undead:{n:'The Restless Dead',c:'#9fcf9a',dark:'#16261a'}};
 const TOWN_NAMES=['Landfall','Saltmarch','Lantern','Thornwatch','Last Light','Brinehold','Oakhurst','Candlemere','Greyhaven','Wick'];
 function techName(k){const[t,id]=k.split(':');if(!id)return k;return t==='u'?UT[id].n:t==='o'?ORD[id].n:PERK[id].n;}
 function techDesc(k){const[t,id]=k.split(':');return t==='u'?UT[id].note:t==='o'?ORD[id].desc:PERK[id].desc;}
@@ -637,13 +633,6 @@ function lateGame(){
 function spawnGuardian(){const h=G.heart;if(!h)return null;for(let r=1;r<=2;r++){const o=within(h.x,h.y,r).filter(([a,b])=>dist(a,b,h.x,h.y)===r&&TER[T(a,b).t].mv<Infinity&&!milAt(a,b)&&!T(a,b).town);if(o.length){const s=pick(o);return spawn('dwraith','dread',s[0],s[1],{role:'guardian'});}}return null;}
 function titan(){return G.units.find(u=>u.type==='titan');}
 const TITAN_WAKE_R=2;
-function spawnDreadKnight(ti){
-  if(G.units.filter(u=>u.type==='dknight').length>=DIFF.dknightCap)return;
-  const pu=G.units.filter(u=>u.team==='p');if(!pu.length)return;
-  const nd=(x,y)=>Math.min(...pu.map(p=>dist(p.x,p.y,x,y)));
-  const opts=nbrs(ti.x,ti.y).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!milAt(x,y)&&!civsAt(x,y).length&&!T(x,y).town).sort((a,b)=>nd(a[0],a[1])-nd(b[0],b[1]));
-  if(!opts.length)return;const lv=ti.lvl||0;spawn('dknight','dread',opts[0][0],opts[0][1],{role:'dknight',hp:12,maxhp:12,pow:lv});
-  logMsg(`A Dread knight rides out beside The Sleeper${lv?` (+${lv} attack and defense)`:''}.`,'dread');}
 function riderCount(){return G.units.filter(u=>u.type==='dwraith').length;}
 function spawnDreadWraith(ti){
   if(riderCount()>=riderCap())return;
@@ -664,13 +653,10 @@ function riderPow(){const ti=titan();return((ti&&ti.lvl)||0)+wrath();}
 function riderCap(){return DIFF.riderCap+DIFF.wrathCap*wrath();}
 function gateSize(){return Math.min(DIFF.wrathWaveMax,DIFF.gateRiders+wrath());}
 // ----- the titan -----
-// It picks a target: one of your settlements (nearer and bigger is likelier), or, when enraged, the structure an Enrage pointed it at.
+// It picks a target: one of your settlements (nearer and bigger is likelier).
 // It walks the shortest route over any land (never mountains or sea), 2 hexes a turn, and shows its next 2 hexes.
 function titanTileCost(t){return TER[t.t].mv===Infinity?Infinity:1;}
-function isPlayerStructureAt(x,y){const t=T(x,y);if(G.units.some(u=>u.team==='p'&&u.type==='tower'&&u.x===x&&u.y===y))return true;
-  if((t.imp==='palisade'||t.imp==='temple')&&!t.pill&&(t.io||'p')==='p')return true;const tw=townAt(x,y);return!!(tw&&tw.owner==='p');}
 function titanTarget(u){
-  if(u.enrage){if(isPlayerStructureAt(u.enrage.x,u.enrage.y))return u.enrage;u.enrage=null;}
   if(u.tgt){const t=townById(u.tgt);if(t&&t.owner==='p')return{x:t.x,y:t.y};u.tgt=null;}
   let best=null,bs=1e9;for(const t of pTowns()){const s=dist(u.x,u.y,t.x,t.y)-1.5*t.pop;if(s<bs){bs=s;best=t;}}
   if(!best)return null;u.tgt=best.id;return{x:best.x,y:best.y};
@@ -713,10 +699,7 @@ function titanCrush(u){
   titanSmashNear(u);recalcNets();
 }
 // wizard spells on the awake titan
-const SPELLS_ALL={enrage:{n:'Enrage',cost:()=>DIFF.enrageCost+DIFF.enrageStep*((G.spellUses||{}).enrage||0),desc:'The Sleeper turns on the nearest of your structures (tower, palisade, temple or settlement) until it is destroyed. Lure him through your towers.'},
-  slumber:{n:'Slumber',cost:()=>DIFF.slumberCost+DIFF.slumberStep*((G.spellUses||{}).slumber||0),desc:()=>`The Sleeper sleeps for ${DIFF.slumberTurns} turns: he does not move, heal or strike back, and his defense is halved.`}};
-// Enrage is parked for now: only Slumber is offered
-const SPELLS={slumber:SPELLS_ALL.slumber};
+const SPELLS={slumber:{n:'Slumber',cost:()=>DIFF.slumberCost+DIFF.slumberStep*((G.spellUses||{}).slumber||0),desc:()=>`The Sleeper sleeps for ${DIFF.slumberTurns} turns: he does not move, heal or strike back, and his defense is halved.`}};
 function spellBlock(u,k){const ti=titan();if(!ti)return'The Sleeper is dead';if(ti.asleep)return'The Sleeper has not woken yet';
   if(rankOf(u)<DIFF.spellRank)return`Needs a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]} kills)`;
   if(G.spellCd>0)return`Wizards are recovering: ${G.spellCd} turn${G.spellCd>1?'s':''}`;
@@ -748,8 +731,6 @@ function showRite(u,from,to,i=0){const b=riteBlock(u);if(b){toast(b);return;}
     const[k,x]=v.split(':');showRite(u,k==='from'?x:from,k==='to'?x:to,k==='n'?+x:i);});}
 function castSpell(u,k){const b=spellBlock(u,k);if(b){toast(b);return;}const ti=titan();G.mana-=SPELLS[k].cost();G.spellUses=G.spellUses||{};G.spellUses[k]=(G.spellUses[k]||0)+1;G.spellCd=DIFF.spellCooldown;u.mv=0;u.stop=true;sfx('spell');sfx('spellhit',.45);
   if(k==='slumber'){ti.slumber=DIFF.slumberTurns;logMsg(`Your wizard casts Slumber. The Sleeper sleeps for ${DIFF.slumberTurns} turns: strike now!`,'good');floatText(ti.x,ti.y,'Slumber','#b9c8ff');}
-  else{let best=null,bd=1e9;for(const t of G.tiles){if(!isPlayerStructureAt(t.x,t.y))continue;const d=dist(t.x,t.y,ti.x,ti.y);if(d<bd){bd=d;best=t;}}
-    if(best){ti.enrage={x:best.x,y:best.y};const tw=townAt(best.x,best.y);const what=G.units.some(o=>o.type==='tower'&&o.x===best.x&&o.y===best.y)?'tower':tw?tw.name:ORD[best.imp].n.toLowerCase();logMsg(`Your wizard casts Enrage. The Sleeper turns on your ${what}.`,'good');floatText(ti.x,ti.y,'Enrage','#ff9a6a');}}
   refresh();}
 function hollowTown(t,u){
   const was=t.owner;t.base=t.base||t.name;t.name='Hollowed '+t.base;t.owner='dread';t.pop=Math.max(1,t.pop-1);t.queue=[];t.order=null;t.seat=false;t.cap=false;t.locked=[];t.hollowT=0;t.garAt=0;
@@ -789,7 +770,7 @@ function thinIron(){
   if(!kinds().has('wizard'))pick(G.units.filter(u=>u.team==='iron')).type='wizard';
   const left=kinds();G.due=[...all].filter(k=>!left.has(k));
 }
-function garrisonType(civ){if(civ==='iron'&&G.due&&G.due.length)return G.due.shift();if(civ==='dread')return'dwraith';if(civ==='barb')return'axe';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
+function garrisonType(civ){if(civ==='iron'&&G.due&&G.due.length)return G.due.shift();if(civ==='dread')return'dwraith';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
 function freeNear(x,y,maxR,forCiv){for(let r=0;r<=maxR;r++){const opts=within(x,y,r).filter(([a,b])=>dist(x,y,a,b)===r&&TER[T(a,b).t].mv<Infinity&&!milAt(a,b)&&!civsAt(a,b).length&&!(T(a,b).town&&townAt(a,b).owner!==forCiv));if(opts.length)return pick(opts);}return null;}
 function spawnGarrison(t){const s=freeNear(t.x,t.y,2,t.owner);if(!s)return null;return spawn(garrisonType(t.owner),t.owner,s[0],s[1],{role:'garrison',home:t.id});}
 
@@ -976,7 +957,7 @@ const EAST_GOLD=50,EAST_UNITS=['pike','xbow','knight','wizard','berserk','settle
 function exploreSite(u){
   const t=T(u.x,u.y),kind=t.site,east=kind==='village'&&t.ring===2;t.site=null;
   const st=seatTown(),net=st?netOf(st):null;
-  const opts=[['res',3],['gold',3],['map',2],['unit',kind==='village'?3:1],['tech',kind==='ruin'?3:1],['horde',0]];
+  const opts=[['res',3],['gold',3],['map',2],['unit',kind==='village'?3:1],['tech',kind==='ruin'?3:1]];
   let tot=opts.reduce((a,o)=>a+o[1],0),r=Math.random()*tot,pickd='gold';for(const[k,w]of opts){r-=w;if(r<0){pickd=k;break;}}
   const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';if(inTutorial())pickd='res';let msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
   if(pickd==='res'){const g={f:20,w:20,s:10,o:5};if(net){const cap=netCap(net);for(const k of RES)net.stock[k]=Math.min(cap,net.stock[k]+g[k]);}else for(const k of RES)G.camp[k]+=g[k];got='+20 food, +20 wood, +10 stone, +5 ore';pic='gain_res';say=`${place} share${es} what was stored there.`;msg=`${place} give${es} you 20 food, 20 wood, 10 stone and 5 ore.`;}
@@ -985,9 +966,8 @@ function exploreSite(u){
   else if(pickd==='unit'){const ty=east?pick(EAST_UNITS):kind==='village'?pick(['spear','bow']):'scout';const sp=freeNear(u.x,u.y,2,'p');if(sp){spawn(ty,'p',sp[0],sp[1]);got=`+1 ${UT[ty].n.toLowerCase()}`;pic='gain_unit/'+ty;msg=`${place} send${es} a ${UT[ty].n.toLowerCase()} to join you.`;
     if(!G.known.has('u:'+ty)){G.known.add('u:'+ty);msg+=` Your towns can now train ${many(ty)}.`;logMsg(`Learned from a village: ${UT[ty].n}.`,'tech');}}else{gold();msg=`${place} hold${es} 30 gold.`;}}
   else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);got=`Learned: ${techName(k)}`;pic=k;say=`${techKind(k)}. ${techDesc(k)}.`;msg=`${place} teach${es&&'es'} you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{gold();msg=`${place} hold${es} 30 gold.`;}}
-  else if(pickd==='horde'){let n=2+(G.turn>20?1:0),made=0;for(let i=0;i<n;i++){const sp=freeNear(u.x,u.y,2,'barb');if(!sp)break;spawn(pick(['axe','wolf','axe']),'barb',sp[0],sp[1],{role:'raider',hp:8});made++;}msg=kind==='ruin'?`The ruins were a barbarian lair! ${made} barbarians pour out.`:`The village was a trap! ${made} barbarians attack.`;}
   if(east){G.gold+=EAST_GOLD;if(pic==='gain_gold'){got=`+${30+EAST_GOLD} gold`;msg=`${place} holds a cache of ${30+EAST_GOLD} gold.`;}else{got=`+${EAST_GOLD} gold · ${got}`;say=say||msg;msg+=` It also gives you ${EAST_GOLD} gold.`;}}
-  logMsg(msg,pickd==='horde'?'bad':'good');floatText(u.x,u.y,pickd==='horde'?'!':'★',pickd==='horde'?'#ff6a5a':'#ffd34a');const gain=got?`<div class="gain">${thumb(pic)}<span><b>${got}</b>${say||msg}</span></div>`:'';toast(gain||msg,gain?5000:undefined);tellLore(kind,{note:gain});
+  logMsg(msg,'good');floatText(u.x,u.y,'★','#ffd34a');const gain=got?`<div class="gain">${thumb(pic)}<span><b>${got}</b>${say||msg}</span></div>`:'';toast(gain||msg,gain?5000:undefined);tellLore(kind,{note:gain});
 }
 
 // ================= combat =================
@@ -1093,7 +1073,7 @@ document.addEventListener('click',()=>{SND_HIT=false;},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('dis')){if(b.id.startsWith('endBtn'))sfx('press');else if(!SND_HIT)sfx('tick');}});
 function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});}
 // what a blow sounds like: who strikes, and what is struck
-const HEAVY=new Set(['axe','berserk','wight','dread','dknight','dwraith','knight']);
+const HEAVY=new Set(['axe','berserk','wight','dwraith','knight']);
 const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
 const fallSound=u=>u.type==='titan'?'roar':u.type==='tower'?'smash':u.type==='skel'?'bones':'fall';
 // a whole fight is lined up at once on the sound clock, so blows are heard as they land even when drawing stutters
@@ -1275,7 +1255,7 @@ function changeDread(d,why){
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
   if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his wraiths on giant spiders, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any terrain toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
+    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any land except mountains, toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
     else endGame(false,'The Sleeper wakes',`<p>The Dread meter reached 100. The Sleeper rises from the Heart and marches west.</p>`);}
   return before;
 }
@@ -1353,8 +1333,6 @@ function aiAct(u){
   if(u.role==='cguard'){const c=u.crypt&&(G.crypts||[]).find(q=>q.x===u.crypt.x&&q.y===u.crypt.y);if(!c){u.role='raider';u.age=0;return;}if(aiTryAttack(u,c,0,1))return;if(u.x!==c.x||u.y!==c.y)aiMoveToward(u,c.x,c.y);return;}
   if(u.role==='dwraith'){if(aiTryAttack(u,null,DIFF_RIDER_MIN))return;const tg=riderTarget(u);
     if(tg){aiMoveToward(u,tg.x,tg.y);if(G.units.includes(u)&&u.mv>0&&aiTryAttack(u,null,DIFF_RIDER_MIN))return;}if(G.units.includes(u))tryPillage(u);return;}
-  if(u.role==='dknight'){if(aiTryAttack(u,null,-50))return;let tg=null,bd=1e9;for(const p of G.units)if(p.team==='p'){const d=dist(p.x,p.y,u.x,u.y);if(d<bd){bd=d;tg=p;}}
-    if(tg){aiMoveToward(u,tg.x,tg.y);if(G.units.includes(u)&&u.mv>0)aiTryAttack(u,null,-50);}return;}
   if(u.role==='guardian'){const ti=titan();if(ti&&!ti.asleep){u.role='dwraith';aiAct(u);return;}
     const h=G.heart||{x:u.x,y:u.y},R=G.heartAlarm&&G.turn-G.heartAlarm<4?7:5;
     if(aiTryAttack(u,h,-2,R))return;
@@ -1373,9 +1351,9 @@ function aiAct(u){
     if(dist(u.x,u.y,h.x,h.y)>1)aiMoveToward(u,h.x,h.y);
     return;
   }
-  if(aiTryAttack(u,null,u.role==='dread'?-50:0.5))return;
+  if(aiTryAttack(u,null,0.5))return;
   if(u.role==='raider'){
-    u.age++;if(u.age>16&&u.team!=='barb'&&u.team!=='undead'){const h=nearestOwnTown(u);if(h){u.role='garrison';u.home=h.id;}return;}
+    u.age++;if(u.age>16&&u.team!=='undead'){const h=nearestOwnTown(u);if(h){u.role='garrison';u.home=h.id;}return;}
     const ut=UT[u.type],canTake=!ut.civ&&(!ut.noCap||ut.raze);
     let tg=null;
     if(canTake){let bd=12;for(const tw of pTowns())if(!milAt(tw.x,tw.y)){const d=dist(u.x,u.y,tw.x,tw.y);if(d<bd){bd=d;tg=T(tw.x,tw.y);}}}
@@ -1388,10 +1366,6 @@ function aiAct(u){
     const tg=townById(u.target);
     if(!tg||tg.owner!=='p'){const h=tg&&tg.owner===u.team?tg:nearestOwnTown(u);if(h){u.role='garrison';u.home=h.id;}else u.role='raider';return;}
     aiMoveToward(u,tg.x,tg.y);return;
-  }
-  if(u.role==='dread'){
-    let tg=null,bd=1e9;for(const tw of pTowns()){const d=dist(u.x,u.y,tw.x,tw.y);if(d<bd){bd=d;tg=tw;}}
-    if(tg)aiMoveToward(u,tg.x,tg.y);if(G.units.includes(u)&&u.mv>0&&aiTryAttack(u,null,-50))return;tryPillage(u);
   }
 }
 async function enemyPhase(){
@@ -1615,7 +1589,7 @@ function upkeepPhase(){
   // titan and guardians
   {const ti=titan();if(ti){if(!(ti.slumber>0))ti.hp=Math.min(maxHp(ti),ti.hp+(ti.asleep?DIFF.titanRegenAsleep:DIFF.titanRegenAwake));
     if(ti.asleep){G.guardT=(G.guardT||0)+1;if(G.guardT>=10){G.guardT=0;if(G.units.filter(u=>u.role==='guardian').length<DIFF.guardians)spawnGuardian();}}}}
-  // dreadkin
+  // Hollow Riders
   {const ti=titan(),awake=ti&&!ti.asleep;
    // a game saved while the titan was already awake starts counting now
    if(awake&&G.wokeAt==null)G.wokeAt=G.turn;
@@ -1763,7 +1737,7 @@ function checkEnd(){
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
   if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing',undefined,'won');}
-  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>Only The Sleeper remains, in the Dread Heart in the far east. Strike him now while he sleeps, or get ready for him to wake at Dread 100. Kill him to win.</p>`,'Keep playing',undefined,'won');}
+  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>${titan()&&!titan().asleep?'Only The Sleeper remains, and he is awake. Kill him to win.':`Only The Sleeper remains, in the Dread Heart in the far east. He wakes at Dread 100, or as soon as your units come within ${TITAN_WAKE_R} hexes of him. Get an army ready, then kill him to win.`}</p>`,'Keep playing',undefined,'won');}
 }
 function endGame(win,title,body,art){G.over=true;showInfo(title,art?body:body+statsHtml(),'New game',()=>{newGame();refresh();centerOn(G.L.x,G.L.y);showLanding();},art||(win?'won':'lost'));}
 function statsHtml(){return`<table><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
@@ -1781,7 +1755,9 @@ function computeSel(){
   for(const[i,n]of REACH){
     const fromOk=n.start?(ut.structure?!u.shot:u.mv>0):(canEnd(u,n,i)&&n.atk);if(!fromOk)continue;
     for(const e of G.units){if(e.team==='p'||UT[e.type].civ||!T(e.x,e.y).vis)continue;
-      const d=dist(n.x,n.y,e.x,e.y);if(d===0||d>Math.max(1,rangeOf(u)))continue;const ranged=!!ut.ranged;
+      const d=dist(n.x,n.y,e.x,e.y);if(d===0||d>Math.max(1,rangeOf(u)))continue;
+      if(e.asleep&&d<=TITAN_WAKE_R)continue; // coming that close wakes him, so only a longer shot can hit him in his sleep
+      const ranged=!!ut.ranged;
       if(ranged&&!shotLOS(n.x,n.y,e.x,e.y))continue;
       const k=idx(e.x,e.y),cur=TARGETS.get(k);
       if(!cur||(n.start&&!cur.start)||(!cur.start&&n.rem>cur.rem))TARGETS.set(k,{from:i,start:!!n.start,rem:n.rem,t:e,ranged});}
@@ -1886,7 +1862,7 @@ function orderCost(k,u){if(u&&unfinished(u.x,u.y,k))return null;return STRUCT[k]
 function refundOrder(u){const o=u.order;u.order=null;if(!o)return;if(unfinished(o.x,o.y,o.k)){saysUnfinished(o);return;}if(!o.paid)return;giveBack(u,o.paid);if(STRUCT[o.k])logMsg(`The ${ORD[o.k].n.toLowerCase()} was abandoned. Its cost is refunded.`);}
 function canPlayerPillage(u){if(!u||UT[u.type].civ||u.mv<=0)return false;const t=T(u.x,u.y);if(t.town||t.pill)return false;return(t.road&&t.ro&&t.ro!=='p')||(t.imp&&t.io&&t.io!=='p');}
 const PILLAGE_LOOT={farm:{heal:5,f:10},pasture:{heal:5,f:10},mine:{gold:15,o:5},lumber:{w:15},quarry:{s:10},temple:{gold:5,m:3},palisade:{gold:5},road:{gold:5}};
-const CIV_TIER={ashen:1,iron:1.5,dread:2,barb:1};
+const CIV_TIER={ashen:1,iron:1.5,dread:2};
 function pillageLoot(t){const isImp=t.imp&&t.io&&t.io!=='p';const base=PILLAGE_LOOT[isImp?t.imp:'road']||{gold:5};const m=CIV_TIER[isImp?t.io:t.ro]||1;const o={};for(const k in base)o[k]=k==='heal'?base[k]:Math.round(base[k]*m);return o;}
 function lootStr(l){const p=[];if(l.heal)p.push(`heals ${l.heal} HP`);for(const r of RES)if(l[r])p.push(`+${l[r]} ${RES_N[r]}`);if(l.m)p.push(`+${l.m} mana`);if(l.gold)p.push(`+${l.gold} gold`);return p.join(', ');}
 function playerPillage(u){if(!canPlayerPillage(u))return;const t=T(u.x,u.y);const l=pillageLoot(t);const what=(t.imp&&t.io!=='p')?ORD[t.imp].n.toLowerCase():'road';
@@ -1986,8 +1962,8 @@ return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</bu
 <section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing The Sleeper</b> in the Dread Heart (far east).</p></section>
 <section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
 <section><h3>Units</h3><table><tr><th>Unit</th><th>Atk/Def</th><th>Rng</th><th>Mv</th><th>Upgrades to</th></tr>${rows}</table>
-<p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one, or when a village in the Iron Reach's land sends you one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights and wizards.</p></section>
-<section><h3>Upgrades</h3><ul><li>Bowman → Crossbowman, Spearman → Pikeman, Shaman → Wizard, Wolf rider → Knight.</li><li>You must know the new unit. The unit must be in supply and have moves left; upgrading ends its turn and keeps its HP and kills.</li><li>Cost: 20 gold (pikeman, crossbowman), 30 gold (knight), 25 gold + 4 mana (wizard).</li></ul></section>
+<p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one, or when a village in the Iron Reach's land sends you one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights, wizards and berserkers.</p></section>
+<section><h3>Upgrades</h3><ul><li>Bowman → Crossbowman, Spearman → Pikeman, Shaman → Wizard, Wolf rider → Knight, Axeman → Berserker.</li><li>You must know the new unit. The unit must be in supply and have moves left; upgrading ends its turn and keeps its HP and kills.</li><li>Cost: 20 gold (pikeman, crossbowman), 30 gold (knight), 25 gold (berserker), 25 gold + 4 mana (wizard).</li></ul></section>
 <section><h3>Mana and magic</h3><ul><li><b>Mana</b> is one shared stockpile. You start with ${DIFF.startMana}: enough for a shaman and a few spells.</li><li>Every enemy town has a <b>mana site</b> (blue swirl) next to it, with a temple. Take the town (or build your own temple with a builder) and have a town <b>work</b> the site: +${DIFF.manaPerTemple} mana a turn per site.</li><li>Shamans (3 mana to train) and wizards (6) spend <b>1 mana per combat spell</b>. With no mana they cannot attack.</li><li>Wizards hit at range 2, and range 3 once Elite (5 kills). They see only 2 hexes: scouts and other units spot for them.</li><li><b>Wraiths:</b> when you take a temple from the Ashen Clans or the Iron Reach and start working it, that civilization sends one Wraith ${DIFF.wraithDelay} turns later to tear it down (from its nearest town). Only once per temple; temples you build yourself on free sites draw no Wraith. The first is weak (attack 4, defense 4, range 2, 10 HP); each later one gets +1 attack, +1 defense and +2 HP.</li><li><b>${PERK.ceremony.n}</b> (learned from your first crypt): a wizard standing in one of your towns turns food, wood, stone or ore from its stockpile into another of them, 2 for 1. ${DIFF.riteMana.map(([g,m])=>`${g} for ${g/2} costs ${m} mana`).join(', ')}. It takes the wizard's whole turn, and you can hold one every ${DIFF.riteCooldown} turns.</li><li>Pillaging an enemy temple gives 3 mana and 5 gold; a builder can repair it to claim it.</li></ul></section>
 <section><h3>Builders and structures</h3><ul><li>Towns only train units. Builders build everything else and stay to keep working. A builder needs a move left to start a job, so one that spent its turn reaching a hill or forest starts next turn. Each extra builder costs 40% more. Enemies kill a builder standing alone, and hunt them.</li>
 <li><b>Palisade</b> (${STRUCT.palisade.turns} turns, anywhere, towns too): +75% defense on the hex, +25% for your units next to it, and a supply point. Upkeep 1 wood.</li>
@@ -2002,8 +1978,8 @@ return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</bu
 <section><h3>Combat</h3><ul><li>Damage = 4 x attack / defense (±1). In melee the defender strikes back for 3 x defense / attack.</li><li>Attack: +15% per other friendly unit next to the target. Across a river: -25%.</li><li>Defense: forest +25%, hills +50%, fortified +25%, palisade +75%, next to your palisade +25%, town walls +50 to +100%.</li><li>Spearmen and pikemen get x2 defense against wolf riders and knights.</li><li>Ranged attacks deal 3 x attack / defense instead of 4, and take no counterattack. Beyond 1 hex they need a clear line: forest, hills, mountains and towns block it (from hills you see over forest and hills).</li><li><b>Ranks:</b> Veteran at 2 kills (+20%), Elite at 5 (+40%).</li></ul></section>
 <section><h3>Founding and towns</h3><ul><li><b>Taking a town:</b> kill its defender, then move any soldier in. Bowmen, crossbowmen, shamans and wizards can do it too, but not scouts. Enemies can take yours the same way, so leave a guard in each town.</li><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 3 stone, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
-<section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (wraiths on giant spiders; mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
-<section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> gates open near your towns. <b>100:</b> The Sleeper wakes.</li></ul></section>
+<section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him, so he can't be attacked in his sleep up close. Only an Elite wizard, at range 3, can hit him first: that one hit does double damage and wakes him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (wraiths on giant spiders; mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
+<section><h3>Dread</h3><ul><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>100:</b> The Sleeper wakes, and gates open near your towns.</li></ul></section>
 <section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> Field Guide</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
@@ -2284,7 +2260,7 @@ function supplyLine(u){
 function unitPanel(u){
   const ut=UT[u.type];const own=u.team==='p';
   const rk=rankOf(u);
-  let h=`<h2>${ut.n}${rk?` <span style="color:#f0c94a;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':(u.role==='dknight'||u.role==='dwraith')?'The Sleeper\'s spawn':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':u.enrage?'enraged':'awake'):'Dreadkin'}`:''}</div>`}`;
+  let h=`<h2>${ut.n}${rk?` <span style="color:#f0c94a;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':u.role==='dwraith'?'The Sleeper\'s spawn':u.role==='cguard'?'guarding its crypt':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':'awake'):'The Sleeper\'s guard'}`:''}</div>`}`;
   h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':fmtMv(u.mv)+' / '+unitMax(u)}</b></div></div>`;
   if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${fmtMv(u.mv)} / ${unitMax(u)}</div>`;
   if(own)h+=partNote(u);
@@ -2361,7 +2337,7 @@ function updateTip(){
   const[x,y]=hover,t=T(x,y);if(!t.explored){tip.hidden=true;return;}
   const su0=selUnit(),tg0=su0&&REACH&&TARGETS.get(idx(x,y));let h;
   if(IS_TOUCH&&tg0){const fr=REACH.get(tg0.from),c=combatCalc(su0,tg0.t,tg0.ranged,fr.x,fr.y),e=tg0.t,et=UT[e.type];
-    h=`<h4>${tg0.ranged?'Shoot':'Attack'}: deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg0.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</h4>${c.dmg>=e.hp?'<div class="good">Can kill</div>':''}<div><b style="color:${CIV[e.team].c}">${et.n}</b> ${e.hp}/${maxHp(e)} HP · ${atkOf(e)}/${et.d+(e.pow||0)}</div><div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;}
+    h=`<h4>${tg0.ranged?'Shoot':'Attack'}: deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${tg0.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</h4>${c.dmg>=e.hp?'<div class="good">Can kill</div>':''}<div><b style="color:${CIV[e.team].c}">${et.n}</b> ${e.hp}/${maxHp(e)} HP · ${atkOf(e)}/${et.d+(e.pow||0)}</div><div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${dozing(e)?' (asleep: double damage)':''}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;}
   else{h=`<h4>${TER[t.t].n}${t.river?' · river':''}</h4>`;
   if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}${t.rock?'<b>Rock deposit</b> · ':''}Yields ${yieldTxt(yy)}</div><div>Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
@@ -2376,7 +2352,7 @@ function updateTip(){
     if(su.type==='worker'&&!tg){const rs=[];for(const k of['palisade','tower','temple']){if(!G.known.has('o:'+k))continue;const fake={x,y,type:'worker'};const tn=orderAvail(Object.assign({},su,{x,y}),k);rs.push(`${ORD[k].n}: ${tn?`<span class="good">ok here</span> (${unfinished(x,y,k)?'finish it, already paid for':costStr(structCost(k))})`:`<span class="bad">${orderWhy(Object.assign({},su,{x,y}),k)||'no'}</span>`}`);void fake;}h+=`<hr style="border-color:#333">${rs.map(r=>`<div>${r}</div>`).join('')}`;}
     if(tg){const fx=REACH.get(tg.from).x,fy=REACH.get(tg.from).y;const c=combatCalc(su,tg.t,tg.ranged,fx,fy);const kill=c.dmg-1>=tg.t.hp;
       h+=`<hr style="border-color:#333"><div><b>${tg.ranged?'Shoot':'Attack'}${tg.start?'':' (moves first)'}:</b> deal ${Math.max(1,c.dmg-1)}-${c.dmg+1}${c.dmg>=tg.t.hp?' <span class="good">can kill</span>':''}${tg.ranged?' · no counter':` · take ${Math.max(1,c.counter-1)}-${c.counter+1} back`}</div>
-      <div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;void kill;}
+      <div class="m">Your attack ${c.ea.toFixed(1)}${c.fl?` (flank +${c.fl*15}%)`:''}${c.river?' (river -25%)':''} vs defense ${c.ed.toFixed(1)}${dozing(tg.t)?' (asleep: double damage)':''}${c.dm?` (+${Math.round(c.dm*100)}% terrain/fort)`:''}</div>`;void kill;}
     else if(su.type==='settler'){const err=siteCheck(x,y);
       if(err)h+=`<hr style="border-color:#333"><div class="bad">Can't found: ${err}</div>`;
       else{const r1=within(x,y,1),r2=within(x,y,2);const sum=a=>a.reduce((o,[a1,b1])=>{if(a1===x&&b1===y)return o;const yy=tileYield(T(a1,b1),null);o.f+=yy.f;o.w+=yy.w;o.s+=yy.s;o.o+=yy.o;return o;},{f:0,w:0,s:0,o:0});
@@ -2434,9 +2410,13 @@ function autoSave(){if(!G||G.over)return;try{writeSlot(SAVE_KEY+'-auto'+(G.turn%
 function saveGame(){try{writeSlot(SAVE_KEY,'Your save');toast(`Game saved (turn ${G.turn}).`);}catch(e){toast('Could not save: '+e.message);}}
 function saveSlots(){const out=[];for(const key of[SAVE_KEY,SAVE_KEY+'-resume',TUT_SLOT].concat([...Array(AUTO_SLOTS).keys()].map(i=>SAVE_KEY+'-auto'+i))){const m=LS.getItem(key+'-meta');if(m&&LS.getItem(key)){try{out.push(Object.assign({key},JSON.parse(m)));}catch(e){}}}
   return out.sort((a,b)=>(a.key===SAVE_KEY?-1:b.key===SAVE_KEY?1:b.turn-a.turn));}
+// saves from older versions can hold enemies the game no longer has: barbarians join the Ashen Clans, and Dreadkin and Dread knights become Hollow Riders
+function retireOld(){const old=c=>c==='barb'?'ashen':c;
+  for(const u of G.units){u.team=old(u.team);delete u.enrage;if(!UT[u.type]){u.type='dwraith';u.role='dwraith';delete u.maxhp;u.hp=Math.min(u.hp,maxHp(u));}}
+  for(const t of G.towns){t.owner=old(t.owner);if(t.orig)t.orig=old(t.orig);}for(const t of G.tiles){if(t.ro)t.ro=old(t.ro);if(t.io)t.io=old(t.io);}}
 function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);if(!data){toast('No saved game yet.');return;}
   try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;G.supply=new Uint8Array(W*H);FC=new Map();
-    fixTownIds();
+    fixTownIds();retireOld();
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.`);}catch(e){toast('Could not load: '+e.message);}}
@@ -2623,7 +2603,7 @@ function shownHp(u){for(const b of battles)if(b.vis){if(b.did===u.id&&b.dmg)retu
 async function settle(){const busy=b=>b.vis&&(b.held||performance.now()-b.t0<(b.counter?backAt(b):landAt(b))+140);for(let i=0;i<120&&!window.__fast&&!document.hidden&&battles.some(busy);i++)await sleep(40);}
 // before the view leaves a fight: wait until its fallen, its winner and its numbers have been seen. Moves that have yet to start (new fights, unit uid) do not count
 async function linger(skip=[],uid){const now=()=>performance.now(),busy=()=>battles.some(b=>b.vis&&!skip.includes(b))||[...ANIM.keys()].some(id=>id!==uid)||floaters.some(f=>now()>=f.t0&&now()-f.t0<700);for(let i=0;i<75&&!window.__fast&&!document.hidden&&busy();i++)await sleep(40);}
-const COWERS=new Set(['bow','xbow','scout','worker','settler']),WARDS=new Set(['shaman','wizard']),SHIELDS=new Set(['spear','pike','skel']),REARS=new Set(['knight','dknight','dwraith']),GHOSTLY=new Set(['wraith']);
+const COWERS=new Set(['bow','xbow','scout','worker','settler']),WARDS=new Set(['shaman','wizard']),SHIELDS=new Set(['spear','pike','skel']),REARS=new Set(['knight','dwraith']),GHOSTLY=new Set(['wraith']);
 // What a unit is doing right now, or null. w: stride 0 to 1; s: weapon, -1 drawn back to 1 at full reach (up: swinging down from -1);
 // b: how far it has ducked or raised its shield; hit: jolt from a blow; fall: 0 to 1; ox, oy: shift in hex radii; d: side it faces
 function poseOf(u){if(!lively()||u.type==='tower'&&!battles.length)return null;const now=performance.now(),a=ANIM.get(u.id),el=a?glideAt(a):null;
@@ -2699,7 +2679,7 @@ function drawGuard(u,P,x,y,r){if(P&&P.tool)return drawChips(u,P,x,y,r);if(!P||!P
     ctx.lineCap='round';for(const[c,w]of[[INK,.2],['#6fb4ff',.12],['#eaf5ff',.045]]){ctx.strokeStyle=c;ctx.lineWidth=r*w;ctx.beginPath();ctx.arc(x,y,r*1.25,a-1,a+1);ctx.stroke();}ctx.restore();}
   else if(u.type==='tower'&&P.hit>0){const k=1-P.hit;ctx.fillStyle='#d2c9b2';ctx.strokeStyle=INK;ctx.lineWidth=1.2;for(let i=0;i<6;i++){const v=(i*37%11)/11,q=r*.13*(1-k*.5),px=x+P.ux*r*.45+(v-.5)*r*1.3*k,py=y-r*.5-r*.5*v*k*(1-k)*4+r*1.2*k*k;ctx.fillRect(px,py,q,q);ctx.strokeRect(px,py,q,q);}}}
 // the main game's board uses letters, so its dialogs bring the ink figures along
-const INK='#0b0908',TEAM_INK={p:'#f2b32c',ashen:'#e23a26',iron:'#4e93d6',dread:'#a04cf0',barb:'#9a938a',undead:'#6fc46a'};
+const INK='#0b0908',TEAM_INK={p:'#f2b32c',ashen:'#e23a26',iron:'#4e93d6',dread:'#a04cf0',undead:'#6fc46a'};
 // ---------- figures: flat shapes and one ink line, in a 100 by 100 box with the feet at y=93 ----------
 const FIG=(()=>{
 const REST={},PAGE='#f8eed3',STEEL='#b9c4c9',WOOD='#a8743c',STONE='#d2c9b2',VIOLET='#9a4be0',BLUE='#3f86dd',BONE='#fbf4df',DARK='#3a2f3c';
@@ -2784,8 +2764,6 @@ return{
   wight(g,c,t,P=REST){if(P!==REST)feet(g,50,P);const r=P.up?-190+100*(P.s+1)/2:at(P,-190,-90),Y=at(P,-22,-2)-20*(P.b||0);U(g,P,()=>{FP(g,P.w==null?'M24 92L36 48Q50 40 64 48L76 92Q50 84 24 92Z':'M26 89L36 48Q50 40 64 48L74 89Q50 80 26 89Z',c);const sword=()=>S(g,r+(P.w==null?0:6*Math.cos(P.w*6.283))-68*(P.b||0),50,56,at(P,0,14),Y,()=>{FP(g,'M45 58H55V84L50 93L45 84Z',STEEL,3.8);FI(g,'M37 58H63M50 58V48',5);});if(P===REST)sword();skull(g,50,30,1.15,'#2f9a3c');FP(g,'M36 20L34 4L43 12L50 2L57 12L66 4L64 20Z','#ffc44a',4);if(P!==REST)sword();});},
   wraith(g,c,t,P=REST){const k=P===REST?0:Math.sin(P.w==null?performance.now()/90:P.w*6.283)*4,r=at(P,-14,16),y=at(P,-9,-12);S(g,0,0,0,0,P===REST?0:-3,()=>{FP(g,P===REST?'M50 8Q74 12 73 40L95 30L82 58L80 90L69 79L60 92L50 80L40 92L31 79L20 90L18 58L5 30L27 40Q26 12 50 8Z':`M50 8Q74 12 73 40L${95+r} ${30+y}L82 58L${80+k} 90L${69-k} 79L${60+k} 92L${50-k} 80L${40+k} 92L${31-k} 79L${20+k} 90L18 58L${5+r} ${30+y}L27 40Q26 12 50 8Z`,c);FP(g,'M37 40Q36 21 50 21Q64 21 63 40Q50 50 37 40Z',INK,0);FC(g,44,34,3.4,'#e6b8ff',0);FC(g,56,34,3.4,'#e6b8ff',0);});},
   dwraith(g,c,t,P=REST){spider(g,c,P,()=>{g.save();g.translate(-7,4);g.scale(.92,.92);FP(g,'M42 66Q50 40 52 34H70Q76 46 82 68Q62 60 42 66Z',c);FP(g,'M47 38Q45 12 62 7Q76 14 75 38Z',c);FP(g,'M53 32Q52 18 61 18Q70 18 69 32Q61 37 53 32Z',INK,0);FC(g,57.500,26,2.4,'#f0d0ff',0);FC(g,64.500,26,2.4,'#f0d0ff',0);S(g,at(P,22,-52),86,48,at(P,0,-10),0,()=>{FL(g,'M90 66L78 8',WOOD,3.5);FP(g,'M80 10Q52 -8 32 14Q56 6 77 18Z',STEEL,3.6);});g.restore();});},
-  dknight(g,c,t,P=REST){ride(g,HORSE,P,()=>{FI(g,'M88 54Q98 62 94 78',6);mount(g,HORSE,DARK,P);FC(g,21,36,2.6,'#d9a0ff',0);FP(g,'M46 48H80L84 70H44Z',c);FP(g,'M52 54L54 33H70L73 54Z',STEEL);horns(g,61,22,.9);FP(g,'M50 28V20Q51 10 61 10Q72 10 72 20V28Z',DARK);FI(g,'M54 22H68',0.1);FC(g,57,21,2.2,'#e6b8ff',0);FC(g,65,21,2.2,'#e6b8ff',0);FL(g,'M70 42L86 44',STEEL,5);S(g,at(P,28,-92),87,43,at(P,0,-12),0,()=>{FP(g,'M83 42V8L87 1L91 8V42Z',STEEL,3.6);FI(g,'M79 43H95',5);});});},
-  dread(g,c,t,P=REST){ride(g,WOLF,P,()=>{mount(g,WOLF,c,P);U(g,P.b?P:REST,()=>{FI(g,'M8 61H22',3.5);FC(g,20,52,2.6,'#f0d0ff',0);for(const x of[40,54,68])FP(g,`M${x-5} 50L${x+4} 32L${x+7} 50Z`,BONE,3.6);});});},
   titan(g,c,t,P=REST){if(P===REST)FP(g,'M12 92L5 56Q8 32 34 30H66Q92 32 95 56L88 92H71L72 64L66 92H34L28 64L29 92Z','#4b3468',3.6);
     else{const lift=s=>P.w==null?(s>0?at(P,1.7,-.1):0):Math.max(0,s*Math.sin(P.w*6.283));for(const s of[-1,1])S(g,-s*(P.s<0?70*-P.s*(s>0):0),50+s*36,48,0,-9*lift(s),()=>FP(g,s<0?'M12 92L5 56Q8 32 34 30L36 60L28 64L29 92Z':'M88 92L95 56Q92 32 66 30L64 60L72 64L71 92Z','#4b3468',3.6));FP(g,'M28 32H72L70 72L66 92H34L30 72Z','#4b3468',3.6);}for(const s of[-1,1])FP(g,`M${50+s*9} 20Q${50+s*32} 6 ${50+s*36} 26Q${50+s*35} 38 ${50+s*24} 38Q${50+s*30} 24 ${50+s*10} 28Z`,BONE,3.2);FP(g,'M38 20Q50 8 62 20L60 34L55 45H45L40 34Z',BONE,3.4);FC(g,45,27,2.8,VIOLET,0);FC(g,55,27,2.8,VIOLET,0);g.strokeStyle='#c58bff';g.lineWidth=3.4;g.stroke(new Path2D('M50 52V80M50 62L38 54M50 62L62 54M50 74L41 68M50 74L59 68'));},
   tower(g,c){flag(g,50,24,c,20);FP(g,'M34 92L37 42H63L66 92Z',STONE);FP(g,'M29 43V24H38V31H45V24H55V31H62V24H71V43Z',STONE);FI(g,'M50 52V63',5);FP(g,'M43 92V79Q50 71 57 79V92Z',INK,0);},
@@ -3189,15 +3167,15 @@ const FIELD={
   <h3>Before you strike</h3><ul><li>Shoot first. Bowmen take no damage back, but a soldier who charges does.</li><li>Defenders are harder to hurt in forest (${pct(TER.forest.def)}), on hills (${pct(TER.hills.def)}) and when fortified (+25%).</li><li>${TX('Hover over','Tap')} an enemy in reach to see the odds.</li></ul>`;}],
   move:['Moving',()=>`<div class="two">${fgPic('reach')}<ul><li>Select a unit and the hexes it can reach light up. Then ${TX('right-click','double-tap')} one to go there.</li><li><b>Leftover moves are not always enough.</b> With 1 move left, a unit can't enter a forest, which costs 2.</li><li>A unit that hasn't moved yet can always go 1 hex, even onto rough ground.</li><li>A unit that comes next to an enemy has to stop there.</li></ul></div>
   <h3>What each hex costs</h3>${fgPics(fgPic('t_open',`<b>Open ground</b>${TER.grass.mv} move`),fgPic('t_forest',`<b>Forest</b>${TER.forest.mv} moves<br>${pct(TER.forest.def)} defense`),fgPic('t_hills',`<b>Hills</b>${TER.hills.mv} moves<br>${pct(TER.hills.def)} defense`),fgPic('t_mount','<b>Mountain, sea</b>No way through'))}
-  <ul><li><b>Roads:</b> going from one road hex to the next costs only a third of a move.</li><li><b>Rivers:</b> crossing one costs 1 move more.</li><li><b>One unit to a hex.</b> ${TX('Right-click','Double-tap')} a neighbor of yours to trade places with it.</li></ul>`],
+  <ul><li><b>Roads:</b> going from one road hex to the next costs only a third of a move.</li><li><b>Rivers:</b> crossing one costs 1 move more.</li><li><b>One soldier to a hex</b>, and one builder or settler can share it.</li></ul>`],
   supply:['Supply',()=>`<p>Soldiers need to stay near home. The green hexes are <b>in supply</b>: within 2 hexes of a town, a palisade, or a road that leads to a town.</p>${fgPics(fgPic('supply'))}
   <ul><li><b>In supply</b>, a hurt unit heals 2 HP a turn.</li><li><b>Out of supply</b> for more than 3 turns, it loses 1 HP every turn until it gets back.</li><li>On a long march, bring a builder and lay a road behind you.</li><li>Scouts live off the land, so they can go anywhere.</li></ul>`],
   take:['Taking towns',()=>`${fgPics(fgPic('siege1','<b>1. Shoot</b>Bowmen wear the defender down.'),fgPic('siege2','<b>2. Charge</b>Whoever kills the defender hand to hand moves in and takes the town.'),fgPic('siege3','<b>3. Guard</b>Press <b>Fortify</b> to hold it.'))}
   <ul><li>If a bowman lands the last blow, the town is empty. Move any soldier in to take it. Scouts can't.</li><li><b>Keep it</b> to gain a town, or <b>raze it</b> for loot. Either way, you learn something from its people.</li><li>Its people will come back for it, so leave a guard.</li></ul>
   <h3>Guard your own towns</h3><ul><li><b>An empty town falls to the first enemy who walks in.</b> Keep a soldier in every one.</li><li>A fortified soldier defends 25% better. A palisade on the town adds 75% more.</li><li>Raiders come for farms and lone builders too. The red ⚠ button shows you who is close.</li></ul>`],
   dread:['Dread',()=>`<p>The red meter at the top is a countdown. When it reaches 100, <b>The Sleeper</b> wakes and marches on your towns. <b>Kill him and you win.</b></p>
-  <div class="meter">${[[DIFF.cryptDread],[50],[DIFF.signDread],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
-  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('tremor')}<span><b>${DIFF.signDread}.</b> The land itself turns against you.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
+  <div class="meter">${[[DIFF.cryptDread],[50],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
+  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
   <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
 };
 let fgAt='build';
