@@ -1115,7 +1115,8 @@ function unstack(){
 }
 function cryptCheck(u){
   if(u.team==='p'&&!UT[u.type].civ&&T(u.x,u.y).crypt){const tl=T(u.x,u.y);tl.crypt=false;G.crypts=(G.crypts||[]).filter(c=>!(c.x===u.x&&c.y===u.y));G.gold+=DIFF.cryptLoot;logMsg(`Your ${UT[u.type].n.toLowerCase()} destroyed the crypt (+${DIFF.cryptLoot} gold). Its dead no longer rise.`,'good');
-    if(!G.known.has('p:ceremony')){G.known.add('p:ceremony');logMsg(`Learned from the crypt: ${PERK.ceremony.n}. ${PERK.ceremony.desc}.`,'tech');toast(`<div class="gain">${thumb('p:ceremony')}<span><b>Learned: ${PERK.ceremony.n}</b>${PERK.ceremony.desc}.</span></div>`,6000);}}}
+    if(!G.known.has('p:ceremony')){G.known.add('p:ceremony');logMsg(`Learned from the crypt: ${PERK.ceremony.n}. ${PERK.ceremony.desc}.`,'tech');
+      tellNews(`You learned the ${PERK.ceremony.n}`,`<p>Your ${UT[u.type].n.toLowerCase()} broke the crypt open and found ${DIFF.cryptLoot} gold. Carved around the grave are the words of an old ceremony, and your people copied them down.</p><p><b>${PERK.ceremony.desc}.</b> ${DIFF.riteMana.map(([g,m])=>`${g} for ${g/2} costs ${m} mana`).join(', ')}.</p><p class="hint">Move a wizard into a town, select the wizard, then ${TX('click','tap')} <b>Exchange resources</b>.${G.known.has('u:wizard')?'':` You can't train wizards yet. Beat one in battle to learn how.`}</p>`,undefined,undefined,'p:ceremony');}}}
 function moveUnit(u,ni,res){
   const n=res.get(ni);if(!n||n.start)return;
   u.x=n.x;u.y=n.y;u.mv=n.end?0:n.rem;u.stop=n.stop;u.fort=false;u.sleep=false;
@@ -1136,15 +1137,18 @@ function exploreSite(u){
   const st=seatTown(),net=st?netOf(st):null;
   const opts=[['res',3],['gold',3],['map',2],['unit',kind==='village'?3:1],['tech',kind==='ruin'?3:1]];
   let tot=opts.reduce((a,o)=>a+o[1],0),r=Math.random()*tot,pickd='gold';for(const[k,w]of opts){r-=w;if(r<0){pickd=k;break;}}
-  const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';if(inTutorial())pickd='res';let msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
+  const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';if(inTutorial())pickd='res';let taught='',msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
   if(pickd==='res'){const g={f:20,w:20,s:10,o:5};if(net){const cap=netCap(net);for(const k of RES)net.stock[k]=Math.min(cap,net.stock[k]+g[k]);}else for(const k of RES)G.camp[k]+=g[k];got='+20 food, +20 wood, +10 stone, +5 ore';pic='gain_res';say=`${place} share${es} what was stored there.`;msg=`${place} give${es} you 20 food, 20 wood, 10 stone and 5 ore.`;}
   else if(pickd==='gold'){gold();msg=`${place} hold${es} a cache of 30 gold.`;}
   else if(pickd==='map'){for(const[x,y]of within(u.x,u.y,5))T(x,y).explored=true;got='A map of the land';pic='gain_map';say=`${place} show${es} you what lies nearby.`;msg=`${place} show${es} you a map of the land around it.`;}
   else if(pickd==='unit'){const ty=east?pick(EAST_UNITS):kind==='village'?pick(['spear','bow']):'scout';const sp=freeNear(u.x,u.y,2,'p');if(sp){spawn(ty,'p',sp[0],sp[1]);got=`+1 ${UT[ty].n.toLowerCase()}`;pic='gain_unit/'+ty;msg=`${place} send${es} a ${UT[ty].n.toLowerCase()} to join you.`;
-    if(!G.known.has('u:'+ty)){G.known.add('u:'+ty);msg+=` Your towns can now train ${many(ty)}.`;logMsg(`Learned from a village: ${UT[ty].n}.`,'tech');}}else{gold();msg=`${place} hold${es} 30 gold.`;}}
-  else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);got=`Learned: ${techName(k)}`;pic=k;say=`${techKind(k)}. ${techDesc(k)}.`;msg=`${place} teach${es&&'es'} you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{gold();msg=`${place} hold${es} 30 gold.`;}}
+    if(!G.known.has('u:'+ty)){G.known.add('u:'+ty);taught=`You learned to train ${many(ty)}`;msg+=` Your towns can now train ${many(ty)}.`;logMsg(`Learned from a village: ${UT[ty].n}.`,'tech');}}else{gold();msg=`${place} hold${es} 30 gold.`;}}
+  else if(pickd==='tech'){const pool=G.pools.ashen.length?G.pools.ashen:G.pools.iron;const k=pool.length?pick(pool):null;if(k){pool.splice(pool.indexOf(k),1);G.known.add(k);taught=`You learned: ${techName(k)}`;got=`Learned: ${techName(k)}`;pic=k;say=`${techKind(k)}. ${techDesc(k)}.`;msg=`${place} teach${es&&'es'} you: ${techName(k)} (${techKind(k).toLowerCase()}). ${techDesc(k)}.`;logMsg(`Learned from ${kind==='village'?'a village':'ruins'}: ${techName(k)}.`,'tech');}else{gold();msg=`${place} hold${es} 30 gold.`;}}
   if(east){G.gold+=EAST_GOLD;if(pic==='gain_gold'){got=`+${30+EAST_GOLD} gold`;msg=`${place} holds a cache of ${30+EAST_GOLD} gold.`;}else{got=`+${EAST_GOLD} gold · ${got}`;say=say||msg;msg+=` It also gives you ${EAST_GOLD} gold.`;}}
   logMsg(msg,'good');floatText(u.x,u.y,'★','#ffd34a');const gain=got?`<div class="gain">${thumb(pic)}<span><b>${got}</b>${say||msg}</span></div>`:'';toast(gain||msg,gain?5000:undefined);tellLore(kind,{note:gain});
+  // a piece of the story told this turn carries the gain with it. Without one, something you learned gets a message of its own
+  const s=story(),told=s.q.length===1&&s.q[0].note===gain&&s.turn!==G.turn&&!(guideOn()&&G.guide.goal>2);
+  if(taught&&!told)tellNews(taught,`<p>${msg}</p>`,undefined,undefined,pic);
 }
 
 // ================= combat =================
@@ -1433,10 +1437,10 @@ function changeDread(d,why){
   if(why)logMsg(`${why}. Dread is now ${Math.floor(G.dread)}.`,'dread');
   if(G.dread>=DIFF.cryptDread&&!G.flags.dcrypt){G.flags.dcrypt=true;logMsg(`Dread ${DIFF.cryptDread}: The dead stir. Forgotten crypts may open beyond your sight, and the restless dead will raid your lands. Keep your towns guarded.`,'dread');if(G.dread<100)tellStory('dead');}
   if(G.dread>=25&&!G.flags.d25){G.flags.d25=true;logMsg('Dread 25: Omens. The sky bleeds at dusk. Raids grow by one unit.','dread');toast('Dread 25: Omens. Raids grow by one unit.');}
-  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)showInfo('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his wraiths on giant spiders, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
+  if(G.dread>=50&&!G.flags.d50){G.flags.d50=true;G.ironActive=true;G.dreadAt=G.turn+1;logMsg('Dread 50: Hollow Riders leave the Heart. The Iron Reach mobilizes.','dread');if(G.dread<100)tellNews('Dread 50: the Hollow Riders',`<p>The Sleeper stirs in his sleep. Hollow Riders, his wraiths on giant spiders, now leave the Heart every few turns to harry your towns, builders and farms. A town left with no defender can be Hollowed. The Iron Reach mobilizes against you.</p>`,undefined,undefined,'riders');}
   if(G.dread>=DIFF.signDread&&G.dread<100&&!G.flags.dsign){G.flags.dsign=true;logMsg(`Dread ${DIFF.signDread}: The Sleeper stirs. Signs of his waking will trouble your lands.`,'dread');toast(`Dread ${DIFF.signDread}: The Sleeper stirs in his sleep.`);}
   if(G.dread>=100&&!G.flags.d100){G.flags.d100=true;const ti=titan();
-    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');showInfo('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any land except mountains, toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
+    if(ti){sfx('roar',.3);ti.asleep=false;G.wokeAt=G.turn;T(ti.x,ti.y).explored=true;logMsg('Dread 100: The Sleeper wakes and marches on your settlements!','dread');tellNews('The Sleeper wakes',`<p>The Sleeper rises from the Heart and walks 2 hexes a turn over any land except mountains, toward one of your settlements, smashing structures on and next to his path. A unit in his way gets struck twice. He doesn't show where he's heading. Every ${DIFF.dwraithEvery} turns a Hollow Rider tears out of him, and gates start opening near your towns, away from your capital first. Towns he walks into are destroyed.</p><p><b>Waiting at home gets costly:</b> every ${DIFF.wrathEvery} turns he stays awake, new riders get stronger and gates let more of them through.</p><p>Kill him before he reaches your capital. He has ${ti.hp} HP, attack ${atkOf(ti)}, defense 8${DIFF.titanRegenAwake?`, and regains ${DIFF.titanRegenAwake} HP a turn`:', and he does not heal'}. Veteran wizards can <b>Slumber</b> him so he can't move or strike back, but any hit wakes him. Surround him: flanking adds 15% per extra attacker.</p>`,undefined,undefined,'titan');}
     else endGame(false,'The Sleeper wakes',`<p>The Dread meter reached 100. The Sleeper rises from the Heart and marches${setupOf('map')==='random'?' on your towns':' west'}.</p>`);}
   return before;
 }
@@ -1919,7 +1923,7 @@ function startTurn(){
   autoSave();
   if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
-  refresh();
+  refresh();showNews();
   signTell(sign);
   supplyWarning();
   towerWarning(sign?1900:0);
@@ -2008,8 +2012,8 @@ function checkEnd(){
   const towns=pTowns().length,settlers=G.units.some(u=>u.team==='p'&&u.type==='settler');
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
-  if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;showInfo('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing',undefined,'won');}
-  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;showInfo('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>${titan()&&!titan().asleep?'Only The Sleeper remains, and he is awake. Kill him to win.':`Only The Sleeper remains, in the Dread Heart${setupOf('map')==='random'?'':' in the far east'}. He wakes at Dread 100, or as soon as your units come within ${TITAN_WAKE_R} hexes of him. Get an army ready, then kill him to win.`}</p>${titan()&&titan().asleep?'<p>His sleep is growing restless, and your lands will feel it.</p>':''}`,'Keep playing',undefined,'won');}
+  if(!G.towns.some(t=>t.owner==='ashen')&&!G.flags.won){G.flags.won=true;tellNews('Victory: the Ashen Clans are broken',`<p>Every Ashen town is yours or in ashes, on turn ${G.turn}. The Marches belong to the colony.</p><p>You can keep playing toward the Iron Reach and see how long you last against the rising Dread.</p>`,'Keep playing',undefined,'won');}
+  if(!G.towns.some(t=>t.owner!=='p')&&!G.flags.wonAll){G.flags.wonAll=true;tellNews('Victory: the Marches and the Iron Reach are yours',`<p>Every enemy town is yours or in ashes, on turn ${G.turn}, with Dread at ${Math.floor(G.dread)}.</p><p>${titan()&&!titan().asleep?'Only The Sleeper remains, and he is awake. Kill him to win.':`Only The Sleeper remains, in the Dread Heart${setupOf('map')==='random'?'':' in the far east'}. He wakes at Dread 100, or as soon as your units come within ${TITAN_WAKE_R} hexes of him. Get an army ready, then kill him to win.`}</p>${titan()&&titan().asleep?'<p>His sleep is growing restless, and your lands will feel it.</p>':''}`,'Keep playing',undefined,'won');}
 }
 // ================= the ending when the titan falls =================
 // Moments worth telling at the end, kept as they happen. The first of each kind is saved with the game,
@@ -2078,7 +2082,7 @@ function previewEnding(){
 let LASTWORDS=null;
 function endGame(win,title,body){G.over=true;const show=()=>showInfo(title,body+statsHtml(),'New game',()=>showNewGame(),win?'won':'lost');if(BUSY&&BLAZES.some(b=>b.held&&b.game===G))LASTWORDS=show;else show();}
 function statsHtml(){return`<table><tr><td>Difficulty</td><td>${LEVELS[setupOf('level')].n}</td></tr><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
-function showSummary(){showInfo('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
+function showSummary(){tellNews('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
 // ================= player actions =================
 function selObj(){if(!G.sel)return null;if(G.sel.kind==='unit')return G.units.find(u=>u.id===G.sel.id&&u.team==='p')||null;return townById(G.sel.id)||null;}
@@ -2264,6 +2268,13 @@ function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.tog
 function closeModal(){$('modal').hidden=true;modalCb=null;refresh();setTimeout(()=>{towerWarning();palWarning();},80);if(ALARM.q.length)setTimeout(alarmTour,80);}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
 function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`;showModal(art?withArt(art,h):h,()=>{closeModal();if(after)after();});}
+// Big news waits its turn: it never replaces a message that is already open, a choice you have to make or a battle still playing out.
+// Closing a message refreshes, which shows the next one
+const NEWS=[];let newsTm=0;
+function tellNews(title,body,btn,after,art){NEWS.push({g:G,a:[title,body,btn,after,art]});flushNews();}
+function flushNews(wait=60){clearTimeout(newsTm);while(NEWS.length&&(NEWS[0].g!==G||G.over))NEWS.shift();if(NEWS.length)newsTm=setTimeout(showNews,wait);}
+function showNews(){while(NEWS.length&&(NEWS[0].g!==G||G.over))NEWS.shift();if(!NEWS.length||BUSY||!$('modal').hidden)return;
+  if(battles.some(b=>b.vis)&&!document.hidden){flushNews(150);return;}showInfo(...NEWS.shift().a);}
 function showKeepRaze(){
   const pc=G.pendingCapture,t=townById(pc.town);
   const burst={f:12*t.pop,w:12*t.pop,s:6*t.pop,o:4*t.pop},bg=10*t.pop;
@@ -2827,7 +2838,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]:not([data-a="fort"])')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
+function refresh(){flushNews();flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -3335,7 +3346,7 @@ let storyTm=0;
 function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
 // closing a message, choosing spoils and the start of a turn all refresh, which tries again
 function showStory(){
-  if(!G||BUSY||G.over||G.techOffer||LEARNT.length||!$('modal').hidden)return;
+  if(!G||BUSY||G.over||G.techOffer||NEWS.length||LEARNT.length||!$('modal').hidden)return;
   const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='near'&&!LORE.includes(o.k));
   // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
   const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
@@ -3356,7 +3367,7 @@ const LEARNT=[];let learnTm=0;
 const many=ty=>UT[ty].n.toLowerCase().replace(/(?<!sha)man$/,'men').replace(/([^n]|[^e]n|[^m]en)$/,'$1s');
 function flushLearnt(wait){clearTimeout(learnTm);while(LEARNT.length&&LEARNT[0].g!==G)LEARNT.shift();if(LEARNT.length)learnTm=setTimeout(()=>battles.some(b=>b.vis)&&!document.hidden?flushLearnt(150):showLearnt(),wait);}
 // waits its turn behind the enemy phase and any dialog that is already open
-function showLearnt(){if(!LEARNT.length||LEARNT[0].g!==G||BUSY||G.over||G.techOffer||!$('modal').hidden)return;
+function showLearnt(){if(!LEARNT.length||NEWS.length||LEARNT[0].g!==G||BUSY||G.over||G.techOffer||!$('modal').hidden)return;
   const{ty,foe,by,first}=LEARNT.shift(),u=UT[ty],up=Object.keys(UPG).find(k=>UPG[k]===ty),better=UPG[ty]&&G.known.has('u:'+UPG[ty])?UPG[ty]:null;
   showInfo(`You learned to train ${many(ty)}`,`<p>${first?`Your ${UT[by].n.toLowerCase()} destroyed the first ${u.n.toLowerCase()}, and your people studied how it fights. <b>Every new kind of enemy you beat this way teaches you its unit.</b>`:`Your ${UT[by].n.toLowerCase()} destroyed one in battle, and your people studied how it fights.`}</p>`+
     `<p>${better?`Your towns already train the stronger ${UT[better].n.toLowerCase()}, so they will keep to that.`:`Your towns can now train ${many(ty)} for ${costStr(unitCost(ty))}.`}${up&&!better?` You can also upgrade ${many(up)} to ${many(ty)} while they are in supply.`:''}</p>`+
