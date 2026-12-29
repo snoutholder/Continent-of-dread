@@ -171,6 +171,7 @@ body.compact .choice{padding:7px 10px;margin:4px 0}
 body.compact .card .row{margin-top:8px}
 
 /* test looks */
+.guard{display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px 8px;border:1px solid #b5793a;border-radius:8px;background:rgba(181,121,58,.16);font-size:14px;line-height:1.3}.guard .por{float:none;margin:0;flex:none;width:38px;height:38px}.guard.none{display:block;border-color:#4a4048;background:none}
 .stats{clear:both}.por{float:right;width:50px;height:50px;margin:-3px -2px 1px 6px;background:center/contain no-repeat;filter:drop-shadow(0 0 2px #f6efe0)}
 /* the ending: one full-screen picture, then the story of the run laid out as a road of hexes */
 .modal.end,body.compact .modal.end{padding:0;background:#0b0908}
@@ -2573,6 +2574,8 @@ const digger=(g,c,P)=>{const k=P.sw,t=P.tool,dn=Math.max(0,k),up=Math.max(0,-k),
   g.restore();
   const q=a*Math.PI/180,bx=hx-Math.sin(q)*(dig?16:one?0:11),by=hy+Math.cos(q)*(dig?16:one?0:11),sx=7*dn-4*up;
   if(!one)FL(g,`M${36+sx} ${58+dn*2}L${bx} ${by}`,c,5);else FL(g,`M${36+sx} ${58+dn*2}L${32+sx} 70`,c,5);FL(g,`M${56+sx} ${58+dn*3}L${hx} ${hy}`,c,5);};
+const stakes=(g,n,front)=>{const R=38,L=[];for(let i=0;i<n;i++){const e=i/4|0,f=(i%4+.5)/4,P=k=>{const a=Math.PI/180*(60*k-90);return[50+R*Math.cos(a),50+R*Math.sin(a)];},A=P(e),B=P(e+1);L.push([A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,i]);}
+  for(const[x,y,i]of L.filter(q=>q[1]>50===!!front).sort((a,b)=>a[1]-b[1]))FP(g,`M${x-4.6} ${y+6}V${y-7}L${x} ${y-14}L${x+4.6} ${y-7}V${y+6}Z`,i%2?'#d9a05a':'#b5793a',2.8);};
 const flag=(g,x,y,c,h=22)=>{FI(g,`M${x} ${y}V${y-h}`,4);FP(g,`M${x} ${y-h}L${x+18} ${y-h+6}L${x} ${y-h+12}Z`,c,3.5);};
 const house=(g,x,y,w,h,roof,wall=PAGE)=>{FP(g,`M${x-w/2} ${y}V${y-h}H${x+w/2}V${y}Z`,wall);FP(g,`M${x-w/2-4} ${y-h}L${x} ${y-h-w*.62}L${x+w/2+4} ${y-h}Z`,roof);};
 return{
@@ -2599,7 +2602,7 @@ return{
   titan(g,c,t,P=REST){if(P===REST)FP(g,'M12 92L5 56Q8 32 34 30H66Q92 32 95 56L88 92H71L72 64L66 92H34L28 64L29 92Z','#4b3468',3.6);
     else{const lift=s=>P.w==null?(s>0?at(P,1.7,-.1):0):Math.max(0,s*Math.sin(P.w*6.283));for(const s of[-1,1])S(g,-s*(P.s<0?70*-P.s*(s>0):0),50+s*36,48,0,-9*lift(s),()=>FP(g,s<0?'M12 92L5 56Q8 32 34 30L36 60L28 64L29 92Z':'M88 92L95 56Q92 32 66 30L64 60L72 64L71 92Z','#4b3468',3.6));FP(g,'M28 32H72L70 72L66 92H34L30 72Z','#4b3468',3.6);}for(const s of[-1,1])FP(g,`M${50+s*9} 20Q${50+s*32} 6 ${50+s*36} 26Q${50+s*35} 38 ${50+s*24} 38Q${50+s*30} 24 ${50+s*10} 28Z`,BONE,3.2);FP(g,'M38 20Q50 8 62 20L60 34L55 45H45L40 34Z',BONE,3.4);FC(g,45,27,2.8,VIOLET,0);FC(g,55,27,2.8,VIOLET,0);g.strokeStyle='#c58bff';g.lineWidth=3.4;g.stroke(new Path2D('M50 52V80M50 62L38 54M50 62L62 54M50 74L41 68M50 74L59 68'));},
   tower(g,c){flag(g,50,24,c,20);FP(g,'M34 92L37 42H63L66 92Z',STONE);FP(g,'M29 43V24H38V31H45V24H55V31H62V24H71V43Z',STONE);FI(g,'M50 52V63',5);FP(g,'M43 92V79Q50 71 57 79V92Z',INK,0);},
-  town_p(g,c,n){if(n>1)house(g,24,82,24,18,'#c9553a');if(n>1)house(g,78,82,22,16,'#c9553a');if(n>2){flag(g,68,24,c,18);FP(g,'M59 80V26H77V80Z',STONE);FI(g,'M68 38V46',4);}if(n<3)flag(g,48,34,c,22);house(g,48,84,34,30,c);FP(g,'M42 84V70H54V84Z',INK,0);FP(g,'M8 92V80L13 74L18 80L23 74L28 80L33 74L38 80L43 74L48 80L53 74L58 80L63 74L68 80L73 74L78 80L83 74L88 80L92 75V92Z',WOOD,4);},
+  town_p(g,c,n){if(n>1)house(g,24,82,24,18,'#c9553a');if(n>1)house(g,78,82,22,16,'#c9553a');if(n>2){flag(g,68,24,c,18);FP(g,'M59 80V26H77V80Z',STONE);FI(g,'M68 38V46',4);}if(n<3)flag(g,48,34,c,22);house(g,48,84,34,30,c);FP(g,'M42 84V70H54V84Z',INK,0);},
   town_ashen(g,c,n){const hut=(x,y,w,h)=>{FI(g,`M${x-5} ${y-h-8}L${x+3} ${y-h+6}M${x+5} ${y-h-8}L${x-3} ${y-h+6}`,4);FP(g,`M${x-w/2} ${y}L${x} ${y-h}L${x+w/2} ${y}Z`,'#6b4a3c');FP(g,`M${x-5} ${y}L${x} ${y-15}L${x+5} ${y}Z`,'#ffb347',3);};if(n>1)hut(22,86,36,44);if(n>1)hut(79,86,34,40);if(n>2)flag(g,68,50,c,34);hut(50,88,46,64);if(n<3)flag(g,72,88,c,46);FP(g,'M4 93L10 72L16 93ZM84 93L90 72L96 93Z',BONE,3.5);},
   town_iron(g,c,n){if(n>1)for(const x of[18,82]){FP(g,`M${x-9} 90V48H${x+9}V90Z`,STONE);FP(g,`M${x-13} 48L${x} 24L${x+13} 48Z`,c);}flag(g,50,26,c,22);FP(g,'M33 80V34H39V27H46V34H54V27H61V34H67V80Z',STONE);FP(g,'M14 92V64H22V70H32V64H42V70H58V64H68V70H78V64H86V92Z',STONE);FP(g,'M42 92V82Q50 72 58 82V92Z',INK,0);FI(g,'M50 44V54',4.5);},
   town_dread(g,c){for(const s of[-1,1])FP(g,`M${50+s*20} 92Q${50+s*46} 70 ${50+s*30} 26Q${50+s*56} 66 ${50+s*42} 92Z`,DARK);FP(g,'M34 92L40 42L50 4L60 42L66 92Z',DARK);FC(g,50,48,5,'#d08cff',3);FP(g,'M44 92V76Q50 68 56 76V92Z',c,3);},
@@ -2610,6 +2613,10 @@ return{
     FL(g,`M17 88L36 ${y+2}M83 88L64 ${y+2}`,WOOD,3);FL(g,`M8 ${y-9}H92`,WOOD,5);FP(g,`M60 ${y-13}V${y-24}H76V${y-13}Z`,STONE,3.5);FP(g,'M2 93V82H15V93Z',PAGE,3.5);},
   site_temple(g,c,t){FP(g,'M8 82H92V92H8Z',STONE);for(const[x,h]of t>1?[[22,36],[50,50],[78,36]]:[[22,56],[78,68]])FP(g,`M${x-7} 82V${h}L${x-1} ${h+5}L${x+7} ${h-2}V82Z`,STONE);FL(g,`M8 90V${t>1?24:40}M92 90V${t>1?24:40}`,WOOD,4);FL(g,`M4 ${t>1?30:46}H96`,WOOD,5);FL(g,`M10 80L36 ${t>1?33:49}`,WOOD,3);if(t<2)FP(g,'M40 82V70H58V82Z',PAGE,3.5);},
   site_works(g){FL(g,'M20 90V38M80 90V38M50 88V24',WOOD,5);FL(g,'M14 42L50 20L86 42',WOOD,5);FL(g,'M20 60H80',WOOD,4);FL(g,'M22 86L48 62',WOOD,3);FP(g,'M52 92V84H96V92Z',WOOD,3.5);FP(g,'M57 84V76H91V84Z','#c99355',3.5);FP(g,'M4 93V80H20V93Z',STONE,3.5);},
+  // the ring of stakes round a hex with a palisade, in two halves so a town can stand between them. n is how many of the 24 stakes are up
+  pal_back(g,c,n){stakes(g,n,0);},
+  pal_front(g,c,n){stakes(g,n,1);},
+  fence(g){for(let i=0;i<5;i++){const x=6+i*18;FP(g,`M${x} 90V32L${x+8} 16L${x+16} 32V90Z`,i%2?'#d9a05a':'#b5793a',4);}FP(g,'M2 50H98V60H2Z','#7a5230',3.5);},
   site_stakes(g){for(const[y,x]of[[86,8],[74,14],[62,20]])FP(g,`M${x} ${y-6}H${88-x/2}L${98-x/2} ${y}L${88-x/2} ${y+6}H${x}Z`,WOOD,4);},
   site_road(g){FI(g,'M12 72L48 54L88 70',2.6);for(const[x,y]of[[12,88],[48,70],[88,86]])FL(g,`M${x} ${y}V${y-22}`,WOOD,4);for(const[x,y,r]of[[30,88,8],[48,91,7],[64,86,9],[38,78,6]]){g.beginPath();g.ellipse(x,y,r,r*.65,0,0,7);g.fillStyle=STONE;g.fill();g.strokeStyle=INK;g.lineWidth=3.5;g.stroke();}},
   ruin(g){FP(g,'M12 40V30H54V40Z',PAGE);for(const x of[20,46])FP(g,`M${x-6} 40H${x+6}V84H${x-6}Z`,PAGE);FP(g,'M66 84V60L72 54L78 62V84Z',PAGE);FP(g,'M6 84H94V92H6Z',STONE);},
@@ -2626,7 +2633,7 @@ return{
   quarry(g){FP(g,'M8 62H44V92H8Z',PAGE);FP(g,'M50 62H92V92H50Z',STONE);FP(g,'M28 32H66V60H28Z',PAGE);FI(g,'M58 70V82M20 72H32',3);},
   pasture(g){FI(g,'M41 60V74M61 60V74',6);FP(g,'M34 62Q20 60 24 46Q26 34 38 36Q44 24 56 29Q68 26 71 38Q84 42 78 54Q74 64 62 60Q52 68 44 60Q40 64 34 62Z',PAGE);FP(g,'M32 36Q18 34 13 46Q12 54 21 54Q30 52 32 36Z',INK,0);FL(g,'M12 92V66M50 92V72M88 92V66M6 74H94M6 85H94',WOOD,3);}
 };})();
-const SIDED=new Set(['site_tower','site_temple','site_works','site_stakes','site_road','skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks','family']);
+const SIDED=new Set(['pal_back','pal_front','site_tower','site_temple','site_works','site_stakes','site_road','skel','titan','temple','crypt','ruin','village','mine','lumber','quarry','pasture','ore','rocks','family']);
 const FCACHE=new Map();
 // figures are inked at stepped sizes and scaled down a touch, so zooming doesn't redraw them all
 function figure(n,team,tier,px){let q=16;while(q<px)q=Math.ceil(q*1.2);const k=n+(SIDED.has(n)?'':team)+tier+'@'+q;let c=FCACHE.get(k);if(c)return c;if(FCACHE.size>260)FCACHE.clear();
@@ -2647,10 +2654,11 @@ function portrait(type,team){const k=type+team;if(!FIG[type])return'';if(!PORTRA
 const LF='"Alegreya Sans","Segoe UI",sans-serif';
 // name plates wait until the units are drawn, so nobody stands on a town's name
 const TAGS=[];function flushTags(){for(const a of TAGS)tag(...a);TAGS.length=0;const h=TAGS.heart;TAGS.heart=null;if(h){const s=SZ();ctx.font=`800 ${Math.max(11,s*.32)}px ${LF}`;ctx.textAlign='center';ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.strokeText('DREAD HEART',h[0],h[1]);ctx.lineJoin='miter';ctx.fillStyle='#e6c8ff';ctx.fillText('DREAD HEART',h[0],h[1]);}}
-function tag(cx,ly,s,txt,c,num,star){const fs=Math.max(11,s*.34);ctx.font=`800 ${fs}px ${LF}`;ctx.textAlign='center';ctx.textBaseline='middle';const lw=ctx.measureText(txt).width+fs*.8,bh=fs*1.3,bw=num==null?0:fs*1.35,lx=cx-(lw+bw)/2;
-  ctx.fillStyle='rgba(12,10,13,.9)';ctx.fillRect(lx,ly,lw+bw,bh);if(bw){ctx.fillStyle=c.f;ctx.fillRect(lx,ly,bw,bh);}ctx.strokeStyle=c.f;ctx.lineWidth=1.5;ctx.strokeRect(lx,ly,lw+bw,bh);
+function tag(cx,ly,s,txt,c,num,star,pal){const fs=Math.max(11,s*.34);ctx.font=`800 ${fs}px ${LF}`;ctx.textAlign='center';ctx.textBaseline='middle';const lw=ctx.measureText(txt).width+fs*.8,bh=fs*1.3,bw=num==null?0:fs*1.35,pw=pal?fs*1.6:0,lx=cx-(lw+bw+pw)/2;
+  ctx.fillStyle='rgba(12,10,13,.9)';ctx.fillRect(lx,ly,lw+bw+pw,bh);if(bw){ctx.fillStyle=c.f;ctx.fillRect(lx,ly,bw,bh);}ctx.strokeStyle=c.f;ctx.lineWidth=1.5;ctx.strokeRect(lx,ly,lw+bw+pw,bh);
+  if(pw){const x0=lx+bw+lw-fs*.05,q=fs*.46;ctx.fillStyle='#e0a55c';for(let i=0;i<3;i++){const x=x0+i*q;ctx.beginPath();ctx.moveTo(x,ly+bh*.84);ctx.lineTo(x,ly+bh*.42);ctx.lineTo(x+q*.4,ly+bh*.16);ctx.lineTo(x+q*.8,ly+bh*.42);ctx.lineTo(x+q*.8,ly+bh*.84);ctx.fill();}ctx.fillRect(x0-q*.15,ly+bh*.55,q*3.1,bh*.12);}
   if(bw){ctx.fillStyle=c.on;ctx.fillText(num,lx+bw/2,ly+bh/2+.5);}ctx.fillStyle='#f6efe0';ctx.fillText(txt,lx+bw+lw/2,ly+bh/2+.5);
-  if(star){ctx.fillStyle='#ffcf4a';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();const x=lx+lw+bw,r=fs*.55;for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*q,ly+Math.sin(a)*q);}ctx.closePath();ctx.stroke();ctx.fill();}ctx.textBaseline='alphabetic';}
+  if(star){ctx.fillStyle='#ffcf4a';ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.beginPath();const x=lx+lw+bw+pw,r=fs*.55;for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*q,ly+Math.sin(a)*q);}ctx.closePath();ctx.stroke();ctx.fill();}ctx.textBaseline='alphabetic';}
 function pennant(x,y,s,col){ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.6,s*.06);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-s*.5);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-s*.5);ctx.lineTo(x+s*.3,y-s*.38);ctx.lineTo(x,y-s*.26);ctx.closePath();ctx.stroke();ctx.fill();}
 function pillX(cx,cy,s){ctx.lineCap='round';for(const[c,w]of[[INK,.2],['#ff5a44',.1]]){ctx.strokeStyle=c;ctx.lineWidth=Math.max(w*30,s*w);ctx.beginPath();ctx.moveTo(cx-s*.26,cy-s*.2);ctx.lineTo(cx+s*.26,cy+s*.24);ctx.moveTo(cx+s*.26,cy-s*.2);ctx.lineTo(cx-s*.26,cy+s*.24);ctx.stroke();}ctx.lineCap='butt';}
 function crack(cx,cy,s,t){ctx.fillStyle=t.pill?'#a8382a':(t.ro||'p')==='p'?'#e2c48c':'#a4644a';ctx.beginPath();ctx.ellipse(cx,cy,s*.0575,s*.0575*VK,0,0,7);ctx.fill();}
@@ -2718,25 +2726,29 @@ function drawLand(w,h,s){const v=onScreen(w,h,s);
   for(const[t,cx,cy]of v){const c=stamp(t.t,hash(t.x,t.y,2)*3|0,s),z=s*2.4;ctx.drawImage(c,cx-z/2,cy-z/2,z,z);}
   regions(v,s);drawRivers(s,[[INK,Math.max(5,s*.3)],['#3f9fe8',Math.max(3,s*.19)]]);drawRoads(w,h,s);
   for(const[t,cx,cy]of v){if(t.imp)drawImp(t,cx,cy,s);if(t.wip||t.wipRoad)drawWip(t,cx,cy,s);if(t.crypt){hexPath(cx,cy,s*.84);ctx.strokeStyle='#7fe07a';ctx.lineWidth=Math.max(2,s*.08);ctx.setLineDash([s*.14,s*.1]);ctx.stroke();ctx.setLineDash([]);spr('crypt',cx,cy+s*.5,s*1.35);}if(t.site)spr(t.site==='ruin'?'ruin':'village',cx,cy+s*.5,s*1.35);if(t.iron||t.rock)depositMark(t,cx,cy,s);}}
+const PAL_N=24,palHalf=(h,n,cx,cy,s,k=1)=>spr(h,cx,cy+s*.96*k,s*2.4*k,'p',Math.round(n));
+// how many stakes stand round a town: all of them, some while a builder is at work, or none
+const townStakes=t=>{const l=T(t.x,t.y);return l.imp==='palisade'&&!l.pill?PAL_N:l.wip&&l.wip.k==='palisade'?PAL_N*(l.wip.of-l.wip.left)/l.wip.of:0;};
 function drawImp(t,cx,cy,s){const k=t.imp,io=t.io||'p';ctx.save();if(t.pill)ctx.globalAlpha=.5;
   if(k==='farm'){const F=['#e6b23c','#7fa03c','#8a5a2c','#7fa03c','#8a5a2c','#e6b23c'],w=s*.56,h=s*.25;for(let r=0;r<3;r++)for(let c=0;c<2;c++){const x=cx-w+c*w,y=cy-h*1.5+r*h;ctx.fillStyle=F[r*2+c];ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.6,s*.06);ctx.strokeRect(x,y,w,h);}}
-  else if(k==='palisade'){for(let i=0;i<18*(t.part||1);i++){const a=i/18*Math.PI*2-Math.PI/2,px=cx+Math.cos(a)*s*.74,py=cy+Math.sin(a)*s*.68,w=s*.08,h=s*.14;ctx.beginPath();ctx.moveTo(px-w,py+h);ctx.lineTo(px-w,py-h*.5);ctx.lineTo(px,py-h*1.3);ctx.lineTo(px+w,py-h*.5);ctx.lineTo(px+w,py+h);ctx.closePath();ctx.fillStyle=i%6===0?CIV[io].f:'#b27a40';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,s*.07);ctx.stroke();ctx.fill();}}
+  else if(k==='palisade')for(const h of['pal_back','pal_front'])palHalf(h,PAL_N*(t.part||1),cx,cy,s);
   else{hexPath(cx,cy,s*.66);ctx.fillStyle='rgba(8,6,8,.62)';ctx.fill();spr(k,cx,cy+s*.5,s*1.2);}
   ctx.restore();if(k!=='palisade'&&io!=='p')pennant(cx-s*.6,cy+s*.3,s,CIV[io].f);if(t.pill)pillX(cx,cy,s);}
 // how far along unfinished work is: one box for each turn it takes, filled in once done
 function drawPips(w,cx,cy,s){const q=Math.max(4,s*.17),W=q*w.of,x=cx-W/2,y=cy;ctx.fillStyle='#0b0908';ctx.fillRect(x-q*.25,y-q*.25,W+q*.5,q*1.5);for(let i=0;i<w.of;i++){ctx.fillStyle=i<w.of-w.left?'#ffc93c':'#5b5348';ctx.fillRect(x+i*q+q*.1,y,q*.8,q);}}
 function drawWip(t,cx,cy,s){const r=t.wipRoad,w=t.wip;
   if(r&&!t.town)spr('site_road',cx-s*.3,cy+s*.5,s*.8,'p',1);
-  if(w){const n=w.left*2<=w.of?2:1;if(w.k==='palisade'){drawImp({imp:'palisade',io:'p',x:t.x,y:t.y,part:(w.of-w.left)/w.of},cx,cy,s);if(!t.town)spr('site_stakes',cx,cy+s*.36,s*.62,'p',1);}
+  if(w){const n=w.left*2<=w.of?2:1;if(w.k==='palisade'){if(!t.town)drawImp({imp:'palisade',io:'p',x:t.x,y:t.y,part:(w.of-w.left)/w.of},cx,cy,s);if(!t.town)spr('site_stakes',cx,cy+s*.36,s*.62,'p',1);}
     else{hexPath(cx,cy,s*.66);ctx.fillStyle='rgba(8,6,8,.62)';ctx.fill();spr(w.k==='tower'||w.k==='temple'?'site_'+w.k:'site_works',cx,cy+s*.5,s*1.25,'p',n);}}
   if(!t.town)drawPips(w||r,cx,cy+s*.62,s);}
 // how the selected unit can move into this town this turn: 'cap' to capture it, 'go' to enter, or null. A town covers its own hex, so it has to show the highlight itself.
 function townEntry(t){const u=selUnit(),i=idx(t.x,t.y),n=u&&REACH&&REACH.get(i);return!n||n.start||!canEnd(u,n,i)?null:n.cap?'cap':'go';}
-function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t),go=townEntry(t);
+function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t),go=townEntry(t),pal=townStakes(t);
   if(go){hexPath(cx,cy-s*.02,s*.98);ctx.strokeStyle=go==='cap'?'#ffb3a6':'#fff';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
   hexPath(cx,cy-s*.02,s*.9);ctx.fillStyle=go==='cap'?'#a8483a':go?'#a3ad84':'#17131a';ctx.fill();ctx.strokeStyle=c.f;ctx.lineWidth=Math.max(2.5,s*.1);ctx.stroke();
-  if(d>0){hexPath(cx,cy-s*.02,s*.74);ctx.strokeStyle=d>=1?'#b9b4c4':'#b27a40';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
-  spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap]);}
+  if(pal)palHalf('pal_back',pal,cx,cy,s,.88);
+  if(d>0){hexPath(cx,cy-s*.02,s*(pal?.56:.74));ctx.strokeStyle=d>=1?'#b9b4c4':'#b27a40';ctx.lineWidth=Math.max(2,s*.08);ctx.stroke();}
+  spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);if(pal)palHalf('pal_front',pal,cx,cy,s,.88);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap,pal===PAL_N]);}
 // a unit is a bold figure on a thick six-sided counter in its side's colour
 const SPENT={f:'#85795f',pl:'#ddd5c4'};
 function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),spent=isSpent(u),c=spent?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town;if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),r=s*.7;const P=poseOf(u);if(P&&P.ox!=null){cx+=P.ox*s;cy+=P.oy*s*VK;}if(P&&P.alpha!=null){if(P.alpha<=0)return;ctx.globalAlpha=P.alpha;}const ti=u.type==='titan';
@@ -2806,10 +2818,15 @@ function unitPanel(u){
   return h+(det?`<div class="det">${det}</div>`:'');
 }
 function priceStr(t,k){const c=itemInfo(k).cost,bc=buyCost(t,k);return costStr(c)+(bc.miss?` · short, +${bc.gold} gold`:'');}
+// what protects a town, in words a phone shows too
+function townGuard(t){const tl=T(t.x,t.y),w=t.wall?`Walls: +${t.wall*100}% defense`:'',pal=tl.imp==='palisade'&&!tl.pill,wip=tl.wip&&tl.wip.k==='palisade'?tl.wip:null;
+  if(!pal)return`<div class="guard none">${w?`<b>${w}</b><br>`:''}${wip?`Palisade unfinished: ${wipTxt(wip)}.`:`No palisade. A builder here can raise one for +75% defense.`}</div>`;
+  return`<div class="guard">${portrait('fence','p')}<div><b>Palisade: +75% defense</b>${w?`<br><b>${w.replace(' defense','')}</b>`:''}<div class="m">Your units next to the town get +25%. Upkeep 1 wood a turn.</div>${tl.decay?`<div class="bad">Upkeep unpaid for ${tl.decay} turn${tl.decay>1?'s':''}. It rots away at 3.</div>`:''}</div></div>`;}
 function townPanel(t){
   if(t.owner!=='p'){const g=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;return`<h2>${t.name}${t.cap?' ★':''}</h2><div class="m">${CIV[t.owner].n}${t.cap?' · capital':''}${t.str!=null?' · '+['weak','middling','strong'][t.str]+' town':''}</div><p>Population ${t.pop}. Built on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}. Walls: ${t.wall?'+'+t.wall*100+'% defense':'none'}.</p><p class="m">Garrison seen: ${g} unit${g!==1?'s':''} nearby. Kill the unit in the town, then move any soldier in to take it (not a scout).</p>`;}
   const n=netOf(t),y=townOutput(t),need=growthNeed(t);
   let h=`<h2>${t.name}${t.seat?' <small class="m">(seat)</small>':''}</h2><div class="m tut">Population ${t.pop}/8 · works radius ${t.pop>=4?2:1} · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}${t.orig?` · taken from ${CIV[t.orig].n}`:''}</div>`;
+  h+=townGuard(t);
   let bot='';const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more. A rock deposit gives 2 stone, and a quarry on it adds 2 more.</div></div></details>`;
   bot+=`<div class="stats"><div>Food<b>${y.f}</b></div><div>Wood<b>${y.w}</b></div><div>Stone<b>${y.s}</b></div><div>Ore<b>${y.o}</b></div><div>Gold<b>${Math.round(y.g*10)/10}</b></div>${y.m?`<div>Mana<b>${y.m}</b></div>`:''}</div>`+incomeBox;
   const gr=growthRate(t,y);
@@ -2818,7 +2835,6 @@ function townPanel(t){
   {const np=(t.locked||[]).slice(-t.pop).filter(i=>t.worked.includes(i)).length;bot+=`<div class="m">${IS_TOUCH?`<button data-a="pickmode" class="${PICK?'on':''}" style="width:100%;margin:4px 0">${PICK?'Done picking tiles':'Pick worked tiles'}</button>${PICK?'Tap tiles in the work area to pin or unpin them.':''}`:'Right-click a tile in the work area to pick it (gold pin); right-click again to unpick.'} <span class="tut">The focus fills the rest.</span> ${np?`${np} picked. <button class="link" data-a="clearpicks">Clear picks</button>`:''}</div>`;}
   bot+=`<p class="m tut">Network: ${n.towns.length} town${n.towns.length>1?'s':''} sharing ${Math.floor(n.stock.f)} food, ${Math.floor(n.stock.w)} wood, ${Math.floor(n.stock.s)} stone, ${Math.floor(n.stock.o)} ore (cap ${netCap(n)}).${connBonus(t)?` Roads link it to ${connBonus(t)} other town${connBonus(t)>1?'s':''}: +${connBonus(t)} gold and +${connBonus(t)*10}% growth.`:' Link towns by road for gold and growth.'}</p>`;
   {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)bot+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#8fb8ff">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
-  {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':tl.wip?`, palisade unfinished (${wipTxt(tl.wip)})`:''}. A builder can raise a palisade on the town.</p>`;}
   {const us=G.units.filter(u=>u.team==='p'&&u.x===t.x&&u.y===t.y).sort((a,b)=>(UT[a.type].civ?1:0)-(UT[b.type].civ?1:0));
     h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':READY.has(u.id)&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
   h+=`<h3>Train this turn</h3>`;
