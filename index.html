@@ -248,7 +248,8 @@ body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(
 .fg nav{display:flex;flex-direction:column;gap:5px;padding:16px 10px;border-right:1px solid var(--line);background:var(--panel2);overflow:auto}
 .fg nav b{font:800 19px/1.15 Cinzel,serif;padding:0 6px 6px}.fg nav button{text-align:left;background:none;border-color:transparent;font-size:16px;min-height:40px;padding:4px 10px}
 .fg nav button.on{background:var(--panel);border-color:var(--gold);color:var(--gold);font-weight:800}.fg nav .all{margin-top:auto;font-size:14px;color:var(--mute);text-decoration:underline}
-body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:38px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}
+body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:35px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}.fg nav .badge{margin-left:7px}
+.fg .units{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fg .units li b .badge{margin-left:6px;font-weight:700}.fg .units .st{color:var(--gold);margin:1px 0 3px}.fg .units em{display:block;font-style:normal;margin-top:3px}.fg .units em i{font-style:normal;font-weight:800}.fg .units em.up i{color:var(--ok)}.fg .units em.dn i{color:#e88b7d}
 .fg article{overflow:auto;padding:0 22px 20px;overscroll-behavior:contain}body.compact .fg article{padding:0 14px 12px}
 .fg .fgh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);padding:12px 0 8px}.fg .fgh h2{margin:0}body.compact .fg .fgh{padding:4px 0}
 .fg p{margin:5px 0 9px;font-size:16px}body.compact .fg p{font-size:14.5px;line-height:1.35;margin:3px 0 7px}.fg ul:not(.builds){margin:6px 0;padding-left:19px;font-size:16px}.fg ul:not(.builds) li{margin:5px 0}body.compact .fg ul:not(.builds){font-size:14.5px}body.compact .fg ul:not(.builds) li{margin:3px 0;line-height:1.35}
@@ -2416,7 +2417,7 @@ function draw(){
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     TAGS.heart=[hx,hy-s*(VK<1?1.7:1.4)];}}
   if(PIC){drawPic(s,sel,stown);return;}
-  trackMoves();stepBattles();drawFlashes(s);for(const u of standing()){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}drawTargets(s);flushMarks();flushTags();if(ANIM.size)kick();
+  trackMoves();stepBattles();drawFlashes(s);for(const u of standing()){if(!T(u.x,u.y).vis)continue;if(SEEN[u.type]==null)noteSeen(u.type);drawUnit(u,s,u===sel);}drawTargets(s);flushMarks();flushTags();if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   drawSignLabel(s);
   if(stown&&stown.owner==='p')drawWorkedBadges(stown,s);
@@ -2863,7 +2864,7 @@ function retireOld(){const old=c=>c==='barb'?'ashen':c;
   for(const t of G.towns){t.owner=old(t.owner);if(t.orig)t.orig=old(t.orig);}for(const t of G.tiles){if(t.ro)t.ro=old(t.ro);if(t.io)t.io=old(t.io);}}
 function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);if(!data){toast('No saved game yet.');return;}
   try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;useLevel(setupOf('level'));G.supply=new Uint8Array(W*H);FC=new Map();
-    fixTownIds();retireOld();
+    fixTownIds();retireOld();seenIn(G);
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
@@ -3164,6 +3165,7 @@ const SCENES={
   story_sea:()=>['dawn','ocean',['beach',160,260,1,'p',{calm:1}],['ship',206,190,130],['family',92,240,132],['spear',248,250,92]],
   // what villages and ruins give, in small
   gain_unit:(ty)=>['day','grass',[ty,160,246,230]],
+  seen_unit:(ty,team)=>[team==='p'?'day':'night',team==='p'?'grass':'heart',[ty,160,248,ty==='titan'?250:225,team]],
   gain_gold:()=>['ember','plains',['coins',160,226,210]],
   gain_res:()=>['day','plains',['lumber',96,226,170],['quarry',232,232,150]],
   gain_map:()=>['dawn','plains',['chart',160,236,230]],
@@ -3510,6 +3512,7 @@ const FIELD={
   <h3>Who counts</h3><div class="who">${fgWho(1,'spear','Any soldier')}${fgWho(1,'bow','Bowmen')}${fgWho(1,'scout','Scouts')}${fgWho(1,'tower','Towers')}${fgWho(0,'worker','Builders')}${fgWho(0,'settler','Settlers')}</div>
   <ul><li>Any side of the enemy works. Friends don't need to be opposite each other, or have moves left.</li><li>Bowmen shooting from 2 hexes away get the bonus from friends beside the target too.</li><li><b>Enemies get the same bonus against you</b>, so don't leave a soldier alone among them.</li></ul>
   <h3>Before you strike</h3><ul><li>Shoot first. Bowmen take no damage back, but a soldier who charges does.</li><li>Defenders are harder to hurt in forest (${pct(TER.forest.def)}), on hills (${pct(TER.hills.def)}) and when fortified (+25%).</li><li>${TX('Hover over','Tap')} an enemy in reach to see the odds.</li></ul>`;}],
+  units:['Units',()=>unitsPage()],
   move:['Moving',()=>`<div class="two">${fgPic('reach')}<ul><li>Select a unit and the hexes it can reach light up. Then ${TX('right-click','double-tap')} one to go there.</li><li><b>Leftover moves are not always enough.</b> With 1 move left, a unit can't enter a forest, which costs 2.</li><li>A unit that hasn't moved yet can always go 1 hex, even onto rough ground.</li><li>A unit that comes next to an enemy has to stop there.</li></ul></div>
   <h3>What each hex costs</h3>${fgPics(fgPic('t_open',`<b>Open ground</b>${TER.grass.mv} move`),fgPic('t_forest',`<b>Forest</b>${TER.forest.mv} moves<br>${pct(TER.forest.def)} defense`),fgPic('t_hills',`<b>Hills</b>${TER.hills.mv} moves<br>${pct(TER.hills.def)} defense`),fgPic('t_mount','<b>Mountain, sea</b>No way through'))}
   <ul><li><b>Roads:</b> going from one road hex to the next costs only a third of a move.</li><li><b>Rivers:</b> crossing one costs 1 move more.</li><li><b>One unit to a hex.</b> ${TX('Right-click','Double-tap')} a neighbor of yours to trade places with it.</li></ul>`],
@@ -3523,13 +3526,57 @@ const FIELD={
   <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('tremor')}<span><b>${DIFF.signDread}.</b> The land itself turns against you.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
   <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
 };
+// ---------- the units you have seen ----------
+// Every kind of unit ever in plain view, yours or an enemy's, has an entry from then on. The list has its own place in storage, so new games keep it.
+// SEEN: kind -> 1 until its entry has been read, then 0
+const SEEN_KEY='codbold-units-seen',readSeen=()=>{try{const o=JSON.parse(LS.getItem(SEEN_KEY));return o&&typeof o==='object'?o:{};}catch(e){return{};}};
+let SEEN=readSeen();
+function saveSeen(){try{LS.setItem(SEEN_KEY,JSON.stringify(SEEN));}catch(e){}}
+// the game may be open in another tab too, so what that one has seen is kept
+function noteSeen(...tys){SEEN={...readSeen(),...SEEN};for(const ty of tys)if(UT[ty]&&SEEN[ty]==null)SEEN[ty]=START_KNOWN.includes('u:'+ty)?0:1;saveSeen();}
+// what a saved game shows: units in view, and those already learned from an enemy
+function seenIn(g){try{const w=g.W||30;noteSeen(...g.units.filter(u=>g.tiles[u.y*w+u.x].vis).map(u=>u.type),...[...(g.known.__set||g.known)].filter(k=>k[0]==='u').map(k=>k.slice(2)));}catch(e){}}
+// up: what it is good for. dn: what to look out for, whichever side has it
+const FG_UNITS=[
+  ['Foot soldiers',{
+    spear:{up:'Stopping riders. Its defense doubles when a mounted unit attacks it, so a wolf rider that charges it is hurt far more than it hurts.',dn:'The bonus is only for defending. Attacking a rider, it hits no harder than usual.'},
+    pike:{up:'Holding a town or a pass. It has the best defense of any soldier, doubled against mounted units.',dn:'A modest attack. Wear it down from range instead of charging it.'},
+    axe:{up:'Charging. It takes about half a spearman\'s health in one blow, and often fells a bowman outright.',dn:'Middling defense. Shoot it before it reaches you.'},
+    berserk:{up:'Killing blows. It hits as hard as a knight, and harder still (+3 attack) once it is down to half health.',dn:'Leaving one half dead is dangerous. Finish it off, from range if you can.'}}],
+  ['Riders',{
+    wolf:{up:'Running down bowmen and other ranged units. It covers 3 hexes a turn, and their defense is weak. Good for raids too.',dn:'Spearmen and pikemen. It is also fragile, so arrows hurt it.'},
+    knight:{up:'Striking hard from far off. It is as fast as a wolf rider, with a much stronger attack.',dn:'Spearmen and pikemen, whose defense doubles against it.'}}],
+  ['Ranged and magic',{
+    bow:{up:'Wearing down a defender before you charge. It shoots from 2 hexes away and takes no damage back.',dn:'It falls fast when caught, so keep a soldier in front. Forest, hills and towns can block its shot.'},
+    xbow:{up:'The same job as a bowman, with a much harder hit.',dn:'It is still easy to hurt, so keep a soldier in front.'},
+    shaman:{up:'Hurting tough defenders from 2 hexes away, with no damage back. It hits harder than a bowman.',dn:'Each of your shaman\'s attacks costs 1 mana. With none left, it can\'t attack.'},
+    wizard:{up:()=>`The strongest ranged attack you can train. It reaches 3 hexes after ${RANK_AT[2]} kills, and after ${RANK_AT[1]} it can cast Slumber on The Sleeper once he wakes.`,dn:'Each of your wizard\'s attacks costs 1 mana. Keep it behind your soldiers.'},
+    tower:{up:'Guarding a spot for good. It shoots by itself every turn, and is far tougher than any soldier.',dn:'It can\'t move, costs stone and gold every turn, and needs a builder to mend battle damage.'}}],
+  ['Scouts and workers',{
+    scout:{up:'Finding villages, ruins and enemies. It moves 3 hexes, sees 3 hexes and never runs out of supply.',dn:'It can barely fight, and can\'t take towns.'},
+    worker:{up:'Farms, roads, towers and everything else outside your towns.',dn:'It can\'t fight. Any enemy who reaches it alone kills it.'},
+    settler:{up:'Starting a new town, at least 4 hexes from any other.',dn:'It can\'t fight, so send a soldier along.'}}],
+  ['Horrors',{
+    skel:{team:'undead',up:'It raids whatever you leave unguarded, and burns down empty towns.',dn:'Weak in a fight. Any soldier on guard can handle one. Destroy its crypt to stop more coming.'},
+    wight:{team:'undead',up:'It hits much harder than a skeleton, and burns down empty towns too.',dn:'Fight it from behind a palisade, or shoot it first.'},
+    wraith:{team:'ashen',up:'It comes to destroy a temple you took. It casts from 2 hexes away and claws even harder up close. Each one is stronger than the last.',dn:'It comes alone. Put soldiers by the temple and surround it.'},
+    dwraith:{team:'dread',up:'Fast and deadly. It casts from 2 hexes away, claws harder up close, and turns empty towns into Hollowed ones.',dn:'It counts as mounted, so spearmen and pikemen have double defense against it.'},
+    titan:{team:'dread',up:'He crushes nearly anything in one blow, heals every turn, and grows stronger the longer he sleeps.',dn:'Surround him, so that every attack gets the flanking bonus. Kill him and you win.'}}]
+];
+function unitsPage(){const all=FG_UNITS.flatMap(([,us])=>Object.keys(us)),n=all.filter(k=>SEEN[k]!=null).length;
+  const row=(k,o)=>{const u=UT[k],p=!o.team,num=u.ranged?`Range ${k==='wizard'?'2 to 3':u.r}`:'',hp=k==='tower'?20:k==='titan'?DIFF.titanHp:10,say=v=>typeof v==='function'?v():v;
+    const learn=u.nolearn?'':START_KNOWN.includes('u:'+k)?'':G.known.has('u:'+k)?'You can train this one.':'Destroy one to learn to train it.';
+    return`<li>${thumb(`seen_unit/${k}/${o.team||'p'}`)}<span><b>${u.n}${SEEN[k]?'<span class="badge">New</span>':''}</b><small class="st">${[u.a?`Attack ${u.a}${u.ma?` (${u.ma} up close)`:''}`:'',`Defense ${u.d}`,num,u.mv?`Moves ${u.mv}`:'',hp===10?'':`${hp} health`].filter(Boolean).join(' · ')}</small><em class="${p?'up':'dn'}"><i>${p?'Good for':'Danger'}:</i> ${say(o.up)}</em><em class="${p?'dn':'up'}"><i>${p?'Watch out':'Beat it'}:</i> ${say(o.dn)}</em>${learn||UPG[k]?`<small>${[learn,UPG[k]?`Upgrades to ${UT[UPG[k]].n}.`:''].filter(Boolean).join(' ')}</small>`:''}</span></li>`;};
+  const h=`<p>Every kind of unit you have seen, on either side. New ones are added when you spot them, and stay here in every game you play. <b>${n} of ${all.length} found${n<all.length?'':', the whole continent'}.</b></p>${FG_UNITS.map(([t,us])=>{const ks=Object.keys(us).filter(k=>SEEN[k]!=null);return ks.length?`<h3>${t}</h3><ul class="builds units">${ks.map(k=>row(k,us[k])).join('')}</ul>`:'';}).join('')}<p class="m">Numbers are for a fresh unit. Veterans, and some later enemies, are stronger.</p>`;
+  for(const k in SEEN)SEEN[k]=0;saveSeen();return h;}
 let fgAt='build';
 function fgPage(k){fgAt=k;return`<div class="fgh"><h2>${FIELD[k][0]}</h2><button data-m="close">Close</button></div>${FIELD[k][1]()}`;}
 // after: what to show once it is closed, when it was opened from another dialog
+const unread=()=>{const n=Object.values(SEEN).filter(Boolean).length;return n?`<span class="badge">${n}</span>`:'';};
 function showField(k=fgAt,after){fgAt=k;
-  showModal(`<div class="fg"><nav aria-label="Field Guide"><b>Field Guide</b>${Object.entries(FIELD).map(([i,[n]])=>`<button data-m="fg:${i}">${n}</button>`).join('')}<button class="all" data-m="rules">All the rules</button></nav><article></article></div>`,v=>{
+  showModal(`<div class="fg"><nav aria-label="Field Guide"><b>Field Guide</b>${Object.entries(FIELD).map(([i,[n]])=>`<button data-m="fg:${i}">${n}${i==='units'?unread():''}</button>`).join('')}<button class="all" data-m="rules">All the rules</button></nav><article></article></div>`,v=>{
     if(v==='close'){if(after)after();}else if(v==='rules')showModal(helpHtml(),()=>{if(after)after();});else if(v.startsWith('fg:'))turn(v.slice(3));});
-  const turn=i=>{const a=$('modalCard').querySelector('.fg article');a.innerHTML=fgPage(i);a.scrollTop=0;mountArt(a);for(const b of $('modalCard').querySelectorAll('.fg nav button')){const on=b.dataset.m==='fg:'+i;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}};
+  const turn=i=>{const a=$('modalCard').querySelector('.fg article');a.innerHTML=fgPage(i);a.scrollTop=0;mountArt(a);for(const b of $('modalCard').querySelectorAll('.fg nav button')){const on=b.dataset.m==='fg:'+i;b.classList.toggle('on',on);if(on&&i==='units')b.textContent=FIELD.units[0];if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}};
   turn(k);$('modalCard').querySelector('.fg nav .on').focus({preventScroll:true});}
 // ================= the guided start =================
 // For someone who has never played a game like this: a real game on a map with a weak clan town close by, and one thing to do at a time, up to
@@ -3763,6 +3810,8 @@ $('guide').addEventListener('click',e=>{const b=e.target.closest('button[data-g]
   else if(v==='hide'){try{LS.setItem(TIPS_KEY,'0');}catch(_){}guide();toast('Tips are off. You can turn them back on in Options.');}
   else tipGo();});
 // ================= start =================
+// the units in saves from before the Field Guide's list existed
+if(LS.getItem(SEEN_KEY)==null)for(const o of saveSlots())try{seenIn(JSON.parse(LS.getItem(o.key)));}catch(e){}
 newGame();
 refresh();
 requestAnimationFrame(()=>{centerOn(G.L.x+(setupOf('map')==='random'?0:4),G.L.y);if(PREVIEW){previewEnding();return;}
