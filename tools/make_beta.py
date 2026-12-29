@@ -65,6 +65,7 @@ def main(number, date):
     swap(register, (ROOT / 'tools' / 'beta_start.html').read_text(encoding='utf-8') + register)
 
     # words meant for the developer
+    swap_re(r'<button data-m="late" class="sm"[^>]*>Late-game test start</button>', '')
     swap('Please tell Claude this message.', f'Please send this message to whoever shared the game with you ({label}).')
     swap('Turn 60: the prototype checkpoint', 'You have lasted 60 turns')
     swap_re(r"<p>This is where the prototype's 60-turn test ends\..*?</p>",
