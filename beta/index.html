@@ -240,6 +240,35 @@ body.compact .card .row{margin-top:8px}
 .arty .row{position:sticky;bottom:-20px;margin-bottom:-20px;padding:10px 0 20px;background:var(--panel)}body.compact .arty .row{bottom:-12px;margin:2px 0 -12px;padding:6px 0 12px}body.compact .arty p{line-height:1.32;margin:5px 0}
 body.compact .gain{margin:0 0 6px;padding:4px 9px 4px 4px}body.compact .gain .thumb{flex-basis:52px;height:40px}body.compact .gain b{font-size:16px}body.compact .gain span{font-size:14px}body .tip .gain{margin:0;padding:0;border:0;background:none}.tip:has(.gain){border:1.5px solid var(--gold);max-width:330px}
 @media(max-aspect-ratio:1/1){.card.arty{flex-direction:column}.art{flex:0 0 170px;min-height:0}}
+/* the guided start and the tips after it: one card in the lower left of the map */
+#guide{position:absolute;left:10px;bottom:10px;z-index:4;width:min(350px,calc(100% - 190px));padding:9px 13px 11px;background:var(--panel);color:var(--ink);border:2px solid #ffd34a;border-radius:10px;box-shadow:0 6px 22px #000b;font-size:16px;line-height:1.32}
+#guide[hidden]{display:none}#guide p{margin:3px 0 0}#guide>b{display:block;font:800 17px/1.2 Cinzel,serif}#guide p b{font-weight:800}
+#guide .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:14px;color:var(--gold)}
+#guide .gh button,body.touch #guide .gh button{min-height:30px;padding:2px 9px;margin:-3px -6px 0 0;font-size:13px;background:none;border-color:transparent;color:var(--mute);text-decoration:underline}
+#guide .gb,body.touch #guide .gb{margin-top:7px;min-height:38px;padding:4px 14px}#guide.tipcard{border-width:1px;border-color:var(--gold)}
+body.compact #guide{left:8px;bottom:8px;width:min(330px,calc(100% - 200px));padding:5px 11px 8px;font-size:14.5px;line-height:1.25}body.compact #guide>b{font-size:15px}
+body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(#alarm:not([hidden])) #guide{top:52px}
+@keyframes guideBtn{from{box-shadow:0 0 0 2px #ffd34a55}to{box-shadow:0 0 0 8px #ffd34a66,0 0 22px #ffd34a}}
+@media(prefers-reduced-motion:reduce){#guide~*,button{animation:none!important}}
+.builds{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 14px}.builds li{display:flex;gap:10px;align-items:center;margin:0;line-height:1.3}body.compact .builds{gap:5px 14px;font-size:14.5px;margin:2px 0}body.compact .builds .thumb{flex-basis:62px;height:46px}.builds+.row{position:sticky;bottom:0;background:var(--panel);padding:6px 0 0;margin-top:0}
+/* the Field Guide: chapters down the left, one illustrated page at a time */
+.card:has(>.fg){max-width:980px;padding:0;overflow:hidden}body.compact .card:has(>.fg){padding:0;max-height:96vh}
+.fg{display:grid;grid-template-columns:172px minmax(0,1fr);height:min(680px,90vh)}body.compact .fg{grid-template-columns:128px minmax(0,1fr);height:96vh}
+.fg nav{display:flex;flex-direction:column;gap:5px;padding:16px 10px;border-right:1px solid var(--line);background:var(--panel2);overflow:auto}
+.fg nav b{font:800 19px/1.15 Cinzel,serif;padding:0 6px 6px}.fg nav button{text-align:left;background:none;border-color:transparent;font-size:16px;min-height:40px;padding:4px 10px}
+.fg nav button.on{background:var(--panel);border-color:var(--gold);color:var(--gold);font-weight:800}.fg nav .all{margin-top:auto;font-size:14px;color:var(--mute);text-decoration:underline}
+body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:38px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}
+.fg article{overflow:auto;padding:0 22px 20px;overscroll-behavior:contain}body.compact .fg article{padding:0 14px 12px}
+.fg .fgh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);padding:12px 0 8px}.fg .fgh h2{margin:0}body.compact .fg .fgh{padding:4px 0}
+.fg p{margin:5px 0 9px;font-size:16px}body.compact .fg p{font-size:14.5px;line-height:1.35;margin:3px 0 7px}.fg ul:not(.builds){margin:6px 0;padding-left:19px;font-size:16px}.fg ul:not(.builds) li{margin:5px 0}body.compact .fg ul:not(.builds){font-size:14.5px}body.compact .fg ul:not(.builds) li{margin:3px 0;line-height:1.35}
+.fg .pics{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:12px;margin:8px 0 10px}body.compact .fg .pics{gap:8px}.fg figure{margin:0}.fg figcaption{font-size:15px;line-height:1.3;margin-top:5px;text-align:center}.fg figcaption>b:first-child{display:block}body.compact .fg figcaption{font-size:13.5px}
+.fgpic{display:block;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#0008}.fgpic canvas{display:block;cursor:default;touch-action:auto}
+.fg .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center;margin:6px 0 10px}.fg .two ul{margin:0}
+.fg .builds{gap:12px 18px;margin:8px 0 12px;padding:0;font-size:15.5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fg .builds li{align-items:flex-start}.fg .builds .thumb{flex:0 0 104px;height:80px}body.compact .fg .builds{gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));font-size:14px}body.compact .fg .builds .thumb{flex-basis:74px;height:58px}
+.fg .builds small{display:block;color:var(--mute);font-size:14px;margin-top:2px}body.compact .fg .builds small{font-size:13px}.fg .builds small.new{color:var(--gold)}
+.fg .who{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:4px 0 10px}.fg .who span{display:flex;align-items:center;gap:4px;font-weight:700}.fg .who .por{float:none;margin:0;width:46px;height:46px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 2px #f6efe0)}.fg .who .no{color:var(--mute)}
+.fg .meter{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#3b1512,#c8372d);margin:12px 14px 30px}.fg .meter i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}.fg .meter i::after{content:attr(data-n);position:absolute;top:27px;left:50%;transform:translateX(-50%);font:700 15px "Alegreya Sans",sans-serif;color:var(--ink)}
+@media(max-width:640px){.fg,body.compact .fg{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.fg nav,body.compact .fg nav{flex-flow:row wrap;border-right:0;border-bottom:1px solid var(--line);padding:6px}.fg nav b{display:none}.fg nav .all{margin:0}.fg .two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -247,10 +276,10 @@ body.compact .gain{margin:0 0 6px;padding:4px 9px 4px 4px}body.compact .gain .th
   <div style="flex:none"><h1>Continent of Dread</h1><div class="sub" id="turnLbl">Turn 1</div></div>
   <div class="res" id="res"></div>
   <div class="dread"><div class="dl"><span>Dread</span><b id="dreadN">0</b></div><div class="dbar"><i id="dreadBar"></i><s style="left:25%"></s><s style="left:50%"></s><s style="left:75%"></s></div></div>
-  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Cheat sheet (H)">Cheat sheet</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
+  <div class="tools"><button id="logBtn" class="mob">Log</button><button id="menuBtn" class="mob" aria-label="Menu">☰ Menu</button><button id="helpBtn" title="Field Guide (H)">Field Guide</button><button id="newBtn" title="Start a new game">New game</button><button id="saveBtn" title="Save to this browser">Save</button><button id="loadBtn" title="Load your saved game">Load</button><button id="optBtn" title="Sound and other settings">Options</button><button id="endBtn" class="go" title="End turn (Enter)">End turn</button></div>
 </header>
 <main class="game">
-  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
+  <div class="mapwrap" id="mapwrap"><canvas id="cv" aria-label="Game map"></canvas><div id="tip" class="tip" hidden></div><div id="tact" hidden></div><div id="guide" aria-live="polite" hidden></div><style id="guideCss"></style><div id="ordRow"></div><button id="alarm" title="Go to the next enemy close to your towns or people" aria-live="polite" hidden></button><div id="fab"><button id="endBtn2" class="go">End turn</button></div><button id="sideTog" aria-label="Hide panel">▶</button></div>
   <aside class="side"><section id="panel"></section><section class="logbox"><h3>Chronicle</h3><ol id="log"></ol></section></aside>
 </main>
 <div id="rot" hidden><div><div class="ph"></div><h2>Turn your phone sideways</h2><p>Continent of Dread is laid out for landscape.</p><p><button id="rotOk">Play upright anyway</button></p></div></div>
@@ -260,7 +289,7 @@ body.compact .gain{margin:0 0 6px;padding:4px 9px 4px 4px}body.compact .gain .th
 // ================= basics =================
 let W=24,H=20;const SQ3=Math.sqrt(3);
 const $=id=>document.getElementById(id);
-const rnd=n=>Math.floor(Math.random()*n);
+const rnd=n=>Math.floor((inTutorial()?.5:Math.random())*n); // the tutorial plays out the same way every time
 const pick=a=>a[rnd(a.length)];
 const idx=(x,y)=>y*W+x;
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
@@ -323,7 +352,11 @@ const DIFF={
   titanRegenAwake:10,      // HP the titan regains each turn once awake
   titanRegenAsleep:5,     // HP the titan regains each turn while asleep
   firstRaid:14,           // turn of the first Ashen raid (plus 0-2)
-  raidGap:12,             // base turns between raids
+  raidGap:12,             // base turns between Iron Reach raids
+  ashenRaidGap:14,        // base turns between Ashen raids
+  garrisonEvery:10,       // a town short of defenders raises one this often
+  ashenGarrisonEvery:12,  // the same for Ashen towns
+  ironFewer:2,            // the Iron Reach starts with this many fewer units, and its towns keep that many fewer
   reinforceEvery:10,      // turns between soldiers the Iron Reach's rear city sends to a sister city that is short of defenders
   startStores:{f:40,w:30,s:20,o:0}, // ship stores unloaded into your first town
   startGold:10,           // gold you start with
@@ -593,6 +626,7 @@ function newGame(seed){if(typeof hidePeek==='function')hidePeek();
   for(const[civ,need]of[['ashen',['axe','bow','shaman','wolf']],['iron',['pike','xbow','knight','wizard','berserk']]]){const ts=G.towns.filter(t=>t.owner===civ);if(!ts.length)continue;
     for(const ty of need){const us=G.units.filter(u=>u.team===civ);if(us.some(u=>u.type===ty))continue;const dup=us.find(u=>us.filter(o=>o.type===u.type).length>1);
       if(dup)dup.type=ty;else{const t=ts[need.indexOf(ty)%ts.length];const s=freeNear(t.x,t.y,2,civ);if(s)spawn(ty,civ,s[0],s[1],{role:'garrison',home:t.id});}}}
+  thinIron();
   // the sleeping titan and its guardians
   G.heart=m.heart;T(m.heart.x,m.heart.y).explored=true;
   spawn('titan','dread',m.heart.x,m.heart.y,{role:'titan',hp:DIFF.titanHp,maxhp:DIFF.titanHp,asleep:true});
@@ -807,7 +841,17 @@ function buildEnemyRoad(a,b,civ){
   let cur=idx(a.x,a.y);if(d[cur]>=1e9)return;cur=prev[cur];
   while(cur>=0&&cur!==s0){const t=G.tiles[cur];if(!t.town&&!t.road){t.road=true;t.ro=civ;}cur=prev[cur];}
 }
-function garrisonType(civ){if(civ==='dread')return'dwraith';if(civ==='barb')return'axe';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
+// The Iron Reach starts a few units short. Every town still holds its gate, and a wizard is always among them.
+// The kinds left out are the next ones it raises (G.due), so each can still be learned.
+function thinIron(){
+  const ts=G.towns.filter(t=>t.owner==='iron'),men=t=>G.units.filter(u=>u.home===t.id),kinds=()=>new Set(G.units.filter(u=>u.team==='iron').map(u=>u.type)),all=kinds();
+  for(let i=0;i<DIFF.ironFewer;i++){const t=ts.filter(o=>men(o).length>1).sort((a,b)=>men(b).length-men(a).length)[0];if(!t)break;
+    removeUnit(pick(men(t).filter(u=>u.x!==t.x||u.y!==t.y)));}
+  for(let i=0;i<DIFF.ironFewer;i++){const t=ts.filter(o=>o.garCap>1).sort((a,b)=>men(a).length-men(b).length)[0];if(t)t.garCap--;}
+  if(!kinds().has('wizard'))pick(G.units.filter(u=>u.team==='iron')).type='wizard';
+  const left=kinds();G.due=[...all].filter(k=>!left.has(k));
+}
+function garrisonType(civ){if(civ==='iron'&&G.due&&G.due.length)return G.due.shift();if(civ==='dread')return'dwraith';if(civ==='barb')return'axe';return civ==='iron'?pick(['pike','xbow','pike','knight','wizard','berserk']):pick(['axe','bow','axe','shaman','wolf','bow']);}
 function freeNear(x,y,maxR,forCiv){for(let r=0;r<=maxR;r++){const opts=within(x,y,r).filter(([a,b])=>dist(x,y,a,b)===r&&TER[T(a,b).t].mv<Infinity&&!milAt(a,b)&&!civsAt(a,b).length&&!(T(a,b).town&&townAt(a,b).owner!==forCiv));if(opts.length)return pick(opts);}return null;}
 function spawnGarrison(t){const s=freeNear(t.x,t.y,2,t.owner);if(!s)return null;return spawn(garrisonType(t.owner),t.owner,s[0],s[1],{role:'garrison',home:t.id});}
 
@@ -961,7 +1005,7 @@ function reachable(u){
       let nr=Math.max(0,c.rem-cost);if(nr<1e-6)nr=0;
       const m=milAt(nx,ny),tw=townAt(nx,ny);let end=false,cap=null;
       if(m&&isEnemy(m.team,u.team))continue;
-      if(tw&&isEnemy(tw.owner,u.team)){if(!ut.civ&&(!ut.ranged||ut.ma)&&(!ut.noCap||(ut.raze&&tw.owner==='p'))&&ut.a>0&&!m){end=true;cap='town';}else continue;}
+      if(tw&&isEnemy(tw.owner,u.team)){if(!ut.civ&&(!ut.noCap||(ut.raze&&tw.owner==='p'))&&ut.a>0&&!m){end=true;cap='town';}else continue;}
       if(!m&&!end){const cv=civsAt(nx,ny);if(cv.length&&isEnemy(cv[0].team,u.team)){if(!ut.civ&&ut.a>0){end=true;cap='civ';}else continue;}}
       const zoc=zocAt(nx,ny,u.team);
       const pv=res.get(ni);if(pv&&(pv.start||pv.rem>=nr))continue;
@@ -1034,7 +1078,7 @@ function exploreSite(u){
   const st=seatTown(),net=st?netOf(st):null;
   const opts=[['res',3],['gold',3],['map',2],['unit',kind==='village'?3:1],['tech',kind==='ruin'?3:1],['horde',0]];
   let tot=opts.reduce((a,o)=>a+o[1],0),r=Math.random()*tot,pickd='gold';for(const[k,w]of opts){r-=w;if(r<0){pickd=k;break;}}
-  const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';let msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
+  const place=kind==='village'?'A friendly village':'Ancient ruins',es=kind==='village'?'s':'';if(inTutorial())pickd='res';let msg='',got='',pic='',say='';const gold=()=>{G.gold+=30;got='+30 gold';pic='gain_gold';say=`${place} hold${es} a cache of coins.`;};
   if(pickd==='res'){const g={f:20,w:20,s:10,o:5};if(net){const cap=netCap(net);for(const k of RES)net.stock[k]=Math.min(cap,net.stock[k]+g[k]);}else for(const k of RES)G.camp[k]+=g[k];got='+20 food, +20 wood, +10 stone, +5 ore';pic='gain_res';say=`${place} share${es} what was stored there.`;msg=`${place} give${es} you 20 food, 20 wood, 10 stone and 5 ore.`;}
   else if(pickd==='gold'){gold();msg=`${place} hold${es} a cache of 30 gold.`;}
   else if(pickd==='map'){for(const[x,y]of within(u.x,u.y,5))T(x,y).explored=true;got='A map of the land';pic='gain_map';say=`${place} show${es} you what lies nearby.`;msg=`${place} show${es} you a map of the land around it.`;}
@@ -1223,7 +1267,7 @@ function doAttack(att,def,ranged){
     if(att.hp>0){addWin(att);if(att.team==='p'&&G.known.has('p:wardrums'))att.drumNext=true;
       if(!ranged&&!milAt(dx,dy)){att.x=dx;att.y=dy;
         for(const cv of civsAt(dx,dy))if(cv.team!==att.team){removeUnit(cv);if(cv.team==='p')G.lost=(G.lost||0)+1;if(cv.team==='p')logMsg(`Your ${UT[cv.type].n.toLowerCase()} was killed.`,'bad');}
-        cryptCheck(att);const tw=townAt(dx,dy);if(tw&&isEnemy(tw.owner,att.team)&&(!UT[att.type].ranged||UT[att.type].ma)){if(!UT[att.type].noCap)captureTown(tw,att);else if(UT[att.type].raze&&tw.owner==='p')razeTown(tw,att);}}}
+        cryptCheck(att);const tw=townAt(dx,dy);if(tw&&isEnemy(tw.owner,att.team)){if(!UT[att.type].noCap)captureTown(tw,att);else if(UT[att.type].raze&&tw.owner==='p')razeTown(tw,att);}}}
   }
   if(att.hp<=0){killUnit(att,def);if(def.hp>0)addWin(def);}
   if(att.team==='p'||def.team==='p')tellStory('fight');
@@ -1245,7 +1289,7 @@ function foundTown(u){
   const err=siteCheck(u.x,u.y);if(err){toast(err);return;}
   const first=!G.founded;const id=newTownId();
   const name=TOWN_NAMES[G.nameI++%TOWN_NAMES.length];
-  const t={id,name,owner:'p',x:u.x,y:u.y,pop:first?2:1,growth:0,cap:false,bld:[],queue:[],focus:'bal',orig:null,net:-1,worked:[],seat:first,wasCap:false};
+  const t={id,name,owner:'p',x:u.x,y:u.y,pop:first?inTutorial()?3:2:1,growth:0,cap:false,bld:[],queue:[],focus:'bal',orig:null,net:-1,worked:[],seat:first,wasCap:false};
   G.towns.push(t);const tl=T(u.x,u.y);tl.town=id;tl.imp=null;tl.pill=false;
   if(first){G.pending[id]=G.camp;G.founded=true;logMsg(`${name} is founded. The ships' stores are unloaded into it. From now on every unit eats 1 food a turn.`,'good');}
   else logMsg(`${name} is founded.`,'good');
@@ -1317,7 +1361,7 @@ function removeTown(t){T(t.x,t.y).town=0;G.towns.splice(G.towns.indexOf(t),1);if
 function spawnCounter(civ,t){
   const ts=G.towns.filter(o=>o.owner===civ);if(!ts.length)return;
   const src=ts.sort((a,b)=>dist(a.x,a.y,t.x,t.y)-dist(b.x,b.y,t.x,t.y))[0];
-  const n=1+rnd(2)+(G.dread>=25?1:0);let made=0;
+  const n=guideOn()?1:1+rnd(2)+(G.dread>=25?1:0);let made=0;
   for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(garrisonType(civ),civ,s[0],s[1],{role:'counter',target:t.id});made++;}
   if(made)logMsg(`${CIV[civ].n} swear to retake ${t.name}. A force gathers at ${src.name}.`,'bad');
 }
@@ -1508,7 +1552,7 @@ function aiAct(u){
   if(u.role==='garrison'&&!homeOk){if(home&&home.owner==='p'){u.role='counter';u.target=home.id;}else{const n=nearestOwnTown(u);if(n)u.home=n.id;else u.role='raider';}}
   if((u.role==='raider'||u.role==='counter')&&u.hp<=4){const h=nearestOwnTown(u);if(h){if(dist(u.x,u.y,h.x,h.y)<=1){u.role='garrison';u.home=h.id;}else{aiMoveToward(u,h.x,h.y);return;}}}
   if(u.role==='garrison'){
-    const h=townById(u.home);
+    const h=townById(u.home);if(u.still&&guideOn())u.stop=true;
     if(aiTryAttack(u,h,0.5))return;
     const inTown=milAt(h.x,h.y);
     if(!inTown){aiMoveToward(u,h.x,h.y);return;}
@@ -1518,7 +1562,7 @@ function aiAct(u){
   if(aiTryAttack(u,null,u.role==='dread'?-50:0.5))return;
   if(u.role==='raider'){
     u.age++;if(u.age>16&&u.team!=='barb'&&u.team!=='undead'){const h=nearestOwnTown(u);if(h){u.role='garrison';u.home=h.id;}return;}
-    const ut=UT[u.type],canTake=!ut.civ&&(!ut.ranged||ut.ma)&&(!ut.noCap||ut.raze);
+    const ut=UT[u.type],canTake=!ut.civ&&(!ut.noCap||ut.raze);
     let tg=null;
     if(canTake){let bd=12;for(const tw of pTowns())if(!milAt(tw.x,tw.y)){const d=dist(u.x,u.y,tw.x,tw.y);if(d<bd){bd=d;tg=T(tw.x,tw.y);}}}
     if(!tg){let bd=7;for(const w of G.units)if(w.team==='p'&&UT[w.type].civ&&!milAt(w.x,w.y)){const d=dist(u.x,u.y,w.x,w.y);if(d<bd){bd=d;tg=T(w.x,w.y);}}}
@@ -1576,7 +1620,7 @@ function spawnRaid(civ){
   // the first two raids are always a single unit; later ones depend on the sending town's strength
   G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=2?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0);let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
-  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(pick(types),civ,s[0],s[1],{role:'raider'});made++;}
+  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(civ==='iron'&&G.due&&G.due.length?G.due.shift():pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
 }
 
@@ -1631,7 +1675,7 @@ async function alarmTour(wait){
     await alarmPan(alarmPts(g),run);if(!live())break;alarmShow(g);await sleep(1700);if(live())ALARM.q.shift();}
   if(run!==ALARM.run)return;
   const b=ALARM.back;if(live()&&b){ALARM.back=null;if(b.z===cam.z)await camGlide(b.x,b.y,run);}
-  if(run===ALARM.run)ALARM.on=false;} // a message that opened meanwhile leaves the rest for when it closes
+  if(run===ALARM.run){ALARM.on=false;if(guideOn()){stepKey='';guide();}}} // the warning may have cut off the guide's own move to its next step. A message that opened meanwhile leaves the rest for when it closes
 function alarmStop(){ALARM.run++;ALARM.on=false;ALARM.q=[];ALARM.back=null;}
 function alarmShow(g,all){ALARM.show={text:alarmText(g),until:performance.now()+2600};ALARM.rings={ids:new Set((all||[g]).flatMap(o=>o.us.map(q=>q.u.id))),t0:performance.now()};alarmChip();kick();setTimeout(alarmChip,2650);}
 function alarmPan(pts,run){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),mid=i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2;
@@ -1661,14 +1705,29 @@ function canStillAct(u){
   const ut=UT[u.type];if(ut.a>0)for(const e of G.units){if(e.team==='p'||UT[e.type].civ||!T(e.x,e.y).vis)continue;const d=dist(u.x,u.y,e.x,e.y);if(d>=1&&d<=Math.max(1,rangeOf(u))&&(!ut.ranged||shotLOS(u.x,u.y,e.x,e.y)))return true;}
   return false;
 }
+// what a unit can still do this turn: move, attack, or work where it stands
+function canDo(u){if(canStillAct(u))return true;if(u.mv<=0||u.stop)return false;
+  if(u.type==='settler')return!siteCheck(u.x,u.y);
+  if(u.type==='worker')return Object.keys(ORD).some(k=>{if(!G.known.has('o:'+k)||!orderAvail(u,k))return false;const c=orderCost(k,u);return!c||!!payTownFor(u,c);});
+  return canPlayerPillage(u);}
+// worked out at each refresh, so the ready dots, the greyed units and the End turn count always agree
+let READY=new Set();
+const markReady=()=>{READY=new Set(G?G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&canDo(u)).map(u=>u.id):[]);};
+const fmtMv=v=>{const n=Math.round(v*3),w=Math.floor(n/3),r=['','\u2153','\u2154'][n%3];return(w||!r?w:'')+r;};
+const mvLeft=u=>`${fmtMv(u.mv)}${u.mv<1?' of a move':u.mv>1?' moves':' move'}`;
+const MOVE_COSTS='Each step uses up moves: 1 on open ground, 2 into forest or hills, 1 more to cross a river, and only \u2153 along a road.';
+// some of a move is left, but every hex around costs more than that
+function partMove(u){return u.team==='p'&&!UT[u.type].structure&&!u.order&&!u.stop&&u.mv>0&&u.mv<unitMax(u)&&nbrs(u.x,u.y).every(([x,y])=>moveCost(u.x,u.y,x,y,'p')>u.mv+1e-9);}
+const partNote=u=>partMove(u)?`<p class="m"><b>${READY.has(u.id)?'No more moving this turn.':'Done for this turn.'}</b> ${mvLeft(u)} left is too little for any hex here. ${MOVE_COSTS}</p>`:'';
+const leftTxt=u=>canStillAct(u)?partMove(u)?'can still attack':`has ${mvLeft(u)} left`:u.type==='worker'?'can still build here':u.type==='settler'?'can found a town here':'can still pillage here';
 function pendingOrders(){
-  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.fort&&!u.goto&&canStillAct(u));
+  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.fort&&!u.goto&&canDo(u));
   return{us,ts:[]};
 }
 async function endTurn(force){
   if(G.win&&!BUSY&&$('modal').hidden){showEnding();return;}
   if(BUSY||G.over||!$('modal').hidden)return;
-  if(!force){const{us,ts}=pendingOrders();if(us.length||ts.length){showPending(us,ts);return;}}
+  if(!force&&!(guideOn()&&STEP&&STEP.btn==='end')){const{us,ts}=pendingOrders();if(us.length||ts.length){showPending(us,ts);return;}}
   // worker progress
   for(const u of G.units.slice())if(u.team==='p'&&u.order){const o=u.order;if(o.x!==u.x||o.y!==u.y){refundOrder(u);continue;}o.left--;if(o.left>0)markWork(T(u.x,u.y),o);
     if(o.left<=0){const t=T(u.x,u.y);
@@ -1684,7 +1743,7 @@ async function endTurn(force){
       const c=combatCalc(tw,e,true);const s=Math.min(e.hp,c.dmg)+(c.dmg>=e.hp?6:0)-(e.type==='titan'?0:0);if(s>bs){bs=s;best=e;}}
     if(best){doAttack(tw,best,true);if(G.over){refresh();return;}}}
   updateVision();
-  alarmStop();alarmKnown();ALARM.home={x:cam.x,y:cam.y,z:cam.z};ALARM.struck=false;BUSY=true;alarmChip();$('endBtn').textContent='Enemy turn…';$('endBtn').disabled=true;
+  alarmStop();alarmKnown();ALARM.home={x:cam.x,y:cam.y,z:cam.z};ALARM.struck=false;BUSY=true;alarmChip();guide();$('endBtn').textContent='Enemy turn…';$('endBtn').disabled=true;
   try{await enemyPhase();}catch(e){reportError('enemy turn',e);}finally{BUSY=false;ALARM.home.x1=cam.x;ALARM.home.y1=cam.y;}
   if(G.over){refresh();return;}
   try{upkeepPhase();}catch(e){reportError('upkeep',e);}
@@ -1692,7 +1751,7 @@ async function endTurn(force){
   G.turn++;
   try{startTurn();}catch(e){reportError('start of turn',e);refresh();}
 }
-function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 1, 27 Dec 2026).`;
+function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 2, 29 Dec 2026).`;
   try{logMsg(msg,'bad');renderLog();}catch(_){}
   G.errLog=(G.errLog||[]);G.errLog.push(where+': '+(e&&e.stack||e));}
 function upkeepPhase(){
@@ -1717,7 +1776,7 @@ function upkeepPhase(){
   }
   // garrisons
   for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'&&t.garAt&&G.turn+1>=t.garAt){t.garAt=0;if(t.pop>=2&&!milAt(t.x,t.y)){const g=spawn(garrisonType(t.owner),t.owner,t.x,t.y,{role:'garrison',home:t.id});if(T(t.x,t.y).vis)logMsg(`${CIV[t.owner].n} raised a ${UT[g.type].n.toLowerCase()} to hold ${t.name}.`,'bad');}}
-  for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'){t.garTimer=(t.garTimer||0)+1;if(t.garTimer>=10){t.garTimer=0;const n=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;if(n<t.garCap)spawnGarrison(t);}}
+  for(const t of G.towns)if(t.owner!=='p'&&t.owner!=='dread'){t.garTimer=(t.garTimer||0)+1;if(t.garTimer>=(t.owner==='ashen'?DIFF.ashenGarrisonEvery:DIFF.garrisonEvery)){t.garTimer=0;const n=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;if(n<t.garCap)spawnGarrison(t);}}
   // the rear city sends a soldier to whichever sister city is shortest of defenders
   {const r=G.towns.find(t=>t.rear&&t.owner==='iron');if(r){r.sendT=(r.sendT||0)+1;if(r.sendT>=DIFF.reinforceEvery){
     const short=t=>t.garCap-G.units.filter(u=>u.home===t.id&&u.role==='garrison').length,to=G.towns.filter(t=>t.owner==='iron'&&t!==r&&short(t)>0).sort((a,b)=>short(b)-short(a))[0];
@@ -1737,7 +1796,7 @@ function upkeepPhase(){
       if(G.units.filter(u=>u.team==='undead'&&u.crypt&&u.crypt.x===c.x&&u.crypt.y===c.y).length>=5)continue;
       const s=freeNear(c.x,c.y,1,'undead');if(s){const ty=c.n%3===0?'wight':'skel';spawn(ty,'undead',s[0],s[1],{role:'raider',age:0,crypt:{x:c.x,y:c.y}});if(T(c.x,c.y).vis)logMsg(`A ${UT[ty].n.toLowerCase()} climbs out of the crypt.`,'bad');}}}
   // raids
-  if(G.turn+1>=G.raidAt.ashen&&G.towns.some(t=>t.owner==='ashen')){spawnRaid('ashen');G.raidAt.ashen=G.turn+1+Math.max(6,DIFF.raidGap-2+rnd(6)-Math.floor(G.dread/20));}
+  if(G.turn+1>=G.raidAt.ashen&&G.towns.some(t=>t.owner==='ashen')){spawnRaid('ashen');G.raidAt.ashen=G.turn+1+Math.max(6,DIFF.ashenRaidGap-2+rnd(6)-Math.floor(G.dread/20));}
   if(G.ironActive&&G.raidAt.iron&&G.turn+1>=G.raidAt.iron&&G.towns.some(t=>t.owner==='iron')){spawnRaid('iron');G.raidAt.iron=G.turn+1+Math.max(7,DIFF.raidGap-1+rnd(6)-Math.floor(G.dread/20));}
   else if(G.ironActive&&!G.raidAt.iron)G.raidAt.iron=G.turn+6;
   // titan and guardians
@@ -1813,7 +1872,7 @@ function startTurn(){
 }
 // once a game: explain why units are losing health away from the roads. If another message is open, it waits a turn
 function supplyWarning(){
-  if(G.flags.supply||G.over||!$('modal').hidden)return;
+  if(G.flags.supply||G.over||guideOn()||!$('modal').hidden)return;
   const lim=G.known.has('p:forage')?6:3,us=G.units.filter(u=>u.team==='p'&&u.oos>lim&&!G.supply[idx(u.x,u.y)]);if(!us.length)return;
   G.flags.supply=true;const u=us[0],n=UT[u.type].n.toLowerCase(),many=us.length>1;
   showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);},'supply');
@@ -1833,7 +1892,7 @@ function towerForecast(){
   return null;}
 const towerWhen=f=>f.n===1?'when you end this turn':`in ${f.n} turns`;
 const towerLack=f=>f.stone&&f.gold?'stone and gold':f.stone?'stone':'gold';
-// the town on the seat's network that would gain the most stone (or wood) by switching to Wood & stone
+// the town on the seat's network that would gain the most stone (or wood) by switching to Materials
 function focusTown(r){const n=netOf(seatTown()),sum=()=>n.towns.reduce((a,id)=>a+townOutput(townById(id))[r],0),was=sum();let best=null;
   for(const id of n.towns){const t=townById(id),f=t.focus;if(f==='prod')continue;t.focus='prod';assignTiles();const d=Math.round((sum()-was)*10)/10;t.focus=f;if(d>0&&(!best||d>best.d))best={t,d};}
   assignTiles();return best;}
@@ -1852,7 +1911,7 @@ function towerWarning(wait){
   if(fell)h+=`<p>You couldn't pay their upkeep last turn, so <b>every tower lost 3 HP</b>.${f?'':' You can pay again now, so they will mend 3 HP a turn.'}</p>`;
   if(f){const need=[];if(f.stone)need.push(`You have <b>${Math.floor(st.s)} stone</b> and your towns bring in ${r1(f.inc)} a turn.`);if(f.gold)need.push(`You have <b>${Math.floor(G.gold)} gold</b> and ${f.gi<0?`lose ${r1(-f.gi)}`:`gain ${r1(f.gi)}`} a turn before paying for towers.`);
     h+=`<p>Your ${many?`${f.towers} towers cost`:'tower costs'} ${f.towers} stone and ${f.towers} gold a turn. ${need.join(' ')}</p><p>${fell&&f.n===1?`<b>You are still short of ${towerLack(f)}</b>, so ${many?'they lose':'it loses'} another 3 HP when you end this turn.`:`<b>The ${towerLack(f)} for ${many?'them':'it'} runs out ${towerWhen(f)}.</b> ${many?'Each tower':'The tower'} then loses 3 HP every unpaid turn.`}</p>`;
-    if(f.stone)h+=`<p>${best?`Set <b>${best.t.name}</b> to Wood & stone for ${best.d} more stone a turn.`:'Have a builder improve hills or a rock deposit for a town to work, and hold off on building with stone.'}</p>`;
+    if(f.stone)h+=`<p>${best?`Set <b>${best.t.name}</b> to Materials for ${best.d} more stone a turn.`:'Have a builder improve hills or a rock deposit for a town to work, and hold off on building with stone.'}</p>`;
     if(f.gold)h+=`<p>Hold off on spending gold. Bigger towns, roads between towns, mines and pastures all bring in more.</p>`;}
   logMsg(f?`The ${towerLack(f)} for your towers runs out ${towerWhen(f)}.`:'Your towers went unpaid last turn. They can be paid again now.',f?'bad':'');renderLog();
   showInfo(fell?'Your towers are crumbling':`Your towers need ${towerLack(f)}`,h,best?`Show me ${best.t.name}`:undefined,best?()=>showTown(best.t):undefined,'p:masonry');
@@ -1884,12 +1943,12 @@ function palWarning(wait){
   if(fell)h+=`<p>You couldn't pay their upkeep last turn. <b>A palisade rots away after 3 unpaid turns in a row.</b>${f?'':' You can pay again now, so they are safe.'}</p>`;
   if(f){h+=`<p>Your ${many?`${f.pals} palisades cost`:'palisade costs'} ${f.pals} wood a turn. You have <b>${Math.floor(netOf(seatTown()).stock.w)} wood</b> and your towns bring in ${Math.round(f.inc*10)/10} a turn.</p>`;
     h+=fell&&f.n===1?`<p><b>You are still short of wood</b>, so this turn goes unpaid too.</p>`:`<p><b>The wood for ${many?'them':'it'} runs out ${towerWhen(f)}.</b>${fell?'':` ${many?'Each palisade':'The palisade'} rots away after 3 unpaid turns in a row.`}</p>`;
-    h+=`<p>${best?`Set <b>${best.t.name}</b> to Wood & stone for ${best.d} more wood a turn.`:'Have a town work a forest, and hold off on building with wood.'}</p>`;}
+    h+=`<p>${best?`Set <b>${best.t.name}</b> to Materials for ${best.d} more wood a turn.`:'Have a town work a forest, and hold off on building with wood.'}</p>`;}
   logMsg(f?`The wood for your palisades runs out ${towerWhen(f)}.`:'Your palisades went unpaid last turn. They can be paid again now.',f?'bad':'');renderLog();
   showInfo(fell?'Your palisades are rotting':'Your palisades need wood',h,best?`Show me ${best.t.name}`:undefined,best?()=>showTown(best.t):undefined,'palisade');
 }
 function checkEnd(){
-  if(G.over)return;
+  if(G.over||inTutorial())return;
   const towns=pTowns().length,settlers=G.units.some(u=>u.team==='p'&&u.type==='settler');
   if(G.founded&&!towns&&!settlers){endGame(false,'The colony falls',`<p>Your last town has fallen and no settlers remain. The continent swallows the colony.</p>`);return;}
   if(!G.founded&&!settlers){endGame(false,'The colony falls',`<p>Your settler was lost before a town was founded.</p>`);return;}
@@ -1999,7 +2058,10 @@ function rightClickHex(x,y){
   if(u.x===x&&u.y===y){u.goto=null;refresh();return;}
   {const v=swapMate(u,x,y);if(v){if(swapUnits(u,v)){logMsg(`Your ${UT[u.type].n.toLowerCase()} and ${UT[v.type].n.toLowerCase()} traded places.`);afterPlayerMove();}return;}}
   const t=T(x,y);if(!t.explored||TER[t.t].mv===Infinity){toast("Can't go there");return;}
-  {const tw=townAt(x,y),ut=UT[u.type];if(tw&&isEnemy(tw.owner,u.team)&&(ut.civ||(ut.ranged&&!ut.ma)||ut.noCap||!ut.a)&&dist(u.x,u.y,x,y)<=2){toast(`Your ${ut.n.toLowerCase()} can't take towns${ut.ranged&&!ut.ma?': ranged units and casters only attack from a distance':''}. Clear any defender, then move a melee unit (spearman, axeman, knight...) in.`);return;}}
+  {const tw=townAt(x,y),ut=UT[u.type],n=ut.n.toLowerCase();if(tw&&isEnemy(tw.owner,u.team)&&dist(u.x,u.y,x,y)<=2){
+    if(ut.civ||ut.noCap||!ut.a){toast(`Your ${n} can't take towns. Kill any defender, then move a soldier in.`);return;}
+    if(!milAt(x,y)&&(u.mv<=0||u.stop)){toast(`${tw.name} has no defender, but your ${n} is done for this turn. Move in next turn, or send another soldier now.`,4000);return;}
+    if(milAt(x,y)&&ut.ranged){toast(`${tw.name} still has a defender. Once it is dead, any soldier can move in, your ${n} too.`,4000);return;}}}
   if(distField(i,'p')[idx(u.x,u.y)]>=1e9){toast('No path there');return;}
   u.goto={x,y};u.sleep=false;u.fort=false;stepGoto(u);afterPlayerMove();
 }
@@ -2024,8 +2086,9 @@ function clickHex(x,y){
   const ci=G.sel?list.findIndex(s=>s.kind===G.sel.kind&&s.id===G.sel.id):-1;
   G.sel=list[(ci+1)%list.length];refresh();
 }
-function nextUnit(quiet){
-  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.goto&&canStillAct(u));
+function nextUnit(quiet){if(quiet&&guideOn())return; // the guide points to who is next
+
+  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.goto&&canDo(u));
   if(!us.length){if(!quiet)toast(TX('No units waiting for orders. Press Enter to end the turn.','No units waiting for orders. Tap End turn.'));return;}
   const cur=selUnit();const i=cur?us.indexOf(cur):-1;const n=us[(i+1)%us.length];G.sel={kind:'unit',id:n.id};centerOn(n.x,n.y,true);refresh();pingUnit(n);
 }
@@ -2108,6 +2171,7 @@ function act(a){
   else if(a==='pillage'&&u){playerPillage(u);}
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
+  else if(a==='builds')showBuilds();
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
   else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codbeta-askjobs')!=='0')){const c=orderCost(k,u),had=unfinished(u.x,u.y,k);showModal(withArt(k,`<h2>${had?`Finish the ${ORD[k].n.toLowerCase()}`:ORD[k].n}?</h2><p>${had?`${wipTxt(had)[0].toUpperCase()+wipTxt(had).slice(1)}, and already paid for. `:c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">${had?'Finish it':'Build'}</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codbeta-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
@@ -2143,9 +2207,9 @@ function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<di
 function showKeepRaze(){
   const pc=G.pendingCapture,t=townById(pc.town);
   const burst={f:12*t.pop,w:12*t.pop,s:6*t.pop,o:4*t.pop},bg=10*t.pop;
-  showModal(withArt('taken/'+pc.civ,`<h2>${t.name} is yours</h2><p>${pc.wasCap?'The Ashen capital falls. ':''}Keep the town or raze it? ${CIV[pc.civ].n} are just as angry either way.</p>
+  showModal(withArt('taken/'+pc.civ,`<h2>${t.name} is yours</h2><p>${inTutorial()?'You won the fight, and the town is yours to keep.':`${pc.wasCap?'The Ashen capital falls. ':''}Keep the town or raze it? ${CIV[pc.civ].n} are just as angry either way.`}</p>${guideOn()?'<p class="hint">This is your reward for winning. <b>Keep it</b>: a second town trains more soldiers for you.</p>':''}
   <button class="choice" data-m="keep"><b>Keep it.</b> It joins you at population ${Math.max(1,t.pop-1)}${t.wall?` with its walls (+${t.wall*100}% defense)`:''}${G.tiles.some(o=>o.mana&&o.imp==='temple'&&dist(o.x,o.y,t.x,t.y)<=1)?', and its temple on the mana site next door starts giving you mana':''}. Its civilization will try to retake it.</button>
-  <button class="choice" data-m="raze"><b>Raze it.</b> Gain ${costStr(burst)} and ${bg} gold, and lower Dread by 3. The town is gone, but you can settle the spot later.</button>`),v=>{
+  ${inTutorial()?'':`<button class="choice" data-m="raze"><b>Raze it.</b> Gain ${costStr(burst)} and ${bg} gold, and lower Dread by 3. The town is gone, but you can settle the spot later.</button>`}`),v=>{
     if(v==='keep'){t.pop=Math.max(1,t.pop-1);logMsg(`You keep ${t.name}.`,'good');G.sel={kind:'town',id:t.id};}
     else{const st=pTowns().filter(o=>o!==t).sort((a,b)=>b.pop-a.pop)[0];const n=st?netOf(st):null;let over=0;
       if(n){const cap=netCap(n);for(const r of RES){const v=n.stock[r]+burst[r];over+=Math.max(0,v-cap);n.stock[r]=Math.min(cap,v);}}else over=RES.reduce((a,r)=>a+burst[r],0);
@@ -2159,10 +2223,10 @@ function showKeepRaze(){
 function showTechPick(civ,wasCap){
   const pool=G.pools[civ];let extra='';if(!pool){checkEnd();return;}
   if(wasCap&&civ==='ashen'&&!G.known.has('p:wardrums')){G.known.add('p:wardrums');extra=`<p><b>Signature tech: War drums.</b> ${PERK.wardrums.desc}.</p>`;logMsg('Signature tech learned: War drums.','tech');}
-  const opts=G.techOffer&&G.techOffer.civ===civ?G.techOffer.opts:pool.slice().sort(()=>Math.random()-.5).slice(0,3);
+  const opts=G.techOffer&&G.techOffer.civ===civ?G.techOffer.opts:(inTutorial()?pool.slice():pool.slice().sort(()=>Math.random()-.5)).slice(0,3);
   if(opts.length)G.techOffer={civ,opts,wasCap:false};
   if(!opts.length){const st=seatTown();if(st){const n=netOf(st);n.stock.w+=20;n.stock.s+=20;}showInfo('Nothing left to learn',extra+`<p>This civilization has nothing new to teach you. You loot 20 wood and 20 stone instead.</p>`,undefined,undefined,'nothing');checkEnd();return;}
-  showModal(`<h2>Spoils of conquest</h2>${extra}<p>Pick one thing to learn from ${CIV[civ].n}. The others stay for their next town.</p>`+
+  showModal(`<h2>Spoils of conquest</h2>${extra}<p>Pick one thing to learn from ${CIV[civ].n}. The others stay for their next town.${guideOn()?' There is no wrong choice.':''}</p>`+
     opts.map(k=>`<button class="choice pic" data-m="${k}">${thumb(k)}<span><b>${techName(k)}</b> <span class="m">(${techKind(k)})</span><br>${techDesc(k)}</span></button>`).join('')+`<div class="row"><button data-m="peek">Look at the map first</button></div>`,v=>{
       if(v==='peek'){closeModal();showPeek();return;}
       G.techOffer=null;hidePeek();G.known.add(v);pool.splice(pool.indexOf(v),1);logMsg(`Learned from conquest: ${techName(v)}.`,'tech');closeModal();checkEnd();});
@@ -2171,7 +2235,7 @@ function showPeek(){let b=document.getElementById('peekBtn');if(!b){b=document.c
     b.addEventListener('click',()=>{if(G.techOffer)showTechPick(G.techOffer.civ,false);});document.body.appendChild(b);}b.hidden=false;}
 function hidePeek(){const b=document.getElementById('peekBtn');if(b)b.hidden=true;}
 function helpHtml(){const rows=PLAYER_UNITS.map(k=>{const u=UT[k];return`<tr><td>${u.n}</td><td>${u.a}/${u.d}</td><td>${u.ranged?u.r+(u.caster?' (spell)':''):u.a?'1':'-'}</td><td>${u.mv}</td><td>${UPG[k]?UT[UPG[k]].n:''}</td></tr>`;}).join('');
-return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</button></div>
+return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</button></div>
 <div class="cols">
 <section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing The Sleeper</b> in the Dread Heart (far east).</p></section>
 <section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>One unit per hex:</b> units can pass through each other but not stop together. ${TX('Right-click','Double-tap')} a neighboring unit to swap places if both have moves left. A town shelters one soldier and one builder or settler, listed in its panel. A builder can enter a tower to repair it.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
@@ -2190,27 +2254,28 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 <li>Roads, farms and mines as before; lumber camps, quarries and pastures are learned from the Ashen Clans.</li></ul></section>
 <section><h3>Moving</h3><ul><li>Grass, plains 1 move. Forest, hills 2. Mountains and sea: impassable. Crossing a river +1.</li><li>Roads: moves between two of your road hexes cost 1/3. Enemy-colored roads give you no bonus until you take the town that controls them.</li><li>A unit with full moves can always step 1 hex. You must stop next to an enemy.</li><li>One military unit (or tower) per hex, plus one settler or builder.</li></ul></section>
 <section><h3>Combat</h3><ul><li>Damage = 4 x attack / defense (±1). In melee the defender strikes back for 3 x defense / attack.</li><li>Attack: +15% per other friendly unit next to the target. Across a river: -25%.</li><li>Defense: forest +25%, hills +50%, fortified +25%, palisade +75%, next to your palisade +25%, town walls +50 to +100%.</li><li>Spearmen and pikemen get x2 defense against wolf riders and knights.</li><li>Ranged attacks deal 3 x attack / defense instead of 4, and take no counterattack. Beyond 1 hex they need a clear line: forest, hills, mountains and towns block it (from hills you see over forest and hills).</li><li><b>Ranks:</b> Veteran at 2 kills (+20%), Elite at 5 (+40%).</li></ul></section>
-<section><h3>Founding and towns</h3><ul><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
+<section><h3>Founding and towns</h3><ul><li><b>Taking a town:</b> kill its defender, then move any soldier in. Bowmen, crossbowmen, shamans and wizards can do it too, but not scouts. Enemies can take yours the same way, so leave a guard in each town.</li><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 3 stone, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
 <section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him or strike him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (wraiths on giant spiders; mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
 <section><h3>Dread</h3><ul><li><b>Signs of waking:</b> from Dread ${DIFF.signDread}, or once every Ashen and Iron Reach town has fallen, The Sleeper troubles your lands every ${DIFF.signGap[0]} turns, then every ${DIFF.signGap[1]} (Dread 75) and ${DIFF.signGap[2]} (Dread 90). You get ${DIFF.signWarn} turns of warning, and a tremor or flood is marked on the map. A <b>tremor</b> breaks palisades, roads and fields and takes ${DIFF.signTower} HP from towers and ${DIFF.signUnit} from units. A <b>flood</b> washes out roads by a river. The <b>dead rise</b> around one of your towns, with no word of which, and burn it if nobody holds it. They stop once The Sleeper wakes.</li><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>${DIFF.signDread}:</b> signs of waking begin. <b>100:</b> gates open near your towns. <b>100:</b> The Sleeper wakes.</li></ul></section>
-<section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> this sheet</p></section>
+<section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> Field Guide</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
   const row=(lbl,sub,v)=>`<button class="choice" data-m="${v}"><b>${lbl}</b> <span class="m">${sub}</span></button>`;
   let h=`<h2>Units still have moves</h2>`;
-  h+=us.map(u=>row(UT[u.type].n,`has ${Math.round(u.mv*10)/10} move${u.mv===1?'':'s'} left`,'u'+u.id)).join('');
+  h+=us.map(u=>row(UT[u.type].n,leftTxt(u),'u'+u.id)).join('');
   h+=`<p class="m">Pick one to go to it. Fortify or skip units you want to hold.</p><div class="row"><button data-m="end">End turn anyway</button><button data-m="close">Back</button></div>`;
   showModal(h,v=>{closeModal();if(v==='end'){endTurn(true);return;}
     if(v[0]==='t'){const t=townById(+v.slice(1));if(t){G.sel={kind:'town',id:t.id};centerOn(t.x,t.y,true);}}
     else if(v[0]==='u'){const u=G.units.find(x=>x.id===+v.slice(1));if(u){G.sel={kind:'unit',id:u.id};centerOn(u.x,u.y);pingUnit(u);}}
     refresh();});
 }
-function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols'))closeModal();return;}showModal(helpHtml());}
+function toggleHelp(){if(!$('modal').hidden){if($('modalCard').querySelector('.cols,.fg'))closeModal();return;}showField();}
 let toastEnd=-1e9;function toast(msg,ms=2500){const tip=$('tip');tip.hidden=false;tip.innerHTML=msg.startsWith('<div')?msg:`<b>${msg}</b>`;mountArt(tip);tip.style.left='12px';tip.style.top='12px';toastEnd=performance.now()+ms-100;alarmChip();setTimeout(()=>{if(performance.now()>toastEnd)tip.hidden=true;},ms);}
 
 // ================= rendering =================
-const cv=$('cv');let ctx=cv.getContext('2d');
+let cv=$('cv'),ctx=cv.getContext('2d');
+let PIC=false; // painting a picture for the Field Guide, not the live map
 let cam={x:0,y:0,z:1};const BASE=30;let hover=null;
 const SZ=()=>BASE*cam.z;
 function w2s(x,y){const[px,py]=centerPx(x,y);return[px*SZ()-cam.x,py*SZ()*VK-cam.y];}
@@ -2240,7 +2305,7 @@ function drawFolk(n,x,y,s,w){const q=s*1.5/108;ctx.save();ctx.translate(x,y);ctx
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
 // one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
-const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
+const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(!READY.has(u.id)||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 // a tower goes down before the builder on its hex, whichever is newer
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x||!!UT[b.type].structure-!!UT[a.type].structure;
@@ -2298,6 +2363,7 @@ function draw(){
     for(const[x,y]of within(G.heart.x,G.heart.y,TITAN_WAKE_R)){if(!T(x,y).explored)continue;const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(176,92,255,.22)';ctx.fill();ctx.strokeStyle='rgba(214,150,255,.7)';ctx.lineWidth=1.5;ctx.stroke();}
     const[hx,hy]=w2s(G.heart.x,G.heart.y);const g=ctx.createRadialGradient(hx,hy,0,hx,hy,s*1.7);g.addColorStop(0,'rgba(200,120,255,.75)');g.addColorStop(1,'rgba(176,92,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,s*1.7,0,7);ctx.fill();
     TAGS.heart=[hx,hy-s*(VK<1?1.7:1.4)];}}
+  if(PIC){drawPic(s,sel,stown);return;}
   trackMoves();stepBattles();drawFlashes(s);for(const u of standing()){if(!T(u.x,u.y).vis)continue;drawUnit(u,s,u===sel);}drawTargets(s);flushMarks();flushTags();if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
   drawSignLabel(s);
@@ -2311,7 +2377,7 @@ function draw(){
       if(n&&!n.start){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();let c=n;let[px,py]=w2s(c.x,c.y);ctx.moveTo(px,py);while(c.prev>=0){c=REACH.get(c.prev);[px,py]=w2s(c.x,c.y);ctx.lineTo(px,py);}ctx.stroke();ctx.setLineDash([]);}}}
   drawBattles(s);
   drawJoins(s);
-  drawAlarm(s);
+  drawAlarm(s);drawGuide(s);
   // floaters
   const now=performance.now();for(let i=floaters.length-1;i>=0;i--){const f=floaters[i];const age=(now-f.t0)/1200;if(age>1){floaters.splice(i,1);continue;}const[cx,cy]=w2s(f.x,f.y);ctx.globalAlpha=1-age;ctx.fillStyle=f.color;ctx.font=`700 ${Math.max(13,s*.6)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.lineWidth=5;ctx.strokeText(f.text,cx,cy-s*.6-age*s*.8);ctx.lineJoin='miter';ctx.fillText(f.text,cx,cy-s*.6-age*s*.8);ctx.globalAlpha=1;}
   if(floaters.length)kick();
@@ -2484,8 +2550,8 @@ function marks(u,s,cx,cy,r,by0,barY,badgeY=by0+r*.06){const ut=UT[u.type],civ=!!
   const bx=cx+r*.82,by=badgeY,dot=()=>{ctx.beginPath();ctx.arc(bx,by,Math.max(3.5,r*.2),0,7);ctx.fillStyle='#74dd58';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.stroke();};
   if(u.asleep||u.slumber>0){ctx.font=`800 ${Math.max(12,r*.5)}px ${LF}`;ctx.textAlign='center';ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.strokeText('z z',cx+r*.9,by0);ctx.fillStyle='#e3c4ff';ctx.fillText('z z',cx+r*.9,by0);}
   if(u.team==='p'&&!civ){if(u.fort){const q=Math.max(5,r*.27);ctx.beginPath();ctx.moveTo(bx-q,by-q);ctx.lineTo(bx+q,by-q);ctx.lineTo(bx+q,by+q*.2);ctx.lineTo(bx,by+q*1.2);ctx.lineTo(bx-q,by+q*.2);ctx.closePath();ctx.fillStyle='#a9c6e0';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.stroke();ctx.fill();}
-    else if(ut.structure?!u.shot:(u.mv>0&&!u.sleep&&!u.stop))dot();}
-  if(u.team==='p'&&civ){if(u.order){const q=Math.max(10,s*.27);const left=onTower(u)&&!animPos(u);ctx.save();ctx.translate(left?cx-r*.85:bx+q*.2,left?by0-r*.4:by);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(u.mv>0&&!u.sleep)dot();}}
+    else if(ut.structure?!u.shot:(READY.has(u.id)&&!u.sleep))dot();}
+  if(u.team==='p'&&civ){if(u.order){const q=Math.max(10,s*.27);const left=onTower(u)&&!animPos(u);ctx.save();ctx.translate(left?cx-r*.85:bx+q*.2,left?by0-r*.4:by);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(READY.has(u.id)&&!u.sleep)dot();}}
 // a builder standing on a tower's hex is drawn smaller and to the left, so both can be seen
 const onTower=u=>!!UT[u.type].civ&&towerAt(u.x,u.y);
 // a town shows one token: the unit you selected there, or else its garrison
@@ -2588,8 +2654,9 @@ function unitPanel(u){
   const ut=UT[u.type];const own=u.team==='p';
   const rk=rankOf(u);
   let h=`${portrait(u.type,u.team)}<h2>${ut.n}${rk?` <span style="color:#f0c94a;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':(u.role==='dknight'||u.role==='dwraith')?'The Sleeper\'s spawn':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':u.enrage?'enraged':'awake'):'Dreadkin'}`:''}</div>`}`;
-  h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':Math.round(u.mv*10)/10+'/'+unitMax(u)}</b></div></div>`;
-  if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${Math.round(u.mv*10)/10}/${unitMax(u)}</div>`;
+  h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':fmtMv(u.mv)+' / '+unitMax(u)}</b></div></div>`;
+  if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${fmtMv(u.mv)} / ${unitMax(u)}</div>`;
+  if(own)h+=partNote(u);
   let det=`<p class="m tut">${ut.note}</p>`;
   if(own&&!ut.civ&&!ut.structure)det+=`<p class="m">${rk?`<span style="color:#f0c94a">${RANK_N[rk]}: +${RANK_B[rk]*100}% attack and defense.</span> `:''}Kills: ${u.wins}.${rk<2?` ${RANK_N[rk+1]} at ${RANK_AT[rk+1]} kills.`:''}</p>`;
   if(own&&ut.structure){h+=`<p>${u.shot?'Has fired this turn.':'Ready to fire: '+TX('right-click','tap')+' a red-ringed enemy, or it fires on its own at the end of your turn.'}</p><p class="m tut">Upkeep 1 stone and 1 gold a turn. HP lost to unpaid upkeep comes back 3 a turn once upkeep is paid. Battle damage doesn't heal: a builder on its hex can Repair it (1 turn, free). The gold ring shows its range.</p>`;return h+det;}
@@ -2601,7 +2668,7 @@ function unitPanel(u){
     if(u.type==='settler'){const err=siteCheck(u.x,u.y);h+=`<button data-a="found" ${err?'disabled':''} title="${err||'Found a town here'}">Found town <kbd>B</kbd></button>`;if(err)h+=`<div class="m" style="width:100%">${err}</div>`;}
     if(u.type==='worker'){
       if(u.order)h+=`<div style="width:100%">Working: <b>${ORD[u.order.k].n}</b>, ${u.order.left} turn${u.order.left>1?'s':''} left</div><button data-a="cancelord">Stop work</button>`;
-      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const w of wipsOn(T(u.x,u.y)))h+=`<div style="width:100%">Unfinished here: <b>${ORD[w.k].n}</b>, ${wipTxt(w)}</div>`;const had=k=>unfinished(u.x,u.y,k);for(const[gn,ks]of[['',Object.keys(ORD).filter(had)],...JOB_GROUPS.map(([gn,ks])=>[gn,ks.filter(k=>!had(k))])]){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;if(gn)h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k,u),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood)${oc.gold?` and the treasury (${Math.floor(G.gold)} gold)`:''}`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${had(k)?'Finish '+ORD[k].n.toLowerCase():ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div>';}
+      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const w of wipsOn(T(u.x,u.y)))h+=`<div style="width:100%">Unfinished here: <b>${ORD[w.k].n}</b>, ${wipTxt(w)}</div>`;const had=k=>unfinished(u.x,u.y,k);for(const[gn,ks]of[['',Object.keys(ORD).filter(had)],...JOB_GROUPS.map(([gn,ks])=>[gn,ks.filter(k=>!had(k))])]){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;if(gn)h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k,u),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood)${oc.gold?` and the treasury (${Math.floor(G.gold)} gold)`:''}`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${had(k)?'Finish '+ORD[k].n.toLowerCase():ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div><button data-a="builds">What do these do?</button>';}
     }
     if(!ut.civ){const fb=fortBlock(u);h+=`<button data-a="fort" ${fb?'disabled':''} title="${fb||'Hold this hex for +25% defense until the unit moves'}">Fortify <kbd>F</kbd></button>`;}
     if(UPG[u.type]){const to=UPG[u.type],ub=upgradeBlock(u);h+=`<button data-a="upgrade" ${ub?'disabled':''} title="${UT[to].note}${ub?' · '+ub:''}">Upgrade to ${UT[to].n} <small>(${costStr(UPG_COST[to])})</small></button>`;if(ub&&G.known.has('u:'+to))h+=`<div class="m" style="width:100%">Upgrade: ${ub}</div>`;}
@@ -2619,20 +2686,20 @@ function unitPanel(u){
 }
 function priceStr(t,k){const c=itemInfo(k).cost,bc=buyCost(t,k);return costStr(c)+(bc.miss?` · short, +${bc.gold} gold`:'');}
 function townPanel(t){
-  if(t.owner!=='p'){const g=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;return`<h2>${t.name}${t.cap?' ★':''}</h2><div class="m">${CIV[t.owner].n}${t.cap?' · capital':''}${t.str!=null?' · '+['weak','middling','strong'][t.str]+' town':''}</div><p>Population ${t.pop}. Built on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}. Walls: ${t.wall?'+'+t.wall*100+'% defense':'none'}.</p><p class="m">Garrison seen: ${g} unit${g!==1?'s':''} nearby. Kill the unit in the town, then walk a melee unit in to take it.</p>`;}
+  if(t.owner!=='p'){const g=G.units.filter(u=>u.home===t.id&&u.role==='garrison').length;return`<h2>${t.name}${t.cap?' ★':''}</h2><div class="m">${CIV[t.owner].n}${t.cap?' · capital':''}${t.str!=null?' · '+['weak','middling','strong'][t.str]+' town':''}</div><p>Population ${t.pop}. Built on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}. Walls: ${t.wall?'+'+t.wall*100+'% defense':'none'}.</p><p class="m">Garrison seen: ${g} unit${g!==1?'s':''} nearby. Kill the unit in the town, then move any soldier in to take it (not a scout).</p>`;}
   const n=netOf(t),y=townOutput(t),need=growthNeed(t);
   let h=`<h2>${t.name}${t.seat?' <small class="m">(seat)</small>':''}</h2><div class="m tut">Population ${t.pop}/8 · works radius ${t.pop>=4?2:1} · on ${TER[T(t.x,t.y).t].n.toLowerCase()}${T(t.x,t.y).river?' by a river':''}${t.orig?` · taken from ${CIV[t.orig].n}`:''}</div>`;
   let bot='';const incomeBox=`<details class="tut" style="margin:4px 0 8px"><summary class="m" style="cursor:pointer">Where this income comes from</summary><div style="font-size:13px;margin-top:4px">${incomeHtml(t)}<div class="m">Each worked hex gives its terrain's yield plus its improvement. Hills give 2 stone even without a quarry; a quarry adds 1 more. A rock deposit gives 2 stone, and a quarry on it adds 2 more.</div></div></details>`;
   bot+=`<div class="stats"><div>Food<b>${y.f}</b></div><div>Wood<b>${y.w}</b></div><div>Stone<b>${y.s}</b></div><div>Ore<b>${y.o}</b></div><div>Gold<b>${Math.round(y.g*10)/10}</b></div>${y.m?`<div>Mana<b>${y.m}</b></div>`:''}</div>`+incomeBox;
   const gr=growthRate(t,y);
   bot+=`<div class="m">Growth ${Math.floor(t.growth)}/${need} (+${Math.round(gr*10)/10}/turn${connBonus(t)?`, +${connBonus(t)*10}% from roads`:''}${T(t.x,t.y).river?', +20% river':''})</div><div class="bar2"><i style="width:${Math.min(100,t.growth/need*100)}%"></i></div>`;
-  bot+=`<div class="seg">${[['bal','Balanced'],['food','Food'],['prod','Wood & stone']].map(([k,l])=>`<button data-a="focus:${k}" class="${t.focus===k?'on':''}">${l}</button>`).join('')}</div>`;
+  bot+=`<div class="seg">${[['bal','Balanced'],['food','Food'],['prod','Materials']].map(([k,l])=>`<button data-a="focus:${k}" class="${t.focus===k?'on':''}">${l}</button>`).join('')}</div>`;
   {const np=(t.locked||[]).slice(-t.pop).filter(i=>t.worked.includes(i)).length;bot+=`<div class="m">${IS_TOUCH?`<button data-a="pickmode" class="${PICK?'on':''}" style="width:100%;margin:4px 0">${PICK?'Done picking tiles':'Pick worked tiles'}</button>${PICK?'Tap tiles in the work area to pin or unpin them.':''}`:'Right-click a tile in the work area to pick it (gold pin); right-click again to unpick.'} <span class="tut">The focus fills the rest.</span> ${np?`${np} picked. <button class="link" data-a="clearpicks">Clear picks</button>`:''}</div>`;}
   bot+=`<p class="m tut">Network: ${n.towns.length} town${n.towns.length>1?'s':''} sharing ${Math.floor(n.stock.f)} food, ${Math.floor(n.stock.w)} wood, ${Math.floor(n.stock.s)} stone, ${Math.floor(n.stock.o)} ore (cap ${netCap(n)}).${connBonus(t)?` Roads link it to ${connBonus(t)} other town${connBonus(t)>1?'s':''}: +${connBonus(t)} gold and +${connBonus(t)*10}% growth.`:' Link towns by road for gold and growth.'}</p>`;
   {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)bot+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#8fb8ff">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
   {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':tl.wip?`, palisade unfinished (${wipTxt(tl.wip)})`:''}. A builder can raise a palisade on the town.</p>`;}
   {const us=G.units.filter(u=>u.team==='p'&&u.x===t.x&&u.y===t.y).sort((a,b)=>(UT[a.type].civ?1:0)-(UT[b.type].civ?1:0));
-    h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':u.mv>0&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
+    h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':READY.has(u.id)&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
   h+=`<h3>Train this turn</h3>`;
   if(t.order)h+=`<div class="q"><span><b>${itemInfo(t.order.k).n}</b> <small class="m">ready next turn</small></span><button data-a="cancelbuy" title="Cancel and refund">✕</button></div>`;
   else h+=`<div class="m tut">Towns train units; builders build everything else. Pick one unit: you pay now and it is ready next turn. If you are short, gold covers the gap at ${GOLD_PER_RES} gold per missing resource (never mana).</div>`;
@@ -2646,13 +2713,13 @@ function overviewPanel(){
   const ts=pTowns(),us=G.units.filter(u=>u.team==='p');
   let h=`<h2>Your colony</h2><p class="m tut">${TX(`Left click a unit or town to select it, right click to move or attack. <kbd>N</kbd> jumps to the next unit waiting for orders.`,`Tap a unit or town to select it; tap again for the next unit there or the town. With a unit selected, double-tap a hex to move there. Tap a hex to see what's there.`)}</p>`;
   h+=`<h3>Towns</h3>`+(ts.length?ts.map(t=>`<button class="opt" data-a="selt:${t.id}"><span>${t.name}</span><small>pop ${t.pop}${t.order?' · '+itemInfo(t.order.k).n:''}</small></button>`).join(''):'<div class="m">None yet. Move your settler and press B.</div>');
-  h+=`<h3>Units (${us.length})</h3>`+us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':UT[u.type].structure?'':u.mv>0&&!u.sleep?' · ready':''}</small></button>`).join('');
+  h+=`<h3>Units (${us.length})</h3>`+us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':UT[u.type].structure?'':READY.has(u.id)&&!u.sleep?' · ready':''}</small></button>`).join('');
   h+=`<h3>Known techs</h3><div class="m">${[...G.known].map(techName).join(', ')}</div>`;
   return h;
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]:not([data-a="fort"])')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();}
+function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -2732,19 +2799,20 @@ $('helpBtn').addEventListener('click',()=>toggleHelp());
 const LS=(()=>{try{const s=window.localStorage;s.setItem('__cod','1');s.removeItem('__cod');return s;}catch(e){const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},mem:true};}})();
 const SAVE_KEY='continent-of-dread-beta-save-v1';
 function packG(){return JSON.stringify(G,(k,v)=>v instanceof Set?{__set:[...v]}:(v instanceof Uint8Array?undefined:v));}
-function writeSlot(key,label){LS.setItem(key,packG());LS.setItem(key+'-meta',JSON.stringify({turn:G.turn,at:new Date().toLocaleString(),label,ts:Date.now()}));}
+function writeSlot(key,label){if(inTutorial()){key=TUT_SLOT;label='Tutorial';} // the tutorial never saves over a real game
+  LS.setItem(key,packG());LS.setItem(key+'-meta',JSON.stringify({turn:G.turn,at:new Date().toLocaleString(),label,ts:Date.now()}));}
 const AUTO_SLOTS=3;
 // autosave at the start of every turn, over the oldest of 3 slots
 function autoSave(){if(!G||G.over)return;try{writeSlot(SAVE_KEY+'-auto'+(G.turn%AUTO_SLOTS),'Autosave');}catch(e){console.warn('autosave failed',e);}}
 function saveGame(){try{writeSlot(SAVE_KEY,'Your save');toast(`Game saved (turn ${G.turn}).`);}catch(e){toast('Could not save: '+e.message);}}
-function saveSlots(){const out=[];for(const key of[SAVE_KEY,SAVE_KEY+'-resume'].concat([...Array(AUTO_SLOTS).keys()].map(i=>SAVE_KEY+'-auto'+i))){const m=LS.getItem(key+'-meta');if(m&&LS.getItem(key)){try{out.push(Object.assign({key},JSON.parse(m)));}catch(e){}}}
+function saveSlots(){const out=[];for(const key of[SAVE_KEY,SAVE_KEY+'-resume',TUT_SLOT].concat([...Array(AUTO_SLOTS).keys()].map(i=>SAVE_KEY+'-auto'+i))){const m=LS.getItem(key+'-meta');if(m&&LS.getItem(key)){try{out.push(Object.assign({key},JSON.parse(m)));}catch(e){}}}
   return out.sort((a,b)=>(a.key===SAVE_KEY?-1:b.key===SAVE_KEY?1:b.turn-a.turn));}
 function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);if(!data){toast('No saved game yet.');return;}
   try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;G.supply=new Uint8Array(W*H);FC=new Map();
     fixTownIds();
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
-    if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
+    if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
 SOUND=LS.getItem('codbeta-sound')!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 $('newBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Start over?</h2><p>Begin a new game on a new map. Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p><div class="row"><button data-m="new">Start a new game</button><button data-m="late" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button><button data-m="close">Cancel</button></div>`,v=>{if(v==='new'){closeModal();FC=new Map();newGame();refresh();centerOn(G.L.x+4,G.L.y);showLanding();}
@@ -2788,6 +2856,7 @@ function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-re
 // ---------- options: each row is a switch that works at once, and the dialog stays open until Done ----------
 const OPTIONS={
   sound:{n:'Sound effects',d:'Combat, builders, movement and buttons',on:()=>SOUND,flip:toggleSound},
+  tips:{n:'Tips on what to do next',d:'A small hint on the map',on:()=>tipsOn(),flip:()=>{try{LS.setItem(TIPS_KEY,tipsOn()?'0':'1');}catch(_){}guide();}},
   // full screen is automatic on phones, and only touch screens ask before a job
   full:{n:'Full screen',d:'Hides the rest of the browser',show:()=>document.fullscreenEnabled&&!IS_TOUCH,on:()=>!!document.fullscreenElement,flip:toggleFS},
   ask:{n:'Ask before builder jobs',d:'Roads, farms and other everyday jobs. The rest always ask.',show:()=>IS_TOUCH,on:()=>LS.getItem('codbeta-askjobs')!=='0',flip:()=>{try{LS.setItem('codbeta-askjobs',OPTIONS.ask.on()?'0':'1');}catch(_){}}}
@@ -2796,7 +2865,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 1, 27 Dec 2026</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Cheat sheet</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 2, 29 Dec 2026</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='../versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -2828,7 +2897,7 @@ let lastTap=null,tapT=0;
 function tapGate(x,y){const now=performance.now(),u=selUnit();
   if(lastTap&&now-lastTap.t<360&&lastTap.x===x&&lastTap.y===y){clearTimeout(tapT);lastTap=null;
     if(u&&touchAction(u,x,y)){clearPend();hideInfo();rightClickHex(x,y);return;}
-    if(u&&!(u.x===x&&u.y===y)&&T(x,y).explored&&UT[u.type].mv>0&&!UT[u.type].structure&&!ownAt(x,y)){buzz();hideInfo();toast('Too far to reach this turn.');return;}
+    if(u&&!(u.x===x&&u.y===y)&&T(x,y).explored&&UT[u.type].mv>0&&!UT[u.type].structure&&!ownAt(x,y)){buzz();hideInfo();toast(dist(u.x,u.y,x,y)===1&&u.mv>0&&!u.stop&&moveCost(u.x,u.y,x,y,'p')<Infinity&&moveCost(u.x,u.y,x,y,'p')>u.mv+1e-9?`Your ${unitName(u)} has ${mvLeft(u)} left, and that hex costs ${fmtMv(moveCost(u.x,u.y,x,y,'p'))}.`:'Too far to reach this turn.');return;}
     touchTap(x,y);return;}
   clearTimeout(tapT);const own=G.units.some(o=>o.team==='p'&&o.x===x&&o.y===y)||!!(townAt(x,y)&&townAt(x,y).owner==='p');
   // a tap on your own hex that is also a move target waits a moment, in case it is the first of a double tap
@@ -3067,8 +3136,8 @@ const ART_W=320,ART_H=260;let ART_UP=0,ART_DN=0;// extra sky and ground, in fram
 function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[data-art]')){const[a,...r]=el.dataset.art.split('/'),f=SCENES[a];if(!f)continue;
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
-  try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}}
-const COPY='<p class="m">Beta 1, 27 Dec 2026</p>';
+  try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}fgMount(root);}
+const COPY='<p class="m">Beta 2, 29 Dec 2026</p>';
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
@@ -3138,17 +3207,17 @@ function showStory(){
   const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='near'&&!LORE.includes(o.k));
   // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
   const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
-  if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near'))return;
+  if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near')||(guideOn()&&G.guide.goal>2&&s.q[0].k!=='near'))return;
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
   const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
   showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
 }
 // the first piece opens every new game. When the page has just opened, it also offers the latest save
-function showLanding(opening){const s=opening?latestSlot():null;
+function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
   showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
-  <p class="hint">${TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>
-  <div class="row">${s?`<button data-m="cont">Continue (turn ${s.turn})</button>`:''}<button data-m="close">${s?'New game':'Begin'}</button>${IS_TOUCH?'':'<button data-m="help">Open cheat sheet</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='help')showModal(helpHtml());else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
+  ${s&&old?'':`<p class="hint">${!old?`<b>First time here?</b> The tutorial shows you how to play, one step at a time. It takes about five turns.`:TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>`}
+  <div class="row">${s?`<button data-m="cont">Continue${s.key===TUT_SLOT?' the tutorial':''} (turn ${s.turn})</button>`:''}${old?`<button data-m="close">${s?'New game':'Begin'}</button><button data-m="guide">Tutorial</button>`:`<button data-m="guide"${s?'':' class="go"'}>Tutorial</button><button data-m="close">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Field Guide</button>'}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='help')showField(undefined,()=>showLanding(opening));else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
 // ---------- the first time you destroy a kind of unit, a dialog says that you can now train it ----------
 const LEARNT=[];let learnTm=0;
@@ -3272,6 +3341,353 @@ async function sendReport(note){toast('Sending…');try{
 // keep the game when the phone puts the tab away, and offer to continue it
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&G&&!G.over&&G.founded!==undefined&&!BUSY){try{writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}}});
 function latestSlot(){const ss=saveSlots();return ss.sort((a,b)=>(b.ts||0)-(a.ts||0)||b.turn-a.turn)[0]||null;}
+// ================= the field guide =================
+// An illustrated page for each basic a new player needs. Its maps are painted by the game's own draw(), on a tiny world made for each picture,
+// and its numbers come from the game's own rules, so neither can fall out of step with play.
+// A picture: rows of terrain letters from hex (ox,oy), then what stands there. over() adds the notes on top.
+const FG_VK=typeof VK==='number'?VK:1; // how flat this version draws its hexes
+const FG_T={g:'grass',p:'plains',f:'forest',h:'hills',m:'mount',o:'ocean'};let fgId=0;
+function fgWorld(p){
+  const tiles=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)tiles.push({x,y,t:'mount',ring:0,river:false,road:false,imp:null,pill:false,town:0,explored:false,vis:false,coast:false});
+  G={W,H,seed:1,turn:1,tiles,riverEdges:new Set(),riverSegs:[],L:{x:0,y:0},units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:0,mana:0,wraiths:{},pools:{ashen:[],iron:[]},dread:0,nets:[],pending:{},log:[],flags:{},sel:null,over:false,founded:true,camp:{},supply:new Uint8Array(W*H),story:{seen:{},q:[],turn:0},raidAt:{}};
+  p.rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(FG_T[c])Object.assign(T(p.ox+i,p.oy+j),{t:FG_T[c],explored:true,vis:true});}));
+  for(const[x,y,o]of p.land||[])Object.assign(T(x,y),o);
+  for(const[owner,x,y,o]of p.towns||[]){const id=G.towns.length+1;G.towns.push({id,name:owner==='p'?'Landfall':'Ashwake',owner,x,y,pop:3,growth:0,cap:false,queue:[],focus:'bal',net:-1,worked:[],locked:[],...o});T(x,y).town=id;}
+  for(const[type,team,x,y,o]of p.units||[])G.units.push({id:'fg'+fgId++,type,team,x,y,hp:10,mv:UT[type].mv,wins:0,oos:0,sleep:false,...o});
+  recalcNets();assignTiles();
+  if(p.sel!=null)G.sel=p.sel<0?{kind:'town',id:G.towns[0].id}:{kind:'unit',id:G.units[p.sel].id};
+  computeSel();markReady();}
+// runs fn inside the picture's world, then puts the player's game back exactly as it was
+function fgIn(p,fn){
+  const land=typeof LAND!=='undefined',k={G,cam,cv,ctx,hover,PING,PEND,REACH,TARGETS,READY,L:land?LAND:0};
+  try{hover=PING=PEND=null;PIC=p;if(land)LAND=null;fgWorld(p);return fn();}
+  finally{({G,cam,cv,ctx,hover,PING,PEND,REACH,TARGETS,READY}=k);PIC=false;if(land)LAND=k.L;}}
+function fgPaint(el,p){const w=el.clientWidth;if(!w)return;
+  // the hexes shown fill the width
+  const at=[];p.rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(FG_T[c])at.push(centerPx(p.ox+i,p.oy+j));}));
+  const xs=at.map(a=>a[0]),ys=at.map(a=>a[1]),x0=Math.min(...xs)-SQ3/2,x1=Math.max(...xs)+SQ3/2,y0=Math.min(...ys)-1.15,y1=Math.max(...ys)+1.1,s=w/(x1-x0+.3),h=Math.round(s*FG_VK*(y1-y0+.1));
+  const c=document.createElement('canvas');Object.defineProperties(c,{clientWidth:{value:w},clientHeight:{value:h}});c.style.cssText=`width:${w}px;height:${h}px`;c.setAttribute('role','img');c.setAttribute('aria-label',p.alt);
+  try{fgIn(p,()=>{cv=c;ctx=c.getContext('2d');cam={x:(x0-.15)*s,y:(y0-.05)*s*FG_VK,z:s/BASE};draw();if(p.over){ctx.lineJoin=ctx.lineCap='round';p.over(s);}});el.replaceChildren(c);}
+  catch(e){console.warn('field guide picture',e);el.hidden=true;}}
+function fgMount(root){for(const el of root.querySelectorAll('[data-map]'))fgPaint(el,FG_PICS[el.dataset.map]);}
+// draw() hands over here for a picture: just the pieces, with none of the live game's effects
+function drawPic(s,sel,town){if(PIC.under)PIC.under(s);for(const u of G.units.slice().sort(byDepth))drawUnit(u,s,u===sel);
+  if(typeof flushMarks==='function'){flushTags();flushMarks();}if(town)drawWorkedBadges(town,s);}
+// ---------- notes on the pictures ----------
+function fgPill(x,y,s,text,bg,fg='#fff'){const f=Math.max(12,s*.36);ctx.font=`800 ${f}px "Alegreya Sans",sans-serif`;const w=ctx.measureText(text).width+f*.8,h=f*1.35;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,h/2);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle='#0b0908';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y+f*.05);ctx.textBaseline='alphabetic';}
+function fgArrow(a,b,s,p=.42,q=.42){let[x0,y0]=w2s(...a),[x1,y1]=w2s(...b);const L=Math.hypot(x1-x0,y1-y0),ux=(x1-x0)/L,uy=(y1-y0)/L,k=s*.3;x0+=ux*s*p;y0+=uy*s*p;x1-=ux*s*q;y1-=uy*s*q;
+  for(const[c,w]of[['#0b0908',.3],['#fff',.2],['#ff2a1c',.12]]){ctx.strokeStyle=c;ctx.lineWidth=s*w;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.moveTo(x1-ux*k-uy*k,y1-uy*k+ux*k);ctx.lineTo(x1,y1);ctx.lineTo(x1-ux*k+uy*k,y1-uy*k-ux*k);ctx.stroke();}}
+const fgOver=(x,y,s,...a)=>{const[cx,cy]=w2s(x,y);fgPill(cx,cy-s*.82*FG_VK,s,...a);};
+// ---------- the pictures ----------
+const FG_HEX=['gg.','ggg','gg.'];
+// a spearman strikes a bowman from the left, with this many friends beside the target
+const FG_FRIENDS=[['bow',9,11],['spear',10,9],['axe',11,10]];
+const fgFlank=(n,alt)=>({alt,rows:FG_HEX,ox:9,oy:9,units:[['bow','ashen',10,10],['spear','p',9,10],...FG_FRIENDS.slice(0,n).map(([t,x,y])=>[t,'p',x,y])],
+  over(s){fgArrow([9,10],[10,10],s,.5,.62);for(const[,x,y]of FG_FRIENDS.slice(0,n)){const[cx,cy]=w2s(x,y);fgPill(cx,cy+s*(y>10?.8:-.82)*FG_VK,s,'+15%','#2f7d32');};}});
+const fgHit=n=>fgIn(FG_PICS['flank'+n],()=>combatCalc(G.units[1],G.units[0],false));
+const FG_TOWN={rows:['fh.','fgg','gp.'],ox:9,oy:9,land:[[10,9,{imp:'mine'}],[11,10,{imp:'farm'}]],sel:-1};
+const fgTown=(focus,alt)=>({...FG_TOWN,alt,towns:[['p',10,10,{focus}]]});
+const fgYield=k=>fgIn(FG_PICS['town_'+k],()=>townOutput(G.towns[0]));
+const FG_SIEGE={rows:['.gg.','gggg','.gg.'],ox:8,oy:9};
+const fgLand=(c,alt,o)=>({alt,rows:[c],ox:10,oy:10,...o});
+const FG_PICS={
+  flank0:fgFlank(0,'A spearman attacks an enemy bowman alone'),flank1:fgFlank(1,'One friendly soldier stands next to the enemy: 15% more damage'),flank3:fgFlank(3,'Three friendly soldiers stand next to the enemy: 45% more damage'),
+  town:{...FG_TOWN,alt:'A town of three people working three of the hexes around it, one of them pinned by hand',get towns(){return[['p',10,10,{locked:[idx(9,10)]}]];}},
+  town_bal:fgTown('bal','The hexes worked on the Balanced setting'),town_food:fgTown('food','The hexes worked on the Food setting'),town_prod:fgTown('prod','The hexes worked on the Materials setting'),
+  reach:{alt:'The hexes a spearman can reach this turn are marked',rows:['.ghg.','ggfg.','gggmg','gfgg.','.ggg.'],ox:8,oy:8,units:[['spear','p',9,10]],sel:0},
+  t_open:fgLand('g','Grassland'),t_forest:fgLand('f','Forest'),t_hills:fgLand('h','Hills'),t_mount:fgLand('m','Mountain'),
+  supply:{alt:'A town, a road and two soldiers: the near one is in supply and the far one is not',rows:['ggpggggg.','gggggpggg','gpggggfg.'],ox:6,oy:9,land:[[8,10,{road:true,ro:'p'}],[9,10,{road:true,ro:'p'}]],towns:[['p',7,10,{pop:2}]],units:[['spear','p',11,10],['spear','p',13,10,{hp:5}]],
+    under(s){ctx.save();for(const t of G.tiles)if(t.explored&&!t.town&&G.supply[idx(t.x,t.y)]){const[x,y]=w2s(t.x,t.y);hexPath(x,y,s*.86);ctx.strokeStyle='#0b0908';ctx.lineWidth=s*.13;ctx.stroke();ctx.strokeStyle='#7fe06a';ctx.lineWidth=s*.07;ctx.stroke();}ctx.restore();drawTown(G.towns[0],s);if(typeof TAGS!=='undefined')TAGS.length=1;},
+    over(s){fgOver(11,10,s,'+2 HP','#2f7d32');fgOver(13,10,s,'-1 HP','#b3261e');}},
+  siege1:{...FG_SIEGE,alt:'Bowmen shoot the defender of an enemy town from two hexes away',towns:[['ashen',10,10]],units:[['axe','ashen',10,10],['bow','p',8,10],['spear','p',9,9]],over(s){fgArrow([8,10],[10,10],s,.6,.75);}},
+  siege2:{...FG_SIEGE,alt:'A spearman charges the wounded defender',towns:[['ashen',10,10]],units:[['axe','ashen',10,10,{hp:3}],['bow','p',8,10],['spear','p',9,10]],over(s){fgArrow([9,10],[10,10],s,.5,.6);}},
+  siege3:{...FG_SIEGE,alt:'The spearman holds the captured town, fortified',towns:[['p',10,10,{name:'Ashwake'}]],units:[['spear','p',10,10,{fort:true}],['bow','p',9,10]]}
+};
+// ---------- the pages ----------
+const fgPic=(k,cap)=>`<figure><span class="fgpic" data-map="${k}"></span>${cap?`<figcaption>${cap}</figcaption>`:''}</figure>`;
+const fgPics=(...f)=>`<div class="pics" style="--n:${f.length}">${f.join('')}</div>`;
+const fgWho=(ok,ty,n)=>`<span class="${ok?'':'no'}">${portrait(ty,'p')}${ok?'✓':'✗'} ${n}</span>`;
+const pct=v=>`+${Math.round(v*100)}%`;
+function fgBuild(k,what,meta){const known=!G||G.known.has('o:'+k);return`<li>${thumb(k)}<span><b>${ORD[k].n}.</b> ${what}<small>${meta}</small>${known?'':'<small class="new">Not learned yet: beat the Ashen Clans, or explore villages and ruins.</small>'}</span></li>`;}
+const FIELD={
+  build:['Builders',()=>`<p>Builders make everything outside your towns. Move one to the right hex, then pick a job from its orders.</p>
+  <h3>Improve the land</h3><p>These only pay off while a town works the hex, so build them right beside a town.</p><ul class="builds">${
+    fgBuild('farm','More food, so the town grows faster.','+1 food · grassland, plains or river · 2 turns')}${
+    fgBuild('mine','Ore for stronger soldiers, and a little gold.','+2 ore, +1 gold · hills or iron · 3 turns')}${
+    fgBuild('lumber','More wood.','+1 wood · forest · 2 turns')}${
+    fgBuild('quarry','More stone.','+1 stone on hills, +2 on a rock deposit · 3 turns')}${
+    fgBuild('pasture','Gold instead of food.','+2 gold · plains or hills · 2 turns')}${
+    fgBuild('temple','Mana, which pays for magic.',`+${DIFF.manaPerTemple} mana · only on a blue swirl · ${costStr(STRUCT.temple.base)} · ${STRUCT.temple.turns} turns`)}</ul>
+  <h3>Roads and defenses</h3><ul class="builds">${
+    fgBuild('road','Soldiers move three times as far along it, and towns joined by road share their stores.',`${costStr(ROAD_PRICE)} a hex · 2 turns`)}${
+    fgBuild('palisade',`A wall. Whoever stands on it gets +75% defense, and your units next to it get +25%. It can go on a town.`,`${costStr(STRUCT.palisade.base)}, more for each one you have · ${STRUCT.palisade.turns} turns`)}${
+    fgBuild('tower',`Shoots an enemy within ${UT.tower.r} hexes every turn, all by itself. Put it where enemies come from.`,`${costStr(STRUCT.tower.base)}, more for each one you have · not on a town · ${STRUCT.tower.turns} turns`)}${
+    fgBuild('repair','Mends what enemies have wrecked, and damaged towers.','Free · 1 turn')}</ul>
+  <ul><li>A builder needs a move left to start a job.</li><li>Unfinished work stays there, and any builder can finish it.</li><li>Enemies kill a builder caught alone, so keep a soldier close.</li></ul>`],
+  town:['Towns',()=>{const y=k=>{const o=fgYield(k);return`Food ${o.f} · Wood ${o.w}<br>Stone ${o.s} · Ore ${o.o}`;};return`<div class="two">${fgPic('town')}<ul><li><b>Each person works one hex.</b> This town has 3 people, so 3 hexes are lit up. Unlit hexes give nothing.</li><li>Towns reach the 6 hexes around them, and 2 hexes out once they have 4 people.</li><li>To choose a hex yourself, select the town and ${TX('right-click the hex','tap <b>Pick worked tiles</b>, then the hex')}. It gets a gold pin.</li></ul></div>
+  <h3>Tell a town what to focus on</h3><p>Select the town and scroll down its panel. One setting decides which hexes its people work.</p>${
+    fgPics(fgPic('town_bal',`<b>Balanced</b>${y('bal')}`),fgPic('town_food',`<b>Food</b>${y('food')}`),fgPic('town_prod',`<b>Materials</b>${y('prod')}`))}
+  <h3>Train units</h3><ul><li>A town trains one unit a turn, ready next turn. Each one except the scout <b>takes 1 person</b> out of the town.</li><li>Short of something? Gold covers the gap, at ${GOLD_PER_RES} gold for each missing piece.</li><li><b>Settlers start new towns</b>, which is how a colony grows. They need a town of ${UT.settler.minPop} people, and a spot at least 4 hexes from any other town.</li></ul>
+  <div class="who">${['settler','worker','spear','bow','scout'].map(k=>`<span>${portrait(k,'p')}${UT[k].n}</span>`).join('')}</div>
+  <h3>Grow</h3><ul><li>More food means faster growth, up to 8 people. Farms help most.</li><li><b>Recruit locals</b> adds a person at once, but costs more each time.</li><li>Every unit eats 1 food a turn, and 2 for each one past your first ${FREE_UNITS}.</li></ul>`;}],
+  flank:['Flanking',()=>{const h=n=>fgHit(n).dmg;return`<p><b>Gang up.</b> An attack is 15% stronger for each <b>other</b> soldier of yours standing next to the target.</p>${
+    fgPics(fgPic('flank0',`<b>Alone</b>About ${h(0)} damage`),fgPic('flank1',`<b>One friend beside it</b>About ${h(1)} damage`),fgPic('flank3',`<b>Three friends beside it</b>About ${h(3)} damage`))}
+  <p class="hint"><b>Move first, then strike.</b> Bring everyone next to the enemy before the first attack, so every blow gets the bonus.</p>
+  <h3>Who counts</h3><div class="who">${fgWho(1,'spear','Any soldier')}${fgWho(1,'bow','Bowmen')}${fgWho(1,'scout','Scouts')}${fgWho(1,'tower','Towers')}${fgWho(0,'worker','Builders')}${fgWho(0,'settler','Settlers')}</div>
+  <ul><li>Any side of the enemy works. Friends don't need to be opposite each other, or have moves left.</li><li>Bowmen shooting from 2 hexes away get the bonus from friends beside the target too.</li><li><b>Enemies get the same bonus against you</b>, so don't leave a soldier alone among them.</li></ul>
+  <h3>Before you strike</h3><ul><li>Shoot first. Bowmen take no damage back, but a soldier who charges does.</li><li>Defenders are harder to hurt in forest (${pct(TER.forest.def)}), on hills (${pct(TER.hills.def)}) and when fortified (+25%).</li><li>${TX('Hover over','Tap')} an enemy in reach to see the odds.</li></ul>`;}],
+  move:['Moving',()=>`<div class="two">${fgPic('reach')}<ul><li>Select a unit and the hexes it can reach light up. Then ${TX('right-click','double-tap')} one to go there.</li><li><b>Leftover moves are not always enough.</b> With 1 move left, a unit can't enter a forest, which costs 2.</li><li>A unit that hasn't moved yet can always go 1 hex, even onto rough ground.</li><li>A unit that comes next to an enemy has to stop there.</li></ul></div>
+  <h3>What each hex costs</h3>${fgPics(fgPic('t_open',`<b>Open ground</b>${TER.grass.mv} move`),fgPic('t_forest',`<b>Forest</b>${TER.forest.mv} moves<br>${pct(TER.forest.def)} defense`),fgPic('t_hills',`<b>Hills</b>${TER.hills.mv} moves<br>${pct(TER.hills.def)} defense`),fgPic('t_mount','<b>Mountain, sea</b>No way through'))}
+  <ul><li><b>Roads:</b> going from one road hex to the next costs only a third of a move.</li><li><b>Rivers:</b> crossing one costs 1 move more.</li><li><b>One unit to a hex.</b> ${TX('Right-click','Double-tap')} a neighbor of yours to trade places with it.</li></ul>`],
+  supply:['Supply',()=>`<p>Soldiers need to stay near home. The green hexes are <b>in supply</b>: within 2 hexes of a town, a palisade, or a road that leads to a town.</p>${fgPics(fgPic('supply'))}
+  <ul><li><b>In supply</b>, a hurt unit heals 2 HP a turn.</li><li><b>Out of supply</b> for more than 3 turns, it loses 1 HP every turn until it gets back.</li><li>On a long march, bring a builder and lay a road behind you.</li><li>Scouts live off the land, so they can go anywhere.</li></ul>`],
+  take:['Taking towns',()=>`${fgPics(fgPic('siege1','<b>1. Shoot</b>Bowmen wear the defender down.'),fgPic('siege2','<b>2. Charge</b>Whoever kills the defender hand to hand moves in and takes the town.'),fgPic('siege3','<b>3. Guard</b>Press <b>Fortify</b> to hold it.'))}
+  <ul><li>If a bowman lands the last blow, the town is empty. Move any soldier in to take it. Scouts can't.</li><li><b>Keep it</b> to gain a town, or <b>raze it</b> for loot. Either way, you learn something from its people.</li><li>Its people will come back for it, so leave a guard.</li></ul>
+  <h3>Guard your own towns</h3><ul><li><b>An empty town falls to the first enemy who walks in.</b> Keep a soldier in every one.</li><li>A fortified soldier defends 25% better. A palisade on the town adds 75% more.</li><li>Raiders come for farms and lone builders too. The red ⚠ button shows you who is close.</li></ul>`],
+  dread:['Dread',()=>`<p>The red meter at the top is a countdown. When it reaches 100, <b>The Sleeper</b> wakes and marches on your towns. <b>Kill him and you win.</b></p>
+  <div class="meter">${[[DIFF.cryptDread],[50],[DIFF.signDread],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
+  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('tremor')}<span><b>${DIFF.signDread}.</b> The land itself turns against you.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
+  <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
+};
+let fgAt='build';
+function fgPage(k){fgAt=k;return`<div class="fgh"><h2>${FIELD[k][0]}</h2><button data-m="close">Close</button></div>${FIELD[k][1]()}`;}
+// after: what to show once it is closed, when it was opened from another dialog
+function showField(k=fgAt,after){fgAt=k;
+  showModal(`<div class="fg"><nav aria-label="Field Guide"><b>Field Guide</b>${Object.entries(FIELD).map(([i,[n]])=>`<button data-m="fg:${i}">${n}</button>`).join('')}<button class="all" data-m="rules">All the rules</button></nav><article></article></div>`,v=>{
+    if(v==='close'){if(after)after();}else if(v==='rules')showModal(helpHtml(),()=>{if(after)after();});else if(v.startsWith('fg:'))turn(v.slice(3));});
+  const turn=i=>{const a=$('modalCard').querySelector('.fg article');a.innerHTML=fgPage(i);a.scrollTop=0;mountArt(a);for(const b of $('modalCard').querySelectorAll('.fg nav button')){const on=b.dataset.m==='fg:'+i;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}};
+  turn(k);$('modalCard').querySelector('.fg nav .on').focus({preventScroll:true});}
+// ================= the guided start =================
+// For someone who has never played a game like this: a real game on a map with a weak clan town close by, and one thing to do at a time, up to
+// the first captured city with a guard in it. The next step is worked out from the board each time, so doing things in another order, losing a
+// soldier or loading a save never breaks it. Nothing is blocked: the player can always do something else, or skip the rest.
+const GUIDE_GOALS=5,GUIDE_KEY=SAVE_KEY+'-guide',TUT_SLOT=SAVE_KEY+'-tutorial',TIPS_KEY=SAVE_KEY+'-tips';
+let STEP=null,stepKey='',guideTm=0;
+const guideOn=()=>!!(G&&G.guide&&G.guide.on&&!G.over);
+const guideKnown=()=>LS.getItem(GUIDE_KEY)==='1';
+// tips on what to do next are off unless the player switches them on in Options
+const tipsOn=()=>LS.getItem(TIPS_KEY)==='1';
+const unitName=u=>UT[u.type].n.toLowerCase();
+const soldier=u=>u.team==='p'&&!UT[u.type].civ&&!UT[u.type].structure&&!UT[u.type].noCap;
+// The tutorial has a small land of its own, drawn here by hand. It is the same every time, and so is what happens in it: rnd() gives the
+// average instead of a roll, only one bowman holds the enemy town, nobody else is out there, and Dread never rises.
+const inTutorial=()=>!!(G&&G.guide&&G.guide.world);
+const TUT_LAND=['ooommmmmmmmmmmmm','oogfgpgmfghfghmm','ooggpggfggpgfmmm','ogggfggpggggpghm','oggpgggghggggfgm','ooggggggpggggfmm','ooffggggggpgggmm','ooghgpgggpggpgmm','ogghggpggggfgfmm','oggfgggpggphggmm','oogpggggfgggfmmm','oogfgphgmfgghmmm','ooommmmmmmmmmmmm'];
+const TUT_KEY={o:'ocean',m:'mount',g:'grass',p:'plains',f:'forest',h:'hills'};
+function tutorialWorld(){newGame(1);const rows=TUT_LAND;W=rows[0].length;H=rows.length;FC=new Map();const L={x:4,y:6},tiles=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(x,y,L.x,L.y);tiles.push({x,y,t:TUT_KEY[rows[y][x]],ring:d<=3?0:d<=11?1:2,river:false,road:false,imp:null,pill:false,town:0,explored:false,vis:false,coast:false});}
+  Object.assign(G,{W,H,tiles,L,units:[],towns:[],nets:[],nid:0,crypts:[],heart:null,riverEdges:new Set(),riverSegs:[],supply:new Uint8Array(W*H),log:[],dread:0,sel:null,towersSeen:new Set()});
+  for(const t of tiles)if(t.t!=='ocean')t.coast=nbrs(t.x,t.y).some(([a,b])=>T(a,b).t==='ocean');
+  // the river comes down from the hills in the north, then runs west past the town to the sea. Each piece is the border of two hexes
+  const run=[[7,3,8,3],[7,3,8,4],[7,4,8,4],[7,5,8,4],[7,5,8,5]];for(let x=7;x>=2;x--)run.push([x,5,x,6],[x-1,5,x,6]);
+  for(const[ax,ay,bx,by]of run){const i=idx(ax,ay),j=idx(bx,by),[px,py]=centerPx(ax,ay),[qx,qy]=centerPx(bx,by),mx=(px+qx)/2,my=(py+qy)/2,ux=-(qy-py)/SQ3/2,uy=(qx-px)/SQ3/2;
+    G.riverEdges.add(Math.min(i,j)+'|'+Math.max(i,j));tiles[i].river=tiles[j].river=true;G.riverSegs.push([mx-ux,my-uy,mx+ux,my+uy]);}
+  T(2,4).iron=true;T(3,8).rock=true;T(6,10).site='village';T(6,10).explored=true;
+  makeEnemyTown('ashen','Ashwake',10,6,false,0);const tw=G.towns[0];for(const u of G.units.slice())removeUnit(u);for(const t of tiles){t.mana=false;t.imp=null;t.io=t.wo=undefined;}
+  Object.assign(tw,{pop:2,wall:0,garCap:0,garTimer:0});Object.assign(T(10,7),{mana:true,imp:'temple',io:'ashen',wo:'ashen'});for(const[x,y]of[[10,5],[11,6]])Object.assign(T(x,y),{imp:'farm',io:'ashen'});
+  for(const[x,y]of[[9,6],[11,5],[12,5],[12,4],[12,3]])Object.assign(T(x,y),{road:true,ro:'ashen'});
+  spawn('bow','ashen',10,6,{role:'garrison',home:tw.id,still:true});
+  for(const[ty,x,y]of[['settler',4,6],['worker',5,6],['scout',4,8],['spear',4,7],['spear',5,8],['bow',5,7],['bow',3,7]])spawn(ty,'p',x,y);
+  logMsg('Your ships beach at The Landing. Find a site for your first town.','good');return tw;}
+function startGuide(){if(G&&G.guide)G.guide=null;const t=tutorialWorld();
+  // everyone but the settler rests until the guide calls on them
+  for(const u of G.units)if(u.team==='p'&&u.type!=='settler')u.sleep=true;
+  G.sel={kind:'unit',id:G.units.find(u=>u.type==='settler').id};
+  G.guide={on:true,world:1,town:t.id,goal:1,team:[],les:0};stepKey='';recalcNets();assignTiles();updateVision();refresh();const s=selUnit();if(s)centerOn(s.x,s.y);
+}
+// leaving the tutorial, done or not, leads to the start of a normal game on a new map
+function leaveTutorial(){for(const k of['','-meta'])LS.removeItem(TUT_SLOT+k);G.guide=null;STEP=null;stepKey='';GLOW=null;ALARM.run++;ALARM.on=false;FC=new Map();newGame();G.guide={on:false,end:1};refresh();centerOn(G.L.x+4,G.L.y);showLanding(true);}
+function tutorialDone(){sfx('founded',.4);showModal(withArt('won',`<h2>You are ready!</h2><p>Now you have the basics of building, conquering, managing your towns, and exploring! This ends the tutorial.</p><p><b>Get ready to play!</b></p><div class="row"><button data-m="play" class="go">Start a real game</button><button data-m="again">Play the tutorial again</button></div>`),v=>{G.guide=null;closeModal();if(v==='again')startGuide();else leaveTutorial();});}
+function endGuide(won){const g=G.guide;g.on=false;if(won){g.end=G.turn;g.cheer=true;}
+  for(const u of G.units)if(u.team==='p'&&!u.fort&&!UT[u.type].structure)u.sleep=false;
+  try{LS.setItem(GUIDE_KEY,'1');}catch(_){}}
+// ---------- what comes next ----------
+// what this unit could do now: an enemy to hit, or a hex that brings it closer to the town
+function guideMove(u,tw,min=0){const keep=G.sel;G.sel={kind:'unit',id:u.id};computeSel();const res=REACH,tg=[...TARGETS.values()];G.sel=keep;computeSel();
+  if(u.mv<=0||u.stop&&!tg.length)return null;
+  const hit=tg.filter(o=>{if(o.ranged)return true;const f=res.get(o.from),c=combatCalc(u,o.t,false,f.x,f.y);return c.counter+1<u.hp;}).sort((a,b)=>dist(a.t.x,a.t.y,tw.x,tw.y)-dist(b.t.x,b.t.y,tw.x,tw.y))[0];
+  if(hit&&!min)return{hit:hit.t,x:hit.t.x,y:hit.t.y};
+  // a shooter heads for the nearest free hex it can shoot the defender from, not for the town itself
+  const aim=UT[u.type].ranged&&milAt(tw.x,tw.y)?firingField(u,tw):null,f=aim||distField(idx(tw.x,tw.y),'p'),gap=Math.max(min,UT[u.type].ranged&&milAt(tw.x,tw.y)&&!aim?2:0);let b=null,bv=f[idx(u.x,u.y)]-.01;
+  for(const[i,n]of res){if(n.start||!canEnd(u,n,i)||dist(n.x,n.y,tw.x,tw.y)<gap)continue;const v=n.cap==='town'&&n.x===tw.x&&n.y===tw.y?-1:n.end?1e9:f[i];if(v<bv){bv=v;b=n;}}
+  return b&&{x:b.x,y:b.y,take:bv===-1};}
+function firingField(u,tw){let at=within(tw.x,tw.y,Math.max(1,rangeOf(u))).filter(([x,y])=>{return dist(x,y,tw.x,tw.y)>0&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!towerSite(x,y)&&shotLOS(x,y,tw.x,tw.y);});
+  // from two hexes off; next to the enemy only where nothing else has a clear shot
+  const off=at.filter(([x,y])=>dist(x,y,tw.x,tw.y)>1);if(off.length)at=off;at=at.filter(([x,y])=>{const m=milAt(x,y);return!m||m===u;});if(!at.length)return null;
+  const o=new Float32Array(W*H).fill(1e9);for(const[x,y]of at){const f=distField(idx(x,y),'p');for(let i=0;i<o.length;i++)if(f[i]<o[i])o[i]=f[i];}return o;}
+const hitsInReach=u=>{const keep=G.sel;G.sel={kind:'unit',id:u.id};computeSel();const n=TARGETS.size;G.sel=keep;computeSel();return n>0;};
+const PICK_IT=u=>TX(`Click your ${unitName(u)} to select it.`,`Tap your ${unitName(u)} to select it.`);
+const GO_HEX=()=>TX('Now <b>right-click the glowing hex</b> to move there.','Now <b>double-tap the glowing hex</b> to move there.');
+const HIT_IT=()=>TX('<b>Right-click the enemy.</b>','<b>Double-tap the enemy.</b>');
+const pickStep=(u,text='')=>{const o=selUnit();return{hex:[u.x,u.y],text:`${text} ${o&&o!==u&&o.type===u.type?PICK_IT(u).replace('your ','your other '):PICK_IT(u)}`};};
+// bring this soldier into a town and dig in
+function guardStep(tw,why){const u=milAt(tw.x,tw.y),sel=selUnit();
+  if(u&&u.team==='p'){if(u.fort)return null;if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. ${G.units.some(o=>o!==u&&soldier(o)&&!o.fort&&canStillAct(o))?'Your other soldiers can rest. ':''}Press <b>End turn</b>, and next turn it can dig in as the guard.`};
+    if(sel!==u)return pickStep(u,why);
+    return{btn:'fort',text:`${why} Press <b>Fortify</b>: your ${unitName(u)} holds the town and defends better.`};}
+  FC=new Map();const cs=G.units.filter(soldier).filter(o=>!pTowns().some(t=>t.x===o.x&&t.y===o.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
+  if(!cs.length)return{btn:'end',text:'Every soldier you have is guarding a town. Press <b>End turn</b>, and train another when you can.'};
+  let c=null,m=null;for(const o of cs)if(m=guideMove(o,tw)){c=o;break;}
+  if(!c)return{btn:'end',text:`Nobody can get any closer to ${tw.name} this turn. Press <b>End turn</b> and carry on next turn.`};
+  return sel===c?{hex:[m.x,m.y],text:`${why} ${m.hit?HIT_IT():GO_HEX()}`}:pickStep(c,why);}
+// the builder works at home while the soldiers march: first a farm beside the town, then a road toward the one at the enemy town.
+// Nothing to do, or enemies near: it rests, and the turn can end
+function builderStep(){const g=G.guide,home=seatTown(),tw=townById(g.town),b=G.units.find(u=>u.team==='p'&&u.type==='worker');if(!home||!tw||!b)return null;
+  if(b.order){if(b.order.k==='farm')g.farm=true;return null;}
+  const s=!buildTired(b)&&(builderJob(b,home,tw,g));if(!s)b.sleep=true;return s||null;}
+function builderJob(b,home,tw,g){const sel=selUnit(),safe=(x,y)=>!G.units.some(e=>isEnemy(e.team,'p')&&!UT[e.type].civ&&T(e.x,e.y).vis&&dist(e.x,e.y,x,y)<=2),step=(title,s)=>({goal:'b',title,...s});FC=new Map();
+  // the road: hex by hex along the shortest way from the town, as far as the first one without a road
+  const f=distField(idx(tw.x,tw.y),'p');let at=[home.x,home.y],road=null;for(let i=0;i<20&&!road;i++){const n=nbrs(...at).sort((p,q)=>f[idx(...p)]-f[idx(...q)])[0];if(f[idx(...n)]>=f[idx(...at)]||T(...n).town)break;at=n;if(!isRoad(T(...n)))road=n;}
+  if(!g.farm&&(G.turn>6||G.tiles.some(t=>t.imp==='farm'&&(t.io||'p')==='p')))g.farm=true;
+  const res=reachable(b);
+  if(!g.farm){const title='Build a farm',o=[...res.values()].filter(n=>{const t=T(n.x,n.y);return dist(n.x,n.y,home.x,home.y)===1&&(n.start||!n.end&&canEnd(b,n,idx(n.x,n.y)))&&(t.t==='grass'||t.t==='plains')&&!t.imp&&!t.mana&&!t.iron&&!t.rock&&safe(n.x,n.y);})
+      .map(n=>({n,v:(T(n.x,n.y).t==='grass'?0:2)+(road?dist(n.x,n.y,...road):0)+(n.start?0:n.stop||n.rem<=0?3:.5)})).sort((p,q)=>p.v-q.v)[0];
+    if(o){if(sel!==b)return step(title,pickStep(b,'Your builder can work while your soldiers get ready.'));
+      return step(title,o.n.start?{btn:'farm',text:'Press <b>Farm</b>. It takes 2 turns, then gives your town more food, so it grows faster.'}:{hex:[o.n.x,o.n.y],text:`A farm goes on open ground beside your town. ${GO_HEX()}`});}}
+  if(!road||!safe(...road)||tw.owner!=='p'&&dist(...road,tw.x,tw.y)<3)return null;
+  const title='Build a road',c=!unfinished(road[0],road[1],'road')&&inflate(ROAD_PRICE);if(c&&!payTownFor({x:road[0],y:road[1]},c))return null;
+  const why=`${tw.name} has a road. Build your own toward it.`;
+  if(b.x===road[0]&&b.y===road[1])return step(title,sel===b?{btn:'road',text:'Press <b>Road</b>. Soldiers walk much faster along a road, and towns joined by one share their stores.'}:pickStep(b,why));
+  const d=distField(idx(...road),'p');let m=null,v=d[idx(b.x,b.y)]-.01;for(const[i,n]of res)if(!n.start&&!n.end&&canEnd(b,n,i)&&safe(n.x,n.y)&&d[i]<v){v=d[i];m=n;}
+  return m&&step(title,sel===b?{hex:[m.x,m.y],text:`${why} ${GO_HEX()}`}:pickStep(b,why));}
+// a look around the town, right after it trains its first guard: settlers, the land its people work, and how to steer them
+function townStep(){const g=G.guide,home=seatTown();if(!g.world||!home||g.les>4)return null;const step=s=>({goal:'t',title:`Look around ${home.name}`,...s});
+  if(selTown()!==home)return step({hex:[home.x,home.y],text:`Your town has more to show you. ${TX('Click','Tap')} ${home.name}.`});
+  if(g.les===0)return step({btn:'settler',next:1,text:`Towns train more than soldiers. A <b>settler</b> starts another town for you. It takes one of your people along, so the town needs ${UT.settler.minPop} people first.`});
+  if(g.les===1)return step({btn:'work',next:1,text:'Your people work the land around the town. The <b>marked hexes on the map</b> are being worked, and this is what they bring in every turn.'});
+  if(g.les===2&&home.focus!=='food')return step({btn:'food',text:'You choose what they work for. Press <b>Food</b>, and watch the marked hexes change.'});
+  if(g.les===2)g.les=3;
+  if(g.les===3)return step({btn:'focus',next:1,text:'<b>Food</b> makes the town grow. <b>Materials</b> brings wood, stone and ore to build with. <b>Balanced</b> brings some of each. You can change this at any time.'});
+  return step({btn:'pick',next:1,text:TX('You can also choose a hex yourself: <b>right-click a hex beside the town</b>. A gold pin marks your choice.','You can also choose a hex yourself: press <b>Pick worked tiles</b>, then tap a hex beside the town. A gold pin marks your choice.')});}
+// the scout looks around while the soldiers march
+function scoutStep(){const g=G.guide,s=G.units.find(u=>u.team==='p'&&u.type==='scout'),v=G.tiles.find(t=>t.site);if(!g.world||!s||G.turn<2)return null;
+  if(v&&s.mv>0&&!s.stop){FC=new Map();const f=distField(idx(v.x,v.y),'p');let m=null,b=f[idx(s.x,s.y)]-.01;for(const[i,n]of reachable(s))if(!n.start&&canEnd(s,n,i)&&f[i]<b){b=f[i];m=n;}
+    if(m){const step=x=>({goal:'s',title:'Explore',...x}),why='Your scout moves far and sees far. There is a village nearby, and villages have gifts.';return step(selUnit()===s?{hex:[m.x,m.y],text:`${why} ${GO_HEX()}`}:pickStep(s,why));}}
+  s.sleep=true;return null;}
+// what each thing a builder makes is for. Shown once the first road is under way, and any time from the builder's own panel
+function showBuilds(after){const row=(k,h)=>G.known.has('o:'+k)?`<li>${thumb(k)}<span><b>${ORD[k].n}</b> ${h}</span></li>`:'';
+  showModal(`<h2>What a builder can make</h2><ul class="builds">${row('tower',`sees 3 hexes around and shoots enemies up to ${UT.tower.r} hexes away, every turn. Put one where enemies come from.`)
+    }${row('palisade','is a wall that makes whoever stands on it much harder to beat. Put it on places you must hold, like your towns.')
+    }${row('farm','gives food, so the town grows.')}${row('road','makes travel much faster, and lets joined towns share their stores.')}${row('mine','gives ore and gold. It goes on hills or iron.')
+    }${row('temple','gives mana for magic. It goes on a mana site, the blue swirl.')}${row('repair','mends what enemies have wrecked.')
+    }</ul><div class="row"><button data-m="ok" class="go">Got it</button></div>`,()=>{closeModal();if(after)after();});}
+function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,title,s)=>{g.goal=Math.max(g.goal,n);return{goal:n,title,...s};};
+  if(!G.founded){const s=G.units.find(u=>u.type==='settler'&&u.team==='p');if(!s)return null;const title='Start your first town';
+    if(sel!==s)return goal(1,title,pickStep(s,'The covered wagon is your settler.'));
+    if(!siteCheck(s.x,s.y))return goal(1,title,{btn:'found',text:'The covered wagon is your settler. It can turn into a town, and this is a good spot. Press <b>Found town</b>.'});
+    const o=[...REACH.values()].filter(n=>!n.start&&!n.end&&!siteCheck(n.x,n.y)&&canEnd(s,n,idx(n.x,n.y))).sort((a,b)=>dist(a.x,a.y,s.x,s.y)-dist(b.x,b.y,s.x,s.y))[0];
+    return goal(1,title,o?{hex:[o.x,o.y],text:`A town can't go here. ${GO_HEX()}`}:{btn:'end',text:'A town can\'t go here, and your settler can\'t reach a better spot this turn. Press <b>End turn</b>.'});}
+  // the town is gone: it was razed
+  if(!tw)return null;
+  if(tw.owner==='p'){const title=`Guard ${tw.name}`;if(G.techOffer)return goal(5,title,{btn:'peek',text:'Choose what your people learn from the town.'});
+    const s=guardStep(tw,`${tw.name} is yours! An empty town can be taken by any enemy soldier who walks in, so always leave a guard.`);return s&&goal(5,title,s);}
+  const home=seatTown();if(!home)return null;
+  if(g.goal<3){const title='Train a guard',u=milAt(home.x,home.y);
+    if(!u&&home.order)return goal(2,title,{btn:'end',text:`Your ${itemInfo(home.order.k).n.toLowerCase()} will be ready next turn. The others wait here until the town has a guard, so press <b>End turn</b>.`});
+    if(!u&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(2,title,selTown()!==home?{hex:[home.x,home.y],text:`Towns train your soldiers. ${TX('Click','Tap')} ${home.name} to select it.`}:{btn:'train',text:'Towns train your soldiers, and every town needs one inside to protect it. Train a <b>Spearman</b>.'});
+    const s=guardStep(home,'Every town needs a guard.');if(s)return goal(2,title,s);
+    g.goal=3;}
+  // every soldier who isn't guarding a town goes, shooters first
+  const free=G.units.filter(u=>soldier(u)&&!pTowns().some(t=>t.x===u.x&&t.y===u.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
+  const team=[...free.filter(u=>UT[u.type].ranged),...free.filter(u=>!UT[u.type].ranged)];g.team=team.map(u=>u.id);
+  if(!team.length){const t='Your soldiers have fallen, but you can try again.';if(buildBlock(home,'u:spear')||buyCost(home,'u:spear').gold>G.gold)return goal(3,'Raise new soldiers',{btn:'end',text:`${t} Press <b>End turn</b> until ${home.name} can train another.`});
+    return goal(3,'Raise new soldiers',selTown()===home?{btn:'train',text:`${t} Train a <b>Spearman</b>.`}:{hex:[home.x,home.y],text:`${t} ${TX('Click','Tap')} ${home.name}.`});}
+  if(g.woke!==G.turn){g.woke=G.turn;for(const u of team)if(!u.fort)u.sleep=false;
+    // if the first attempts failed, the defender gets weaker, so a beginner is never stuck on one town
+    const d=milAt(tw.x,tw.y);if(G.turn>=10&&d&&d.still&&d.team!=='p')d.hp=Math.min(d.hp,G.turn>=14?2:5);}
+  if(!g.shown){g.shown=true;for(const[x,y]of within(tw.x,tw.y,1))T(x,y).explored=true;setTimeout(()=>guideTour(tw),60);}
+  FC=new Map();const foe=milAt(tw.x,tw.y),close=g.goal>=4||team.some(u=>dist(u.x,u.y,tw.x,tw.y)<=3);
+  // the fighter waits just out of reach until the shooter has weakened a fresh defender, though not forever
+  // it doesn't wait for a shooter that has moves but no way forward: the fighters standing in its way go first, and that opens a hex for it
+  const shooters=team.filter(u=>UT[u.type].ranged&&!u.shot),stuck=shooters.some(u=>canStillAct(u)&&!guideMove(u,tw));
+  const wait=!!(foe&&foe.hp>7&&shooters.length&&!stuck&&team.some(u=>!UT[u.type].ranged)&&(g.wait||0)<4);if(wait&&close&&g.waitAt!==G.turn){g.waitAt=G.turn;g.wait=(g.wait||0)+1;}
+  // after a failed attempt nobody walks off alone: they gather at home, and only fight what comes to them
+  const gather=G.turn>=10&&team.length<3&&team.every(u=>dist(u.x,u.y,tw.x,tw.y)>3)&&(g.gather||0)<10;if(gather&&g.gatherAt!==G.turn){g.gatherAt=G.turn;g.gather=(g.gather||0)+1;}
+  const plan=team.map(u=>{const far=!!UT[u.type].ranged;return{u,far,m:guideMove(u,tw,!far&&wait?2:0)};}).filter(o=>o.m&&(!gather||o.m.hit));
+  // once the defender is hurt, a fighter who can reach it charges before anyone else shoots
+  if(foe&&foe.hp<=7)plan.sort((a,b)=>(!b.far&&b.m.hit===foe)-(!a.far&&a.m.hit===foe));
+  for(const{u,far,m}of plan){const mine=sel===u;
+    if(m.hit)return goal(4,`Win the fight for ${tw.name}`,mine?{hex:[m.x,m.y],text:far?`Your ${unitName(u)} hits from a distance, so the enemy can't hit back. ${HIT_IT()}`:`${m.hit.hp<maxHp(m.hit)?'The enemy is hurt, so charge!':'Charge!'} ${HIT_IT()}`}:pickStep(u,far?'Shoot first.':'Now send in your fighter.'));
+    if(m.take)return goal(4,`Take ${tw.name}`,mine?{hex:[m.x,m.y],text:`${tw.name} is empty, so any soldier can walk in and take it. ${GO_HEX()}`}:pickStep(u,`${tw.name} is empty!`));
+    return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,mine?{hex:[m.x,m.y],text:`${close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`} ${GO_HEX()}`}:pickStep(u,close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`));}
+  if(G.turn>=10&&armySize()<FREE_UNITS&&!home.order&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(4,`Win the fight for ${tw.name}`,selTown()===home?{btn:'train',text:'More soldiers would help. Train another <b>Spearman</b>.'}:{hex:[home.x,home.y],text:`More soldiers would help. ${TX('Click','Tap')} ${home.name}.`});
+  // say who is being held back, rather than claim that everyone has moved
+  const names=us=>[...new Set(us.map(unitName))].join(' and '),held=team.filter(canStillAct),bd=G.units.find(u=>u.team==='p'&&u.type==='worker'),rest=g.world?[]:G.units.filter(u=>u.team==='p'&&u.type==='scout'&&u.sleep&&!u.order);
+  const hurt=held.filter(u=>!UT[u.type].ranged&&hitsInReach(u)&&!guideMove(u,tw)),back=held.filter(u=>!hurt.includes(u)&&wait&&!UT[u.type].ranged&&guideMove(u,tw)),still=held.filter(u=>!hurt.includes(u)&&!back.includes(u)),
+    // held up by our own people, or short of moves for the ground ahead
+    ways=distField(idx(tw.x,tw.y),'p'),behind=still.filter(u=>nbrs(u.x,u.y).some(([x,y])=>ways[idx(x,y)]<ways[idx(u.x,u.y)]&&milAt(x,y)&&(u.mv>=unitMax(u)||moveCost(u.x,u.y,x,y,'p')<=u.mv+1e-9))),slow=still.filter(u=>!behind.includes(u));
+  const who=gather?'Keep your soldiers near home until three of them can march together.':!held.length?`Your marching soldiers can't move any further this turn.`:[back.length?`Keep your ${names(back)} back for now, so your soldiers attack together.`:'',hurt.length?`Your ${names(hurt)} ${hurt.length>1?'are':'is'} too hurt to charge.`:'',behind.length?`Your ${names(behind)} can't get past the soldiers in front this turn.`:'',slow.length?`Your ${names(slow)} can't get any closer with the moves left.`:''].filter(Boolean).join(' ');
+  if((rest.length||bd)&&!g.told)g.told=G.turn;
+  const others=g.told!==G.turn?'':`${bd?bd.order?` Your builder is busy with the ${ORD[bd.order.k].n.toLowerCase()}.`:' Your builder rests this turn.':''}${rest.length?' Your scout can wait until the town is taken.':''}`;
+  if(!others&&!held.length&&!g.part&&team.some(partMove))g.part=G.turn;const part=!others&&g.part===G.turn&&team.some(partMove)?` Some have part of a move left, but not enough to enter another hex.`:'';
+  return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,{btn:'end',text:`${foe||!close?'':`${tw.name} is empty! `}${who}${others}${part} Press <b>End turn</b>. The enemy goes next, and then you can move again.`});}
+// ---------- the hint after the guided start: the most useful thing to do now ----------
+function nextTip(){const at=u=>({unit:u.id}),army=G.units.filter(soldier),idle=u=>!u.order&&!u.goto&&!u.sleep&&canStillAct(u),towns=pTowns();if(!towns.length)return{text:'Find a good spot for your settler and found a town.'};
+  const su=selUnit();if(su&&partMove(su)&&!canDo(su))return{text:`Your ${unitName(su)} is done this turn. ${MOVE_COSTS} It has ${mvLeft(su)} left, too little for any hex here.`};
+  const near=menaceGroups()[0];if(near){const e=near.us[0].u;return{text:`${near.us.length>1?'Enemies are':`An enemy ${unitName(e)} is`} close to ${near.name}. Shoot first, then charge, and keep a guard in every town.`,go:{hex:[e.x,e.y]}};}
+  const open=towns.find(t=>!milAt(t.x,t.y)&&!t.order);
+  if(open){const s=army.filter(u=>!towns.some(t=>t.x===u.x&&t.y===u.y)&&idle(u)).sort((a,b)=>dist(a.x,a.y,open.x,open.y)-dist(b.x,b.y,open.x,open.y))[0];return{text:`${open.name} has no guard. ${s?`Move your ${unitName(s)} into it.`:'Train a soldier there.'}`,go:s?at(s):{town:open.id}};}
+  const st=G.units.find(u=>u.team==='p'&&u.type==='settler'&&idle(u));if(st)return{text:'Your settler can start another town, at least 4 hexes from any other.',go:at(st)};
+  const wk=G.units.find(u=>u.team==='p'&&u.type==='worker'&&idle(u));
+  if(wk){const farms=G.tiles.filter(t=>t.imp==='farm'&&(t.io||'p')==='p').length,far=towns.length>1&&towns.some(t=>connBonus(t)<1);return{text:farms<1||!far?'Your builder is idle. Move it to grass or plains beside a town and build a farm, so the town grows faster.':'Your builder is idle. Build a road, hex by hex, until it joins your towns. Then they share their stores.',go:at(wk)};}
+  const site=G.tiles.filter(t=>t.explored&&t.site).map(t=>({t,d:Math.min(...towns.map(o=>dist(o.x,o.y,t.x,t.y)))})).sort((a,b)=>a.d-b.d)[0];if(site&&site.d<=8)return{text:`There ${site.t.site==='ruin'?'are ruins':'is a village'} nearby. Move any unit onto ${site.t.site==='ruin'?'them':'it'} to get something useful.`,go:{hex:[site.t.x,site.t.y]}};
+  const sc=G.units.find(u=>u.team==='p'&&u.type==='scout'&&idle(u));if(sc)return{text:'Send your scout into the dark parts of the map to find villages and enemy towns.',go:at(sc)};
+  const can=(t,k)=>!t.order&&!buildBlock(t,k)&&buyCost(t,k).gold<=G.gold;
+  if(towns.length<4&&!unitCount('settler')){const t=towns.find(t=>can(t,'u:settler'));if(t)return{text:`${t.name} is big enough to train a settler. More towns mean more soldiers.`,go:{town:t.id}};}
+  if(armySize()<FREE_UNITS){const t=towns.find(t=>['spear','bow'].some(k=>can(t,'u:'+k)));if(t)return{text:`${t.name} can train a soldier. You need a bigger army for the next town.`,go:{town:t.id}};}
+  const foe=G.towns.filter(t=>t.owner!=='p'&&T(t.x,t.y).explored).map(t=>({t,d:Math.min(...towns.map(o=>dist(o.x,o.y,t.x,t.y)))})).sort((a,b)=>a.d-b.d)[0];
+  const spare=army.length-towns.length;if(foe&&spare>=4)return{text:`You have enough soldiers to try for ${foe.t.name}. Bring at least four, shoot first, then charge.`,go:{town:foe.t.id,hex:[foe.t.x,foe.t.y]}};
+  const w=army.find(idle);if(w)return{text:`Your ${unitName(w)} still has moves. Move it, or press Fortify to have it stay on guard.`,go:at(w)};
+  return{text:'Nothing urgent. Press End turn to let your towns grow.'};}
+function tipGo(){const go=STEP&&STEP.go;if(!go||BUSY)return;const u=go.unit&&G.units.find(u=>u.id===go.unit),t=go.town&&townById(go.town);
+  if(u){G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);pingUnit(u);}else if(go.hex){centerOn(...go.hex);GLOW={at:go.hex,until:performance.now()+2600};kick();}else if(t){G.sel={kind:'town',id:t.id};refresh();centerOn(t.x,t.y);}}
+// ---------- the card and the glow ----------
+const GUIDE_BTN={found:'[data-a="found"]',train:'[data-a="buy:u:spear"]',fort:'[data-a="fort"]',farm:'[data-a="ord:farm"]',road:'[data-a="ord:road"]',end:'#endBtn,#endBtn2',peek:'#peekBtn',settler:'[data-a="buy:u:settler"]',work:'#panel .stats',food:'[data-a="focus:food"]',focus:'#panel .seg',pick:IS_TOUCH?'[data-a="pickmode"]':'#panel .seg'};
+let GLOW=null;
+function guide(){const el=$('guide'),css=$('guideCss');if(!el)return;let h='';STEP=null;
+  if(G&&!G.over&&G.guide&&G.guide.on){
+    // no raid before the first city has been taken, within reason
+    if(G.turn<30)G.raidAt.ashen=Math.max(G.raidAt.ashen,G.turn+5);
+    if(!BUSY){if(G.guide.world){G.dread=0;G.raidAt.ashen=G.turn+9;}STEP=guideStep();if(!STEP&&G.guide.world){endGuide(true);tutorialDone();el.hidden=true;css.textContent='';return;}
+      if(!STEP){const razed=!townById(G.guide.town);endGuide(true);if(razed)G.guide.razed=true;refresh();return;}
+      // the builder's turn comes after the soldiers', before the turn ends
+      if(STEP.btn==='end')STEP=townStep()||scoutStep()||builderStep()||guideStep();
+      // whoever the card says is waiting now rests, so the ready count agrees with it. Each unit once a turn: waking one up again sticks
+      if(STEP.btn==='end'){const g=G.guide;if(g.restAt!==G.turn){g.restAt=G.turn;g.rested=[];}let n=0;
+        for(const u of G.units)if(u.team==='p'&&!u.sleep&&!u.fort&&!u.order&&!u.goto&&!UT[u.type].structure&&READY.has(u.id)&&!g.rested.includes(u.id)){u.sleep=true;g.rested.push(u.id);n++;}if(n){renderPanel();draw();}}
+      if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.order&&u.order.k==='road')){G.guide.taught=true;setTimeout(()=>{if(guideOn()&&$('modal').hidden&&!BUSY)showBuilds(guide);else if(G&&G.guide)G.guide.taught=false;},window.__fast?0:500);}
+      renderTop();
+      h=`<div class="gh"><span>${STEP.goal==='b'?'Meanwhile, at home':STEP.goal==='t'?'Your town':STEP.goal==='s'?'Your scout':`Goal ${STEP.goal} of ${GUIDE_GOALS}`}</span><button data-g="skip">${G.guide.world?'Leave tutorial':'Skip guide'}</button></div><b>${STEP.title}</b><p>${STEP.text}</p>${STEP.next?'<button data-g="next" class="gb">Next</button>':''}`;}}
+  else if(inTutorial()){if(!BUSY&&$('modal').hidden)tutorialDone();}
+  else if(G&&!G.over&&!BUSY&&G.founded&&G.guide&&G.guide.cheer)h=`<b>You took your first town!</b><p>${G.guide.razed?'':'The enemy will try to take it back, so keep your guard there. '}Now do it again: grow, train, shoot, charge and leave a guard.</p><button data-g="cheer" class="gb">What next?</button>`;
+  else if(G&&!G.over&&!BUSY&&G.founded&&tipsOn()&&!G.techOffer){STEP={tip:true,...nextTip()};h=`<div class="gh"><span>What next?</span><button data-g="hide">Hide tips</button></div><p>${STEP.text}</p>${STEP.go?'<button data-g="go" class="gb">Show me</button>':''}`;}
+  if(el.innerHTML!==h)el.innerHTML=h;el.hidden=!h;el.classList.toggle('tipcard',!!(STEP&&STEP.tip));
+  const b=STEP&&STEP.btn&&GUIDE_BTN[STEP.btn],on=guideOn()&&G.guide.goal>3?',#modalCard [data-m="keep"]':'',rule=b||on?`${b||'#none'}${STEP&&['train','farm','road'].includes(STEP.btn)?',#modalCard .go':''}${on}{outline:3px solid #ffd34a!important;outline-offset:1px;animation:guideBtn 1.1s ease-in-out infinite alternate}`:'';
+  if(css.textContent!==rule)css.textContent=rule;
+  const key=STEP&&!STEP.tip?STEP.goal+(STEP.btn||'')+(STEP.hex||''):'';
+  if(STEP&&!STEP.tip&&key!==stepKey&&$('modal').hidden&&!ALARM.on){stepKey=key;
+    if(STEP.hex)guideLook(STEP.hex);else if(STEP.btn!=='end')requestAnimationFrame(()=>{const u=selUnit()||selTown();if(u)guideLook([u.x,u.y],STEP&&STEP.goal==='t'?1:0);const p=$('panel').querySelector(b);if(p)p.scrollIntoView({block:STEP&&STEP.goal==='t'?'center':'nearest'});});}
+  if(STEP&&STEP.hex)kick();}
+// it leaves the view alone while an enemy warning is moving it, and tries again on the next change.
+// the hex to press is never under the card, the top edge or outside the view
+function guideLook([x,y],ring=0){if(ALARM.on){stepKey='';return;}const[px,py]=w2s(x,y),w=cv.clientWidth,h=cv.clientHeight,c=$('guide').offsetHeight+16,s=SZ(),up=$('guide').offsetTop<60,lo=s*1.6+(up?c:20),hi=h-(up?60:Math.max(c,60))-s*(.6+1.7*ring);
+  if(px>s+20&&px<w-s-40&&py>lo&&py<hi)return;ALARM.run++;camGlide(cam.x+px-w/2,cam.y+py-(ring?Math.min((lo+hi)/2,hi):(lo+hi)/2),ALARM.run);}
+// shows the town the march is for, then comes back. Touching the map stops it
+async function guideTour(tw){if(window.__fast||ALARM.on||!$('modal').hidden||BUSY)return;const g=G,run=++ALARM.run,x=cam.x,y=cam.y,[a,b]=w2s(tw.x,tw.y);ALARM.on=true;GLOW={at:[tw.x,tw.y],until:performance.now()+2300};
+  await camGlide(x+a-cv.clientWidth/2,y+b-cv.clientHeight*.42,run);if(run===ALARM.run)await sleep(1500);if(run===ALARM.run&&g===G)await camGlide(x,y,run);if(run===ALARM.run){ALARM.on=false;stepKey='';guide();}}
+function drawGuide(s){const now=performance.now();if(GLOW&&now>GLOW.until)GLOW=null;const at=GLOW?GLOW.at:STEP&&!STEP.tip&&STEP.hex;if(!at||BUSY)return;
+  const[cx,cy]=w2s(...at),k=REDUCED?.5:.5+.5*Math.sin(now/190);ctx.save();ctx.lineJoin='round';
+  for(const[c,w]of[['#0b0908',.24],['#ffd34a',.13]]){hexPath(cx,cy,s*(.9+.08*k));ctx.strokeStyle=c;ctx.lineWidth=Math.max(w*26,s*w);ctx.stroke();}
+  const y=cy-s*(1.22+.16*k),q=s*.36;ctx.beginPath();ctx.moveTo(cx,y);ctx.lineTo(cx-q,y-q);ctx.lineTo(cx-q*.42,y-q);ctx.lineTo(cx-q*.42,y-q*2);ctx.lineTo(cx+q*.42,y-q*2);ctx.lineTo(cx+q*.42,y-q);ctx.lineTo(cx+q,y-q);ctx.closePath();
+  ctx.strokeStyle='#0b0908';ctx.lineWidth=Math.max(4,s*.13);ctx.stroke();ctx.fillStyle='#ffd34a';ctx.fill();ctx.restore();
+  if(!REDUCED||GLOW){clearTimeout(guideTm);guideTm=setTimeout(kick,40);}}
+$('guide').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||BUSY)return;const v=b.dataset.g;
+  if(v==='next'){G.guide.les++;refresh();}
+  else if(v==='skip'&&G.guide.world)showModal(`<h2>Leave the tutorial?</h2><p>You go to the start of a real game. You can play the tutorial again from there, and it is always the same.</p><div class="row"><button data-m="close">Keep going</button><button data-m="skip">Leave</button></div>`,v=>{if(v==='skip'){closeModal();endGuide(false);leaveTutorial();}});
+  else if(v==='skip')showModal(`<h2>Skip the guide?</h2><p>You carry on with this game on your own. A new game always offers the guided start again.</p><div class="row"><button data-m="close">Keep the guide</button><button data-m="skip">Skip it</button></div>`,v=>{if(v==='skip'){endGuide(false);closeModal();}});
+  else if(v==='cheer'){G.guide.cheer=false;refresh();if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.type==='worker')){G.guide.taught=true;showBuilds();}}
+  else if(v==='hide'){try{LS.setItem(TIPS_KEY,'0');}catch(_){}guide();toast('Tips are off. You can turn them back on in Options.');}
+  else tipGo();});
 // ================= start =================
 newGame();
 refresh();
