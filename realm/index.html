@@ -195,6 +195,7 @@ body.compact #guide{left:8px;bottom:8px;width:min(330px,calc(100% - 200px));padd
 body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(#alarm:not([hidden])) #guide{top:52px}
 @keyframes guideBtn{from{box-shadow:0 0 0 2px #ffd34a55}to{box-shadow:0 0 0 8px #ffd34a66,0 0 22px #ffd34a}}
 @media(prefers-reduced-motion:reduce){#guide~*,button{animation:none!important}}
+.builds{list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 14px}.builds li{display:flex;gap:10px;align-items:center;margin:0;line-height:1.3}body.compact .builds{gap:5px 14px;font-size:14.5px;margin:2px 0}body.compact .builds .thumb{flex-basis:62px;height:46px}.builds+.row{position:sticky;bottom:0;background:var(--panel);padding:6px 0 0;margin-top:0}
 </style>
 </head>
 <body>
@@ -1495,7 +1496,7 @@ async function alarmTour(wait){
     await alarmPan(alarmPts(g),run);if(!live())break;alarmShow(g);await sleep(1700);if(live())ALARM.q.shift();}
   if(run!==ALARM.run)return;
   const b=ALARM.back;if(live()&&b){ALARM.back=null;if(b.z===cam.z)await camGlide(b.x,b.y,run);}
-  if(run===ALARM.run)ALARM.on=false;} // a message that opened meanwhile leaves the rest for when it closes
+  if(run===ALARM.run){ALARM.on=false;if(guideOn()){stepKey='';guide();}}} // the warning may have cut off the guide's own move to its next step. A message that opened meanwhile leaves the rest for when it closes
 function alarmStop(){ALARM.run++;ALARM.on=false;ALARM.q=[];ALARM.back=null;}
 function alarmShow(g,all){ALARM.show={text:alarmText(g),until:performance.now()+2600};ALARM.rings={ids:new Set((all||[g]).flatMap(o=>o.us.map(q=>q.u.id))),t0:performance.now()};alarmChip();kick();setTimeout(alarmChip,2650);}
 function alarmPan(pts,run){if(inView(pts))return;const P=pts.map(p=>w2s(...p)),mid=i=>(Math.min(...P.map(p=>p[i]))+Math.max(...P.map(p=>p[i])))/2;
@@ -1840,7 +1841,8 @@ function clickHex(x,y){
   const ci=G.sel?list.findIndex(s=>s.kind===G.sel.kind&&s.id===G.sel.id):-1;
   G.sel=list[(ci+1)%list.length];refresh();
 }
-function nextUnit(quiet){
+function nextUnit(quiet){if(quiet&&guideOn())return; // the guide points to who is next
+
   const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.goto&&canDo(u));
   if(!us.length){if(!quiet)toast(TX('No units waiting for orders. Press Enter to end the turn.','No units waiting for orders. Tap End turn.'));return;}
   const cur=selUnit();const i=cur?us.indexOf(cur):-1;const n=us[(i+1)%us.length];G.sel={kind:'unit',id:n.id};centerOn(n.x,n.y,true);refresh();pingUnit(n);
@@ -1924,6 +1926,7 @@ function act(a){
   else if(a==='pillage'&&u){playerPillage(u);}
   else if(a==='stopgo'&&u){u.goto=null;refresh();}
   else if(a==='wake'&&u){u.sleep=false;u.fort=false;refresh();}
+  else if(a==='builds')showBuilds();
   else if(a==='found'&&u&&u.type==='settler'){foundTown(u);refresh();}
   else if(a.startsWith('ord:')){const k=a.slice(4);const big=k==='tower'||k==='palisade'||k==='temple';if(IS_TOUCH&&!a.endsWith('!')&&u&&!buildTired(u)&&orderAvail(u,k)&&(big||LS.getItem('codrealm-askjobs')!=='0')){const c=orderCost(k,u),had=unfinished(u.x,u.y,k);showModal(withArt(k,`<h2>${had?`Finish the ${ORD[k].n.toLowerCase()}`:ORD[k].n}?</h2><p>${had?`${wipTxt(had)[0].toUpperCase()+wipTxt(had).slice(1)}, and already paid for. `:c?'Costs '+costStr(c)+'. ':''}${orderAvail(u,k)} turn${orderAvail(u,k)>1?'s':''} of work.</p>${big?'':`<label class="m" style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="noAsk" style="width:20px;height:20px"> Don't ask again for roads, farms and other everyday jobs</label>`}<div class="row"><button data-m="ok" class="go">${had?'Finish it':'Build'}</button><button data-m="close">Cancel</button></div>`),v=>{if(v==='ok'){const nb=$('noAsk');if(nb&&nb.checked){try{LS.setItem('codrealm-askjobs','0');}catch(_){}}closeModal();giveOrder(k);}});}else giveOrder(k.replace(/!$/,''));}
   else if(a==='upgrade'&&u)upgradeUnit(u);
@@ -2314,7 +2317,7 @@ function unitPanel(u){
     if(u.type==='settler'){const err=siteCheck(u.x,u.y);h+=`<button data-a="found" ${err?'disabled':''} title="${err||'Found a town here'}">Found town <kbd>B</kbd></button>`;if(err)h+=`<div class="m" style="width:100%">${err}</div>`;}
     if(u.type==='worker'){
       if(u.order)h+=`<div style="width:100%">Working: <b>${ORD[u.order.k].n}</b>, ${u.order.left} turn${u.order.left>1?'s':''} left</div><button data-a="cancelord">Stop work</button>`;
-      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const w of wipsOn(T(u.x,u.y)))h+=`<div style="width:100%">Unfinished here: <b>${ORD[w.k].n}</b>, ${wipTxt(w)}</div>`;const had=k=>unfinished(u.x,u.y,k);for(const[gn,ks]of[['',Object.keys(ORD).filter(had)],...JOB_GROUPS.map(([gn,ks])=>[gn,ks.filter(k=>!had(k))])]){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;if(gn)h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k,u),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood)${oc.gold?` and the treasury (${Math.floor(G.gold)} gold)`:''}`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${had(k)?'Finish '+ORD[k].n.toLowerCase():ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div>';}
+      else{const tired=buildTired(u);if(tired)h+=`<div class="m" style="width:100%">${TIRED_MSG}</div>`;for(const w of wipsOn(T(u.x,u.y)))h+=`<div style="width:100%">Unfinished here: <b>${ORD[w.k].n}</b>, ${wipTxt(w)}</div>`;const had=k=>unfinished(u.x,u.y,k);for(const[gn,ks]of[['',Object.keys(ORD).filter(had)],...JOB_GROUPS.map(([gn,ks])=>[gn,ks.filter(k=>!had(k))])]){const jobs=ks.filter(k=>G.known.has('o:'+k));if(!jobs.length)continue;if(gn)h+=`<div class="grp">${gn}</div>`;for(const k of jobs){const tn=orderAvail(u,k),oc=orderCost(k,u),pt=oc?payTownFor(u,oc):null,pnote=oc?(pt?` · Paid from ${pt.name}'s network (${netOf(pt).towns.length>1?netOf(pt).towns.length+' towns, ':''}${Math.floor(netOf(pt).stock.s)} stone, ${Math.floor(netOf(pt).stock.w)} wood)${oc.gold?` and the treasury (${Math.floor(G.gold)} gold)`:''}`:` · Paid from the ship stores`):'';h+=`<button data-a="ord:${k}" ${tn&&!tired?'':'disabled'} title="${ORD[k].desc}${oc?' · Costs '+costStr(oc):''}${pnote}${!tn?' · Not here: '+orderWhy(u,k):tired?' · '+TIRED_MSG:''}">${had(k)?'Finish '+ORD[k].n.toLowerCase():ORD[k].n}${tn?` (${tn}t${oc&&STRUCT[k]?', '+costStr(oc):''})`:''}${ORD[k].key?` <kbd>${ORD[k].key}</kbd>`:''}</button>`;}}h+='<div class="grp end"></div><button data-a="builds">What do these do?</button>';}
     }
     if(!ut.civ){const fb=fortBlock(u);h+=`<button data-a="fort" ${fb?'disabled':''} title="${fb||'Hold this hex for +25% defense until the unit moves'}">Fortify <kbd>F</kbd></button>`;}
     if(UPG[u.type]){const to=UPG[u.type],ub=upgradeBlock(u);h+=`<button data-a="upgrade" ${ub?'disabled':''} title="${UT[to].note}${ub?' · '+ub:''}">Upgrade to ${UT[to].n} <small>(${costStr(UPG_COST[to])})</small></button>`;if(ub&&G.known.has('u:'+to))h+=`<div class="m" style="width:100%">Upgrade: ${ub}</div>`;}
@@ -3000,6 +3003,9 @@ function startGuide(){
   // nobody waits within reach of the defender's bow
   {const st=G.units.find(u=>u.type==='settler');for(const u of G.units)if(u.team==='p'&&u!==st&&dist(u.x,u.y,t.x,t.y)<=3){
     const o=within(st.x,st.y,3).filter(([x,y])=>TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&dist(x,y,t.x,t.y)>3&&!G.units.some(q=>q.x===x&&q.y===y)).sort((p,q)=>dist(...p,st.x,st.y)-dist(...q,st.x,st.y))[0];if(o){u.x=o[0];u.y=o[1];}}}
+  // the builder waits where the road to that town will start, so its farm and the road share a hex
+  {const st=G.units.find(u=>u.type==='settler'),w=G.units.find(u=>u.team==='p'&&u.type==='worker'),f=distField(idx(t.x,t.y),'p');const o=w&&nbrs(st.x,st.y).filter(([x,y])=>{const q=T(x,y);return(q.t==='grass'||q.t==='plains')&&!q.town&&!q.imp&&!q.mana&&!q.iron&&!q.rock&&!q.site&&!G.units.some(u=>u!==w&&u.x===x&&u.y===y&&(UT[u.type].civ||u.team!=='p'));}).sort((p,q)=>f[idx(...p)]-f[idx(...q)])[0];
+    if(o){w.x=o[0];w.y=o[1];}}
   // everyone but the settler rests until the guide calls on them
   for(const u of G.units)if(u.team==='p'&&u.type!=='settler')u.sleep=true;
   G.guide={on:true,town:t.id,goal:1,team:[]};stepKey='';updateVision();refresh();const s=selUnit();if(s)centerOn(s.x,s.y);
@@ -3022,14 +3028,41 @@ const HIT_IT=()=>TX('<b>Right-click the enemy.</b>','<b>Double-tap the enemy.</b
 const pickStep=(u,text='')=>{const o=selUnit();return{hex:[u.x,u.y],text:`${text} ${o&&o!==u&&o.type===u.type?PICK_IT(u).replace('your ','your other '):PICK_IT(u)}`};};
 // bring this soldier into a town and dig in
 function guardStep(tw,why){const u=milAt(tw.x,tw.y),sel=selUnit();
-  if(u&&u.team==='p'){if(u.fort)return null;if(sel!==u)return pickStep(u,why);
-    if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. Press <b>End turn</b>, and next turn it can dig in as the guard.`};
+  if(u&&u.team==='p'){if(u.fort)return null;if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. Press <b>End turn</b>, and next turn it can dig in as the guard.`};
+    if(sel!==u)return pickStep(u,why);
     return{btn:'fort',text:`${why} Press <b>Fortify</b>: your ${unitName(u)} holds the town and defends better.`};}
   FC=new Map();const cs=G.units.filter(soldier).filter(o=>!pTowns().some(t=>t.x===o.x&&t.y===o.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
   if(!cs.length)return{btn:'end',text:'Every soldier you have is guarding a town. Press <b>End turn</b>, and train another when you can.'};
   let c=null,m=null;for(const o of cs)if(m=guideMove(o,tw)){c=o;break;}
   if(!c)return{btn:'end',text:`Nobody can get any closer to ${tw.name} this turn. Press <b>End turn</b> and carry on next turn.`};
   return sel===c?{hex:[m.x,m.y],text:`${why} ${m.hit?HIT_IT():GO_HEX()}`}:pickStep(c,why);}
+// the builder works at home while the soldiers march: first a farm beside the town, then a road toward the one at the enemy town.
+// Nothing to do, or enemies near: it rests, and the turn can end
+function builderStep(){const g=G.guide,home=seatTown(),tw=townById(g.town),b=G.units.find(u=>u.team==='p'&&u.type==='worker');if(!home||!tw||!b)return null;
+  if(b.order){if(b.order.k==='farm')g.farm=true;return null;}
+  const s=!buildTired(b)&&(builderJob(b,home,tw,g));if(!s)b.sleep=true;return s||null;}
+function builderJob(b,home,tw,g){const sel=selUnit(),safe=(x,y)=>!G.units.some(e=>isEnemy(e.team,'p')&&!UT[e.type].civ&&T(e.x,e.y).vis&&dist(e.x,e.y,x,y)<=2),step=(title,s)=>({goal:'b',title,...s});FC=new Map();
+  // the road: hex by hex along the shortest way from the town, as far as the first one without a road
+  const f=distField(idx(tw.x,tw.y),'p');let at=[home.x,home.y],road=null;for(let i=0;i<20&&!road;i++){const n=nbrs(...at).sort((p,q)=>f[idx(...p)]-f[idx(...q)])[0];if(f[idx(...n)]>=f[idx(...at)]||T(...n).town)break;at=n;if(!isRoad(T(...n)))road=n;}
+  if(!g.farm&&(G.turn>6||G.tiles.some(t=>t.imp==='farm'&&(t.io||'p')==='p')))g.farm=true;
+  const res=reachable(b);
+  if(!g.farm){const title='Build a farm',o=[...res.values()].filter(n=>{const t=T(n.x,n.y);return dist(n.x,n.y,home.x,home.y)===1&&(n.start||!n.end&&canEnd(b,n,idx(n.x,n.y)))&&(t.t==='grass'||t.t==='plains')&&!t.imp&&!t.mana&&!t.iron&&!t.rock&&safe(n.x,n.y);})
+      .map(n=>({n,v:(T(n.x,n.y).t==='grass'?0:2)+(road?dist(n.x,n.y,...road):0)+(n.start?0:n.stop||n.rem<=0?3:.5)})).sort((p,q)=>p.v-q.v)[0];
+    if(o){if(sel!==b)return step(title,pickStep(b,'Your builder can work while your soldiers get ready.'));
+      return step(title,o.n.start?{btn:'farm',text:'Press <b>Farm</b>. It takes 2 turns, then gives your town more food, so it grows faster.'}:{hex:[o.n.x,o.n.y],text:`A farm goes on open ground beside your town. ${GO_HEX()}`});}}
+  if(!road||!safe(...road)||tw.owner!=='p'&&dist(...road,tw.x,tw.y)<3)return null;
+  const title='Build a road',c=!unfinished(road[0],road[1],'road')&&inflate(ROAD_PRICE);if(c&&!payTownFor({x:road[0],y:road[1]},c))return null;
+  const why=`${tw.name} has a road. Build your own toward it.`;
+  if(b.x===road[0]&&b.y===road[1])return step(title,sel===b?{btn:'road',text:'Press <b>Road</b>. Soldiers walk much faster along a road, and towns joined by one share their stores.'}:pickStep(b,why));
+  const d=distField(idx(...road),'p');let m=null,v=d[idx(b.x,b.y)]-.01;for(const[i,n]of res)if(!n.start&&!n.end&&canEnd(b,n,i)&&safe(n.x,n.y)&&d[i]<v){v=d[i];m=n;}
+  return m&&step(title,sel===b?{hex:[m.x,m.y],text:`${why} ${GO_HEX()}`}:pickStep(b,why));}
+// what each thing a builder makes is for. Shown once the first road is under way, and any time from the builder's own panel
+function showBuilds(after){const row=(k,h)=>G.known.has('o:'+k)?`<li>${thumb(k)}<span><b>${ORD[k].n}</b> ${h}</span></li>`:'';
+  showModal(`<h2>What a builder can make</h2><ul class="builds">${row('tower',`sees 3 hexes around and shoots enemies up to ${UT.tower.r} hexes away, every turn. Put one where enemies come from.`)
+    }${row('palisade','is a wall that makes whoever stands on it much harder to beat. Put it on places you must hold, like your towns.')
+    }${row('farm','gives food, so the town grows.')}${row('road','makes travel much faster, and lets joined towns share their stores.')}${row('mine','gives ore and gold. It goes on hills or iron.')
+    }${row('temple','gives mana for magic. It goes on a mana site, the blue swirl.')}${row('repair','mends what enemies have wrecked.')
+    }</ul><div class="row"><button data-m="ok" class="go">Got it</button></div>`,()=>{closeModal();if(after)after();});}
 function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,title,s)=>{g.goal=Math.max(g.goal,n);return{goal:n,title,...s};};
   if(!G.founded){const s=G.units.find(u=>u.type==='settler'&&u.team==='p');if(!s)return null;const title='Start your first town';
     if(sel!==s)return goal(1,title,pickStep(s,'The covered wagon is your settler.'));
@@ -3069,10 +3102,10 @@ function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,t
     return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,mine?{hex:[m.x,m.y],text:`${close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`} ${GO_HEX()}`}:pickStep(u,close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`));}
   if(G.turn>=10&&armySize()<FREE_UNITS&&!home.order&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(4,`Win the fight for ${tw.name}`,selTown()===home?{btn:'train',text:'More soldiers would help. Train another <b>Spearman</b>.'}:{hex:[home.x,home.y],text:`More soldiers would help. ${TX('Click','Tap')} ${home.name}.`});
   // say who is being held back, rather than claim that everyone has moved
-  const names=us=>[...new Set(us.map(unitName))].join(' and '),held=team.filter(canStillAct),rest=G.units.filter(u=>u.team==='p'&&(u.type==='worker'||u.type==='scout')&&u.sleep&&!u.order);
+  const names=us=>[...new Set(us.map(unitName))].join(' and '),held=team.filter(canStillAct),bd=G.units.find(u=>u.team==='p'&&u.type==='worker'),rest=G.units.filter(u=>u.team==='p'&&u.type==='scout'&&u.sleep&&!u.order);
   const who=gather?'Keep your soldiers near home until three of them can march together.':!held.length?`Your marching soldiers can't move any further this turn.`:wait&&held.every(u=>!UT[u.type].ranged)?`Keep your ${names(held)} back for now, so your soldiers attack together.`:`Your ${names(held)} can't get any closer this turn.`;
-  if(rest.length&&!g.told)g.told=G.turn;
-  const others=rest.length&&g.told===G.turn?` Your ${names(rest)} can wait until the town is taken.`:'';
+  if((rest.length||bd)&&!g.told)g.told=G.turn;
+  const others=g.told!==G.turn?'':`${bd?bd.order?` Your builder is busy with the ${ORD[bd.order.k].n.toLowerCase()}.`:' Your builder rests this turn.':''}${rest.length?' Your scout can wait until the town is taken.':''}`;
   if(!others&&!held.length&&!g.part&&team.some(partMove))g.part=G.turn;const part=!others&&g.part===G.turn&&team.some(partMove)?` Some have part of a move left, but not enough to enter another hex.`:'';
   return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,{btn:'end',text:`${foe||!close?'':`${tw.name} is empty! `}${who}${others}${part} Press <b>End turn</b>. The enemy goes next, and then you can move again.`});}
 // ---------- the hint after the guided start: the most useful thing to do now ----------
@@ -3083,7 +3116,7 @@ function nextTip(){const at=u=>({unit:u.id}),army=G.units.filter(soldier),idle=u
   if(open){const s=army.filter(u=>!towns.some(t=>t.x===u.x&&t.y===u.y)&&idle(u)).sort((a,b)=>dist(a.x,a.y,open.x,open.y)-dist(b.x,b.y,open.x,open.y))[0];return{text:`${open.name} has no guard. ${s?`Move your ${unitName(s)} into it.`:'Train a soldier there.'}`,go:s?at(s):{town:open.id}};}
   const st=G.units.find(u=>u.team==='p'&&u.type==='settler'&&idle(u));if(st)return{text:'Your settler can start another town, at least 4 hexes from any other.',go:at(st)};
   const wk=G.units.find(u=>u.team==='p'&&u.type==='worker'&&idle(u));
-  if(wk){const farms=G.tiles.filter(t=>t.imp==='farm'&&(t.io||'p')==='p').length,far=towns.length>1&&towns.some(t=>connBonus(t)<1);return{text:farms<2||!far?'Your builder is idle. Move it to grass or plains beside a town and build a farm, so the town grows faster.':'Your builder is idle. Build a road between your towns, so they share supplies.',go:at(wk)};}
+  if(wk){const farms=G.tiles.filter(t=>t.imp==='farm'&&(t.io||'p')==='p').length,far=towns.length>1&&towns.some(t=>connBonus(t)<1);return{text:farms<1||!far?'Your builder is idle. Move it to grass or plains beside a town and build a farm, so the town grows faster.':'Your builder is idle. Build a road, hex by hex, until it joins your towns. Then they share their stores.',go:at(wk)};}
   const site=G.tiles.filter(t=>t.explored&&t.site).map(t=>({t,d:Math.min(...towns.map(o=>dist(o.x,o.y,t.x,t.y)))})).sort((a,b)=>a.d-b.d)[0];if(site&&site.d<=8)return{text:`There ${site.t.site==='ruin'?'are ruins':'is a village'} nearby. Move any unit onto ${site.t.site==='ruin'?'them':'it'} to get something useful.`,go:{hex:[site.t.x,site.t.y]}};
   const sc=G.units.find(u=>u.team==='p'&&u.type==='scout'&&idle(u));if(sc)return{text:'Send your scout into the dark parts of the map to find villages and enemy towns.',go:at(sc)};
   const can=(t,k)=>!t.order&&!buildBlock(t,k)&&buyCost(t,k).gold<=G.gold;
@@ -3096,18 +3129,22 @@ function nextTip(){const at=u=>({unit:u.id}),army=G.units.filter(soldier),idle=u
 function tipGo(){const go=STEP&&STEP.go;if(!go||BUSY)return;const u=go.unit&&G.units.find(u=>u.id===go.unit),t=go.town&&townById(go.town);
   if(u){G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);pingUnit(u);}else if(go.hex){centerOn(...go.hex);GLOW={at:go.hex,until:performance.now()+2600};kick();}else if(t){G.sel={kind:'town',id:t.id};refresh();centerOn(t.x,t.y);}}
 // ---------- the card and the glow ----------
-const GUIDE_BTN={found:'[data-a="found"]',train:'[data-a="buy:u:spear"]',fort:'[data-a="fort"]',end:'#endBtn,#endBtn2',peek:'#peekBtn'};
+const GUIDE_BTN={found:'[data-a="found"]',train:'[data-a="buy:u:spear"]',fort:'[data-a="fort"]',farm:'[data-a="ord:farm"]',road:'[data-a="ord:road"]',end:'#endBtn,#endBtn2',peek:'#peekBtn'};
 let GLOW=null;
 function guide(){const el=$('guide'),css=$('guideCss');if(!el)return;let h='';STEP=null;
   if(G&&!G.over&&G.guide&&G.guide.on){
     // no raid before the first city has been taken, within reason
     if(G.turn<30)G.raidAt.ashen=Math.max(G.raidAt.ashen,G.turn+5);
-    if(!BUSY){STEP=guideStep();if(!STEP){const razed=!townById(G.guide.town);endGuide(true);if(razed)G.guide.razed=true;refresh();return;}renderTop();
-      h=`<div class="gh"><span>Goal ${STEP.goal} of ${GUIDE_GOALS}</span><button data-g="skip">Skip guide</button></div><b>${STEP.title}</b><p>${STEP.text}</p>`;}}
+    if(!BUSY){STEP=guideStep();if(!STEP){const razed=!townById(G.guide.town);endGuide(true);if(razed)G.guide.razed=true;refresh();return;}
+      // the builder's turn comes after the soldiers', before the turn ends
+      if(STEP.btn==='end')STEP=builderStep()||guideStep();
+      if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.order&&u.order.k==='road')){G.guide.taught=true;setTimeout(()=>{if(guideOn()&&$('modal').hidden&&!BUSY)showBuilds(guide);else if(G&&G.guide)G.guide.taught=false;},window.__fast?0:500);}
+      renderTop();
+      h=`<div class="gh"><span>${STEP.goal==='b'?'Meanwhile, at home':`Goal ${STEP.goal} of ${GUIDE_GOALS}`}</span><button data-g="skip">Skip guide</button></div><b>${STEP.title}</b><p>${STEP.text}</p>`;}}
   else if(G&&!G.over&&!BUSY&&G.founded&&G.guide&&G.guide.cheer)h=`<b>You took your first town!</b><p>${G.guide.razed?'':'The enemy will try to take it back, so keep your guard there. '}Now do it again: grow, train, shoot, charge and leave a guard.</p><button data-g="cheer" class="gb">What next?</button>`;
   else if(G&&!G.over&&!BUSY&&G.founded&&tipsOn()&&!G.techOffer){STEP={tip:true,...nextTip()};h=`<div class="gh"><span>What next?</span><button data-g="hide">Hide tips</button></div><p>${STEP.text}</p>${STEP.go?'<button data-g="go" class="gb">Show me</button>':''}`;}
   if(el.innerHTML!==h)el.innerHTML=h;el.hidden=!h;el.classList.toggle('tipcard',!!(STEP&&STEP.tip));
-  const b=STEP&&STEP.btn&&GUIDE_BTN[STEP.btn],on=guideOn()&&G.guide.goal>3?',#modalCard [data-m="keep"]':'',rule=b||on?`${b||'#none'}${STEP&&STEP.btn==='train'?',#modalCard .go':''}${on}{outline:3px solid #ffd34a!important;outline-offset:1px;animation:guideBtn 1.1s ease-in-out infinite alternate}`:'';
+  const b=STEP&&STEP.btn&&GUIDE_BTN[STEP.btn],on=guideOn()&&G.guide.goal>3?',#modalCard [data-m="keep"]':'',rule=b||on?`${b||'#none'}${STEP&&['train','farm','road'].includes(STEP.btn)?',#modalCard .go':''}${on}{outline:3px solid #ffd34a!important;outline-offset:1px;animation:guideBtn 1.1s ease-in-out infinite alternate}`:'';
   if(css.textContent!==rule)css.textContent=rule;
   const key=STEP&&!STEP.tip?STEP.goal+(STEP.btn||'')+(STEP.hex||''):'';
   if(STEP&&!STEP.tip&&key!==stepKey&&$('modal').hidden&&!ALARM.on){stepKey=key;
@@ -3128,7 +3165,7 @@ function drawGuide(s){const now=performance.now();if(GLOW&&now>GLOW.until)GLOW=n
   if(!REDUCED||GLOW){clearTimeout(guideTm);guideTm=setTimeout(kick,40);}}
 $('guide').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||BUSY)return;const v=b.dataset.g;
   if(v==='skip')showModal(`<h2>Skip the guide?</h2><p>You carry on with this game on your own. A new game always offers the guided start again.</p><div class="row"><button data-m="close">Keep the guide</button><button data-m="skip">Skip it</button></div>`,v=>{if(v==='skip'){endGuide(false);closeModal();}});
-  else if(v==='cheer'){G.guide.cheer=false;refresh();}
+  else if(v==='cheer'){G.guide.cheer=false;refresh();if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.type==='worker')){G.guide.taught=true;showBuilds();}}
   else if(v==='hide'){try{LS.setItem(TIPS_KEY,'0');}catch(_){}guide();toast('Tips are off. You can turn them back on in Options.');}
   else tipGo();});
 // ================= start =================
