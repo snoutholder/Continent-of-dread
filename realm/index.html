@@ -3020,16 +3020,22 @@ function guideMove(u,tw,min=0){const keep=G.sel;G.sel={kind:'unit',id:u.id};comp
   if(u.mv<=0||u.stop&&!tg.length)return null;
   const hit=tg.filter(o=>{if(o.ranged)return true;const f=res.get(o.from),c=combatCalc(u,o.t,false,f.x,f.y);return c.counter+1<u.hp;}).sort((a,b)=>dist(a.t.x,a.t.y,tw.x,tw.y)-dist(b.t.x,b.t.y,tw.x,tw.y))[0];
   if(hit&&!min)return{hit:hit.t,x:hit.t.x,y:hit.t.y};
-  const f=distField(idx(tw.x,tw.y),'p'),gap=Math.max(min,UT[u.type].ranged&&milAt(tw.x,tw.y)?2:0);let b=null,bv=f[idx(u.x,u.y)]-.01;
+  // a shooter heads for the nearest free hex it can shoot the defender from, not for the town itself
+  const aim=UT[u.type].ranged&&milAt(tw.x,tw.y)?firingField(u,tw):null,f=aim||distField(idx(tw.x,tw.y),'p'),gap=Math.max(min,UT[u.type].ranged&&milAt(tw.x,tw.y)&&!aim?2:0);let b=null,bv=f[idx(u.x,u.y)]-.01;
   for(const[i,n]of res){if(n.start||!canEnd(u,n,i)||dist(n.x,n.y,tw.x,tw.y)<gap)continue;const v=n.cap==='town'&&n.x===tw.x&&n.y===tw.y?-1:n.end?1e9:f[i];if(v<bv){bv=v;b=n;}}
   return b&&{x:b.x,y:b.y,take:bv===-1};}
+function firingField(u,tw){let at=within(tw.x,tw.y,Math.max(1,rangeOf(u))).filter(([x,y])=>{const d=dist(x,y,tw.x,tw.y),m=milAt(x,y);return d>0&&TER[T(x,y).t].mv<Infinity&&(!m||m===u)&&!T(x,y).town&&!towerSite(x,y)&&shotLOS(x,y,tw.x,tw.y);});
+  // from two hexes off if there is room, next to the enemy only if there is not
+  const off=at.filter(([x,y])=>dist(x,y,tw.x,tw.y)>1);if(off.length)at=off;if(!at.length)return null;
+  const o=new Float32Array(W*H).fill(1e9);for(const[x,y]of at){const f=distField(idx(x,y),'p');for(let i=0;i<o.length;i++)if(f[i]<o[i])o[i]=f[i];}return o;}
+const hitsInReach=u=>{const keep=G.sel;G.sel={kind:'unit',id:u.id};computeSel();const n=TARGETS.size;G.sel=keep;computeSel();return n>0;};
 const PICK_IT=u=>TX(`Click your ${unitName(u)} to select it.`,`Tap your ${unitName(u)} to select it.`);
 const GO_HEX=()=>TX('Now <b>right-click the glowing hex</b> to move there.','Now <b>double-tap the glowing hex</b> to move there.');
 const HIT_IT=()=>TX('<b>Right-click the enemy.</b>','<b>Double-tap the enemy.</b>');
 const pickStep=(u,text='')=>{const o=selUnit();return{hex:[u.x,u.y],text:`${text} ${o&&o!==u&&o.type===u.type?PICK_IT(u).replace('your ','your other '):PICK_IT(u)}`};};
 // bring this soldier into a town and dig in
 function guardStep(tw,why){const u=milAt(tw.x,tw.y),sel=selUnit();
-  if(u&&u.team==='p'){if(u.fort)return null;if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. Press <b>End turn</b>, and next turn it can dig in as the guard.`};
+  if(u&&u.team==='p'){if(u.fort)return null;if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. ${G.units.some(o=>o!==u&&soldier(o)&&!o.fort&&canStillAct(o))?'Your other soldiers can rest. ':''}Press <b>End turn</b>, and next turn it can dig in as the guard.`};
     if(sel!==u)return pickStep(u,why);
     return{btn:'fort',text:`${why} Press <b>Fortify</b>: your ${unitName(u)} holds the town and defends better.`};}
   FC=new Map();const cs=G.units.filter(soldier).filter(o=>!pTowns().some(t=>t.x===o.x&&t.y===o.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
@@ -3091,7 +3097,9 @@ function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,t
   if(!g.shown){g.shown=true;for(const[x,y]of within(tw.x,tw.y,1))T(x,y).explored=true;setTimeout(()=>guideTour(tw),60);}
   FC=new Map();const foe=milAt(tw.x,tw.y),close=g.goal>=4||team.some(u=>dist(u.x,u.y,tw.x,tw.y)<=3);
   // the fighter waits just out of reach until the shooter has weakened a fresh defender, though not forever
-  const wait=!!(foe&&foe.hp>7&&team.some(u=>UT[u.type].ranged&&!u.shot)&&team.some(u=>!UT[u.type].ranged)&&(g.wait||0)<4);if(wait&&close&&g.waitAt!==G.turn){g.waitAt=G.turn;g.wait=(g.wait||0)+1;}
+  // it doesn't wait for a shooter that has moves but no way forward: the fighters standing in its way go first, and that opens a hex for it
+  const shooters=team.filter(u=>UT[u.type].ranged&&!u.shot),stuck=shooters.some(u=>canStillAct(u)&&!guideMove(u,tw));
+  const wait=!!(foe&&foe.hp>7&&shooters.length&&!stuck&&team.some(u=>!UT[u.type].ranged)&&(g.wait||0)<4);if(wait&&close&&g.waitAt!==G.turn){g.waitAt=G.turn;g.wait=(g.wait||0)+1;}
   // after a failed attempt nobody walks off alone: they gather at home, and only fight what comes to them
   const gather=G.turn>=10&&team.length<3&&team.every(u=>dist(u.x,u.y,tw.x,tw.y)>3)&&(g.gather||0)<10;if(gather&&g.gatherAt!==G.turn){g.gatherAt=G.turn;g.gather=(g.gather||0)+1;}
   const plan=team.map(u=>{const far=!!UT[u.type].ranged;return{u,far,m:guideMove(u,tw,!far&&wait?2:0)};}).filter(o=>o.m&&(!gather||o.m.hit));
@@ -3104,7 +3112,10 @@ function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,t
   if(G.turn>=10&&armySize()<FREE_UNITS&&!home.order&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(4,`Win the fight for ${tw.name}`,selTown()===home?{btn:'train',text:'More soldiers would help. Train another <b>Spearman</b>.'}:{hex:[home.x,home.y],text:`More soldiers would help. ${TX('Click','Tap')} ${home.name}.`});
   // say who is being held back, rather than claim that everyone has moved
   const names=us=>[...new Set(us.map(unitName))].join(' and '),held=team.filter(canStillAct),bd=G.units.find(u=>u.team==='p'&&u.type==='worker'),rest=G.units.filter(u=>u.team==='p'&&u.type==='scout'&&u.sleep&&!u.order);
-  const who=gather?'Keep your soldiers near home until three of them can march together.':!held.length?`Your marching soldiers can't move any further this turn.`:wait&&held.every(u=>!UT[u.type].ranged)?`Keep your ${names(held)} back for now, so your soldiers attack together.`:`Your ${names(held)} can't get any closer this turn.`;
+  const hurt=held.filter(u=>!UT[u.type].ranged&&hitsInReach(u)&&!guideMove(u,tw)),back=held.filter(u=>!hurt.includes(u)&&wait&&!UT[u.type].ranged&&guideMove(u,tw)),still=held.filter(u=>!hurt.includes(u)&&!back.includes(u)),
+    // held up by our own people, or short of moves for the ground ahead
+    ways=distField(idx(tw.x,tw.y),'p'),behind=still.filter(u=>nbrs(u.x,u.y).some(([x,y])=>ways[idx(x,y)]<ways[idx(u.x,u.y)]&&milAt(x,y)&&(u.mv>=unitMax(u)||moveCost(u.x,u.y,x,y,'p')<=u.mv+1e-9))),slow=still.filter(u=>!behind.includes(u));
+  const who=gather?'Keep your soldiers near home until three of them can march together.':!held.length?`Your marching soldiers can't move any further this turn.`:[back.length?`Keep your ${names(back)} back for now, so your soldiers attack together.`:'',hurt.length?`Your ${names(hurt)} ${hurt.length>1?'are':'is'} too hurt to charge.`:'',behind.length?`Your ${names(behind)} can't get past the soldiers in front this turn.`:'',slow.length?`Your ${names(slow)} can't get any closer with the moves left.`:''].filter(Boolean).join(' ');
   if((rest.length||bd)&&!g.told)g.told=G.turn;
   const others=g.told!==G.turn?'':`${bd?bd.order?` Your builder is busy with the ${ORD[bd.order.k].n.toLowerCase()}.`:' Your builder rests this turn.':''}${rest.length?' Your scout can wait until the town is taken.':''}`;
   if(!others&&!held.length&&!g.part&&team.some(partMove))g.part=G.turn;const part=!others&&g.part===G.turn&&team.some(partMove)?` Some have part of a move left, but not enough to enter another hex.`:'';
@@ -3139,6 +3150,9 @@ function guide(){const el=$('guide'),css=$('guideCss');if(!el)return;let h='';ST
     if(!BUSY){STEP=guideStep();if(!STEP){const razed=!townById(G.guide.town);endGuide(true);if(razed)G.guide.razed=true;refresh();return;}
       // the builder's turn comes after the soldiers', before the turn ends
       if(STEP.btn==='end')STEP=builderStep()||guideStep();
+      // whoever the card says is waiting now rests, so the ready count agrees with it. Each unit once a turn: waking one up again sticks
+      if(STEP.btn==='end'){const g=G.guide;if(g.restAt!==G.turn){g.restAt=G.turn;g.rested=[];}let n=0;
+        for(const u of G.units)if(u.team==='p'&&!u.sleep&&!u.fort&&!u.order&&!u.goto&&!UT[u.type].structure&&READY.has(u.id)&&!g.rested.includes(u.id)){u.sleep=true;g.rested.push(u.id);n++;}if(n){renderPanel();draw();}}
       if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.order&&u.order.k==='road')){G.guide.taught=true;setTimeout(()=>{if(guideOn()&&$('modal').hidden&&!BUSY)showBuilds(guide);else if(G&&G.guide)G.guide.taught=false;},window.__fast?0:500);}
       renderTop();
       h=`<div class="gh"><span>${STEP.goal==='b'?'Meanwhile, at home':`Goal ${STEP.goal} of ${GUIDE_GOALS}`}</span><button data-g="skip">Skip guide</button></div><b>${STEP.title}</b><p>${STEP.text}</p>`;}}
