@@ -1531,8 +1531,23 @@ function canStillAct(u){
   const ut=UT[u.type];if(ut.a>0)for(const e of G.units){if(e.team==='p'||UT[e.type].civ||!T(e.x,e.y).vis)continue;const d=dist(u.x,u.y,e.x,e.y);if(d>=1&&d<=Math.max(1,rangeOf(u))&&(!ut.ranged||shotLOS(u.x,u.y,e.x,e.y)))return true;}
   return false;
 }
+// what a unit can still do this turn: move, attack, or work where it stands
+function canDo(u){if(canStillAct(u))return true;if(u.mv<=0||u.stop)return false;
+  if(u.type==='settler')return!siteCheck(u.x,u.y);
+  if(u.type==='worker')return Object.keys(ORD).some(k=>{if(!G.known.has('o:'+k)||!orderAvail(u,k))return false;const c=orderCost(k,u);return!c||!!payTownFor(u,c);});
+  return canPlayerPillage(u);}
+// worked out at each refresh, so the ready dots, the greyed units and the End turn count always agree
+let READY=new Set();
+const markReady=()=>{READY=new Set(G?G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&canDo(u)).map(u=>u.id):[]);};
+const fmtMv=v=>{const n=Math.round(v*3),w=Math.floor(n/3),r=['','\u2153','\u2154'][n%3];return(w||!r?w:'')+r;};
+const mvLeft=u=>`${fmtMv(u.mv)}${u.mv<1?' of a move':u.mv>1?' moves':' move'}`;
+const MOVE_COSTS='Each step uses up moves: 1 on open ground, 2 into forest or hills, 1 more to cross a river, and only \u2153 along a road.';
+// some of a move is left, but every hex around costs more than that
+function partMove(u){return u.team==='p'&&!UT[u.type].structure&&!u.order&&!u.stop&&u.mv>0&&u.mv<unitMax(u)&&nbrs(u.x,u.y).every(([x,y])=>moveCost(u.x,u.y,x,y,'p')>u.mv+1e-9);}
+const partNote=u=>partMove(u)?`<p class="m"><b>${READY.has(u.id)?'No more moving this turn.':'Done for this turn.'}</b> ${mvLeft(u)} left is too little for any hex here. ${MOVE_COSTS}</p>`:'';
+const leftTxt=u=>canStillAct(u)?partMove(u)?'can still attack':`has ${mvLeft(u)} left`:u.type==='worker'?'can still build here':u.type==='settler'?'can found a town here':'can still pillage here';
 function pendingOrders(){
-  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.fort&&!u.goto&&canStillAct(u));
+  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.fort&&!u.goto&&canDo(u));
   return{us,ts:[]};
 }
 async function endTurn(force){
@@ -1832,7 +1847,7 @@ function clickHex(x,y){
   G.sel=list[(ci+1)%list.length];refresh();
 }
 function nextUnit(quiet){
-  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.goto&&canStillAct(u));
+  const us=G.units.filter(u=>u.team==='p'&&!UT[u.type].structure&&!u.sleep&&!u.order&&!u.goto&&canDo(u));
   if(!us.length){if(!quiet)toast(TX('No units waiting for orders. Press Enter to end the turn.','No units waiting for orders. Tap End turn.'));return;}
   const cur=selUnit();const i=cur?us.indexOf(cur):-1;const n=us[(i+1)%us.length];G.sel={kind:'unit',id:n.id};centerOn(n.x,n.y,true);refresh();pingUnit(n);
 }
@@ -2006,7 +2021,7 @@ return`<div class="mhead"><h2>Cheat sheet</h2><button data-m="close">Close</butt
 function showPending(us,ts){
   const row=(lbl,sub,v)=>`<button class="choice" data-m="${v}"><b>${lbl}</b> <span class="m">${sub}</span></button>`;
   let h=`<h2>Units still have moves</h2>`;
-  h+=us.map(u=>row(UT[u.type].n,`has ${Math.round(u.mv*10)/10} move${u.mv===1?'':'s'} left`,'u'+u.id)).join('');
+  h+=us.map(u=>row(UT[u.type].n,leftTxt(u),'u'+u.id)).join('');
   h+=`<p class="m">Pick one to go to it. Fortify or skip units you want to hold.</p><div class="row"><button data-m="end">End turn anyway</button><button data-m="close">Back</button></div>`;
   showModal(h,v=>{closeModal();if(v==='end'){endTurn(true);return;}
     if(v[0]==='t'){const t=townById(+v.slice(1));if(t){G.sel={kind:'town',id:t.id};centerOn(t.x,t.y,true);}}
@@ -2047,7 +2062,7 @@ function drawFolk(n,x,y,s,w){const q=s*1.5/108;ctx.save();ctx.translate(x,y);ctx
 let PING=null;function pingUnit(u){if(u){PING={id:u.id,t0:performance.now()};kick();}}
 let raf=0;function kick(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
 // one of your units with nothing left to do this turn: its rim loses its bright color and it is drawn a little darker. Fortified units and working builders have their own badges.
-const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(u.mv<=0||!!u.stop||!!u.sleep));
+const isSpent=u=>u.team==='p'&&!u.fort&&!u.order&&(UT[u.type].structure?!!u.shot:(!READY.has(u.id)||!!u.sleep));
 // the titan and its glow go underneath, so they never cover the units around it
 // a tower goes down before the builder on its hex, whichever is newer
 const byDepth=(a,b)=>(b.type==='titan')-(a.type==='titan')||a.y-b.y||a.x-b.x||!!UT[b.type].structure-!!UT[a.type].structure;
@@ -2394,10 +2409,10 @@ function drawUnit(u,s,isSel){
   const bx=cx+r*.8,by=cy-r*.78,dot=(col,q)=>{ctx.beginPath();ctx.arc(bx,by,Math.max(3.5,r*(q||.2)),0,7);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.6;ctx.stroke();};
   if(u.asleep||u.slumber>0){ctx.font=`800 ${Math.max(12,r*.5)}px ${LF}`;ctx.textAlign='center';ctx.strokeStyle='#f6ebcd';ctx.lineWidth=4;ctx.strokeText('z z',cx+r*.9,cy-r*.85);ctx.fillStyle='#4a1a72';ctx.fillText('z z',cx+r*.9,cy-r*.85);}
   if(u.team==='p'&&!civ){if(u.fort){const q=Math.max(5,r*.27);ctx.beginPath();ctx.moveTo(bx-q,by-q);ctx.lineTo(bx+q,by-q);ctx.lineTo(bx+q,by+q*.2);ctx.lineTo(bx,by+q*1.2);ctx.lineTo(bx-q,by+q*.2);ctx.closePath();ctx.fillStyle='#8fb0cc';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.8;ctx.stroke();}
-    else if(ut.structure?!u.shot:(u.mv>0&&!u.sleep&&!u.stop))dot('#5fc04a');}
+    else if(ut.structure?!u.shot:(READY.has(u.id)&&!u.sleep))dot('#5fc04a');}
   if(u.team==='p'&&civ){if(u.order){// a builder at work: a hammer badge, the same size on a shared hex, where it moves left to keep the other unit clear
       const q=Math.max(10,s*.27),shared=r<s*.5,X=shared?cx-r*.85:bx+q*.2,Y=shared?cy-r*.95:by;ctx.save();ctx.translate(X,Y);ctx.beginPath();ctx.arc(0,0,q,0,7);ctx.fillStyle='#ffc93c';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.8,q*.17);ctx.stroke();
-      ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(u.mv>0&&!u.sleep)dot('#5fc04a');}
+      ctx.rotate(.7);ctx.lineCap='round';ctx.lineWidth=q*.26;ctx.beginPath();ctx.moveTo(0,-q*.25);ctx.lineTo(0,q*.6);ctx.stroke();ctx.fillStyle=INK;ctx.fillRect(-q*.52,-q*.62,q*1.04,q*.46);ctx.restore();}else if(READY.has(u.id)&&!u.sleep)dot('#5fc04a');}
 }
 
 // ================= panels =================
@@ -2423,8 +2438,9 @@ function unitPanel(u){
   const ut=UT[u.type];const own=u.team==='p';
   const rk=rankOf(u);
   let h=`${portrait(u.type,u.team)}<h2>${ut.n}${rk?` <span style="color:#7a4a05;font-size:.8em">${'★'.repeat(rk)} ${RANK_N[rk]}</span>`:''}</h2>${own&&!ut.structure?supplyLine(u):`<div class="m">${CIV[u.team].n}${u.role&&!own?` · ${u.role==='garrison'?'garrison':u.role==='raider'?'raiding party':u.role==='counter'?'counterattack':u.role==='wraith'?'hunting your temple':(u.role==='dknight'||u.role==='dwraith')?'The Sleeper\'s spawn':u.role==='titan'?(`level ${u.lvl||0}, `)+(u.asleep?'asleep':u.slumber>0?'slumbering':u.enrage?'enraged':'awake'):'Dreadkin'}`:''}</div>`}`;
-  h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':Math.round(u.mv*10)/10+'/'+unitMax(u)}</b></div></div>`;
-  if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${Math.round(u.mv*10)/10}/${unitMax(u)}</div>`;
+  h+=`<div class="stats"><div>HP<b>${u.hp}/${maxHp(u)}</b></div><div>Atk<b>${atkOf(u)}${ut.ma?` <small>(melee ${atkOf(u,true)})</small>`:''}</b></div><div>Def<b>${ut.d+(u.pow||0)}</b></div><div>${ut.ranged?'Range':'Move'}<b>${ut.ranged?rangeOf(u):''}${ut.ranged?'':fmtMv(u.mv)+' / '+unitMax(u)}</b></div></div>`;
+  if(ut.ranged&&own&&!ut.structure)h+=`<div class="m">Moves ${fmtMv(u.mv)} / ${unitMax(u)}</div>`;
+  if(own)h+=partNote(u);
   let det=`<p class="m tut">${ut.note}</p>`;
   if(own&&!ut.civ&&!ut.structure)det+=`<p class="m">${rk?`<span style="color:#7a4a05">${RANK_N[rk]}: +${RANK_B[rk]*100}% attack and defense.</span> `:''}Kills: ${u.wins}.${rk<2?` ${RANK_N[rk+1]} at ${RANK_AT[rk+1]} kills.`:''}</p>`;
   if(own&&ut.structure){h+=`<p>${u.shot?'Has fired this turn.':'Ready to fire: '+TX('right-click','tap')+' a red-ringed enemy, or it fires on its own at the end of your turn.'}</p><p class="m tut">Upkeep 1 stone and 1 gold a turn. HP lost to unpaid upkeep comes back 3 a turn once upkeep is paid. Battle damage doesn't heal: a builder on its hex can Repair it (1 turn, free). The gold ring shows its range.</p>`;return h+det;}
@@ -2467,7 +2483,7 @@ function townPanel(t){
   {const ms=within(t.x,t.y,workRad(t)).map(([x,y])=>T(x,y)).filter(o=>o.mana);if(ms.length)bot+=`<p class="m">Mana site in reach: ${ms.map(o=>manaYield(o)?(t.worked.includes(idx(o.x,o.y))?`<span style="color:#1b4f9c">worked, +${manaYield(o)} mana a turn</span>`:'has a temple but is not worked ('+TX('right-click','tap')+' it to pick it)'):o.imp==='temple'?'temple pillaged: a builder can repair it':'needs a temple: send a builder').join('; ')}.</p>`;}
   {const tl=T(t.x,t.y);bot+=`<p class="m tut">Defense: ${t.wall?`walls +${t.wall*100}%`:'no walls'}${tl.imp==='palisade'?', palisade +75%':tl.wip?`, palisade unfinished (${wipTxt(tl.wip)})`:''}. A builder can raise a palisade on the town.</p>`;}
   {const us=G.units.filter(u=>u.team==='p'&&u.x===t.x&&u.y===t.y).sort((a,b)=>(UT[a.type].civ?1:0)-(UT[b.type].civ?1:0));
-    h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':u.mv>0&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
+    h+=`<h3>In this town</h3>`+(us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':READY.has(u.id)&&!u.sleep?' · ready':''}</small></button>`).join('')||'<div class="m">Nobody. A soldier here would guard it.</div>');}
   h+=`<h3>Train this turn</h3>`;
   if(t.order)h+=`<div class="q"><span><b>${itemInfo(t.order.k).n}</b> <small class="m">ready next turn</small></span><button data-a="cancelbuy" title="Cancel and refund">✕</button></div>`;
   else h+=`<div class="m tut">Towns train units; builders build everything else. Pick one unit: you pay now and it is ready next turn. If you are short, gold covers the gap at ${GOLD_PER_RES} gold per missing resource (never mana).</div>`;
@@ -2481,13 +2497,13 @@ function overviewPanel(){
   const ts=pTowns(),us=G.units.filter(u=>u.team==='p');
   let h=`<h2>Your colony</h2><p class="m tut">${TX(`Left click a unit or town to select it, right click to move or attack. <kbd>N</kbd> jumps to the next unit waiting for orders.`,`Tap a unit or town to select it; tap again for the next unit there or the town. With a unit selected, double-tap a hex to move there. Tap a hex to see what's there.`)}</p>`;
   h+=`<h3>Towns</h3>`+(ts.length?ts.map(t=>`<button class="opt" data-a="selt:${t.id}"><span>${t.name}</span><small>pop ${t.pop}${t.order?' · '+itemInfo(t.order.k).n:''}</small></button>`).join(''):'<div class="m">None yet. Move your settler and press B.</div>');
-  h+=`<h3>Units (${us.length})</h3>`+us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':UT[u.type].structure?'':u.mv>0&&!u.sleep?' · ready':''}</small></button>`).join('');
+  h+=`<h3>Units (${us.length})</h3>`+us.map(u=>`<button class="opt" data-a="selu:${u.id}"><span>${UT[u.type].n}</span><small>${u.hp}/${maxHp(u)} HP${u.order?' · working':UT[u.type].structure?'':READY.has(u.id)&&!u.sleep?' · ready':''}</small></button>`).join('');
   h+=`<h3>Known techs</h3><div class="m">${[...G.known].map(techName).join(', ')}</div>`;
   return h;
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]:not([data-a="fort"])')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
+function refresh(){flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -2663,7 +2679,7 @@ let lastTap=null,tapT=0;
 function tapGate(x,y){const now=performance.now(),u=selUnit();
   if(lastTap&&now-lastTap.t<360&&lastTap.x===x&&lastTap.y===y){clearTimeout(tapT);lastTap=null;
     if(u&&touchAction(u,x,y)){clearPend();hideInfo();rightClickHex(x,y);return;}
-    if(u&&!(u.x===x&&u.y===y)&&T(x,y).explored&&UT[u.type].mv>0&&!UT[u.type].structure&&!ownAt(x,y)){buzz();hideInfo();toast('Too far to reach this turn.');return;}
+    if(u&&!(u.x===x&&u.y===y)&&T(x,y).explored&&UT[u.type].mv>0&&!UT[u.type].structure&&!ownAt(x,y)){buzz();hideInfo();toast(dist(u.x,u.y,x,y)===1&&u.mv>0&&!u.stop&&moveCost(u.x,u.y,x,y,'p')<Infinity&&moveCost(u.x,u.y,x,y,'p')>u.mv+1e-9?`Your ${unitName(u)} has ${mvLeft(u)} left, and that hex costs ${fmtMv(moveCost(u.x,u.y,x,y,'p'))}.`:'Too far to reach this turn.');return;}
     touchTap(x,y);return;}
   clearTimeout(tapT);const own=G.units.some(o=>o.team==='p'&&o.x===x&&o.y===y)||!!(townAt(x,y)&&townAt(x,y).owner==='p');
   // a tap on your own hex that is also a move target waits a moment, in case it is the first of a double tap
@@ -3153,54 +3169,65 @@ function guideMove(u,tw,min=0){const keep=G.sel;G.sel={kind:'unit',id:u.id};comp
 const PICK_IT=u=>TX(`Click your ${unitName(u)} to select it.`,`Tap your ${unitName(u)} to select it.`);
 const GO_HEX=()=>TX('Now <b>right-click the glowing hex</b> to move there.','Now <b>double-tap the glowing hex</b> to move there.');
 const HIT_IT=()=>TX('<b>Right-click the enemy.</b>','<b>Double-tap the enemy.</b>');
-const pickStep=(u,text='')=>({hex:[u.x,u.y],text:`${text} ${PICK_IT(u)}`});
+const pickStep=(u,text='')=>{const o=selUnit();return{hex:[u.x,u.y],text:`${text} ${o&&o!==u&&o.type===u.type?PICK_IT(u).replace('your ','your other '):PICK_IT(u)}`};};
 // bring this soldier into a town and dig in
 function guardStep(tw,why){const u=milAt(tw.x,tw.y),sel=selUnit();
   if(u&&u.team==='p'){if(u.fort)return null;if(sel!==u)return pickStep(u,why);
     if(fortBlock(u))return{btn:'end',text:`Your ${unitName(u)} is worn out this turn. Press <b>End turn</b>, and next turn it can dig in as the guard.`};
     return{btn:'fort',text:`${why} Press <b>Fortify</b>: your ${unitName(u)} holds the town and defends better.`};}
-  FC=new Map();const c=G.units.filter(soldier).filter(o=>!pTowns().some(t=>t.x===o.x&&t.y===o.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y))[0];
-  if(!c)return{btn:'end',text:'Every soldier you have is guarding a town. Press <b>End turn</b>, and train another when you can.'};
-  const m=guideMove(c,tw);if(!m)return{btn:'end',text:`Your ${unitName(c)} has no moves left. Press <b>End turn</b> and carry on next turn.`};
+  FC=new Map();const cs=G.units.filter(soldier).filter(o=>!pTowns().some(t=>t.x===o.x&&t.y===o.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
+  if(!cs.length)return{btn:'end',text:'Every soldier you have is guarding a town. Press <b>End turn</b>, and train another when you can.'};
+  let c=null,m=null;for(const o of cs)if(m=guideMove(o,tw)){c=o;break;}
+  if(!c)return{btn:'end',text:`Nobody can get any closer to ${tw.name} this turn. Press <b>End turn</b> and carry on next turn.`};
   return sel===c?{hex:[m.x,m.y],text:`${why} ${m.hit?HIT_IT():GO_HEX()}`}:pickStep(c,why);}
 function guideStep(){const g=G.guide,tw=townById(g.town),sel=selUnit(),goal=(n,title,s)=>{g.goal=Math.max(g.goal,n);return{goal:n,title,...s};};
   if(!G.founded){const s=G.units.find(u=>u.type==='settler'&&u.team==='p');if(!s)return null;const title='Start your first town';
     if(sel!==s)return goal(1,title,pickStep(s,'The covered wagon is your settler.'));
     if(!siteCheck(s.x,s.y))return goal(1,title,{btn:'found',text:'The covered wagon is your settler. It can turn into a town, and this is a good spot. Press <b>Found town</b>.'});
     const o=[...REACH.values()].filter(n=>!n.start&&!n.end&&!siteCheck(n.x,n.y)&&canEnd(s,n,idx(n.x,n.y))).sort((a,b)=>dist(a.x,a.y,s.x,s.y)-dist(b.x,b.y,s.x,s.y))[0];
-    return goal(1,title,o?{hex:[o.x,o.y],text:`A town can't go here. ${GO_HEX()}`}:{btn:'end',text:'A town can\'t go here, and your settler has no moves left. Press <b>End turn</b>.'});}
+    return goal(1,title,o?{hex:[o.x,o.y],text:`A town can't go here. ${GO_HEX()}`}:{btn:'end',text:'A town can\'t go here, and your settler can\'t reach a better spot this turn. Press <b>End turn</b>.'});}
   // the town is gone: it was razed
   if(!tw)return null;
   if(tw.owner==='p'){const title=`Guard ${tw.name}`;if(G.techOffer)return goal(5,title,{btn:'peek',text:'Choose what your people learn from the town.'});
     const s=guardStep(tw,`${tw.name} is yours! An empty town can be taken by any enemy soldier who walks in, so always leave a guard.`);return s&&goal(5,title,s);}
   const home=seatTown();if(!home)return null;
   if(g.goal<3){const title='Train a guard',u=milAt(home.x,home.y);
-    if(!u&&home.order)return goal(2,title,{btn:'end',text:`Your ${itemInfo(home.order.k).n.toLowerCase()} will be ready next turn. You're done for now, so press <b>End turn</b>.`});
+    if(!u&&home.order)return goal(2,title,{btn:'end',text:`Your ${itemInfo(home.order.k).n.toLowerCase()} will be ready next turn. The others wait here until the town has a guard, so press <b>End turn</b>.`});
     if(!u&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(2,title,selTown()!==home?{hex:[home.x,home.y],text:`Towns train your soldiers. ${TX('Click','Tap')} ${home.name} to select it.`}:{btn:'train',text:'Towns train your soldiers, and every town needs one inside to protect it. Train a <b>Spearman</b>.'});
     const s=guardStep(home,'Every town needs a guard.');if(s)return goal(2,title,s);
     g.goal=3;}
-  // one fighter and one shooter do the work
+  // every soldier who isn't guarding a town goes, shooters first
   const free=G.units.filter(u=>soldier(u)&&!pTowns().some(t=>t.x===u.x&&t.y===u.y)).sort((a,b)=>dist(a.x,a.y,tw.x,tw.y)-dist(b.x,b.y,tw.x,tw.y));
-  let team=[1,0].map(r=>free.find(u=>g.team.includes(u.id)&&!!UT[u.type].ranged===!!r)||free.find(u=>!!UT[u.type].ranged===!!r)).filter(Boolean);
-  // if it drags on, everyone goes
-  if(G.turn>=10)team=[...free.filter(u=>UT[u.type].ranged),...free.filter(u=>!UT[u.type].ranged)];g.team=team.map(u=>u.id);
+  const team=[...free.filter(u=>UT[u.type].ranged),...free.filter(u=>!UT[u.type].ranged)];g.team=team.map(u=>u.id);
   if(!team.length){const t='Your soldiers have fallen, but you can try again.';if(buildBlock(home,'u:spear')||buyCost(home,'u:spear').gold>G.gold)return goal(3,'Raise new soldiers',{btn:'end',text:`${t} Press <b>End turn</b> until ${home.name} can train another.`});
     return goal(3,'Raise new soldiers',selTown()===home?{btn:'train',text:`${t} Train a <b>Spearman</b>.`}:{hex:[home.x,home.y],text:`${t} ${TX('Click','Tap')} ${home.name}.`});}
-  if(g.woke!==G.turn){g.woke=G.turn;for(const u of team)if(!u.fort)u.sleep=false;}
+  if(g.woke!==G.turn){g.woke=G.turn;for(const u of team)if(!u.fort)u.sleep=false;
+    // if the first attempts failed, the defender gets weaker, so a beginner is never stuck on one town
+    const d=milAt(tw.x,tw.y);if(G.turn>=10&&d&&d.still&&d.team!=='p')d.hp=Math.min(d.hp,G.turn>=14?2:5);}
   if(!g.shown){g.shown=true;for(const[x,y]of within(tw.x,tw.y,1))T(x,y).explored=true;setTimeout(()=>guideTour(tw),60);}
   FC=new Map();const foe=milAt(tw.x,tw.y),close=g.goal>=4||team.some(u=>dist(u.x,u.y,tw.x,tw.y)<=3);
   // the fighter waits just out of reach until the shooter has weakened a fresh defender, though not forever
-  const bow=team.find(u=>UT[u.type].ranged),wait=!!(foe&&bow&&!bow.shot&&foe.hp>7&&team.length>1&&(g.wait||0)<4);if(wait&&close&&g.waitAt!==G.turn){g.waitAt=G.turn;g.wait=(g.wait||0)+1;}
-  for(const u of team){const far=!!UT[u.type].ranged,m=guideMove(u,tw,!far&&wait?2:0);if(!m)continue;const mine=sel===u;
+  const wait=!!(foe&&foe.hp>7&&team.some(u=>UT[u.type].ranged&&!u.shot)&&team.some(u=>!UT[u.type].ranged)&&(g.wait||0)<4);if(wait&&close&&g.waitAt!==G.turn){g.waitAt=G.turn;g.wait=(g.wait||0)+1;}
+  // after a failed attempt nobody walks off alone: they gather at home, and only fight what comes to them
+  const gather=G.turn>=10&&team.length<3&&team.every(u=>dist(u.x,u.y,tw.x,tw.y)>3)&&(g.gather||0)<10;if(gather&&g.gatherAt!==G.turn){g.gatherAt=G.turn;g.gather=(g.gather||0)+1;}
+  const plan=team.map(u=>{const far=!!UT[u.type].ranged;return{u,far,m:guideMove(u,tw,!far&&wait?2:0)};}).filter(o=>o.m&&(!gather||o.m.hit));
+  // once the defender is hurt, a fighter who can reach it charges before anyone else shoots
+  if(foe&&foe.hp<=7)plan.sort((a,b)=>(!b.far&&b.m.hit===foe)-(!a.far&&a.m.hit===foe));
+  for(const{u,far,m}of plan){const mine=sel===u;
     if(m.hit)return goal(4,`Win the fight for ${tw.name}`,mine?{hex:[m.x,m.y],text:far?`Your ${unitName(u)} hits from a distance, so the enemy can't hit back. ${HIT_IT()}`:`${m.hit.hp<maxHp(m.hit)?'The enemy is hurt, so charge!':'Charge!'} ${HIT_IT()}`}:pickStep(u,far?'Shoot first.':'Now send in your fighter.'));
     if(m.take)return goal(4,`Take ${tw.name}`,mine?{hex:[m.x,m.y],text:`${tw.name} is empty, so any soldier can walk in and take it. ${GO_HEX()}`}:pickStep(u,`${tw.name} is empty!`));
     return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,mine?{hex:[m.x,m.y],text:`${close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`} ${GO_HEX()}`}:pickStep(u,close?'Get close enough to strike.':`${tw.name} is a weakly held enemy town.`));}
   if(G.turn>=10&&armySize()<FREE_UNITS&&!home.order&&!buildBlock(home,'u:spear')&&buyCost(home,'u:spear').gold<=G.gold)return goal(4,`Win the fight for ${tw.name}`,selTown()===home?{btn:'train',text:'More soldiers would help. Train another <b>Spearman</b>.'}:{hex:[home.x,home.y],text:`More soldiers would help. ${TX('Click','Tap')} ${home.name}.`});
-  // nobody has anything left to do, so ending the turn should not ask about them
-  for(const u of team)if(u.mv>0)u.sleep=true;
-  return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,{btn:'end',text:`${foe||!close?'':`${tw.name} is empty! `}Your soldiers have done what they can this turn. Press <b>End turn</b>. The enemy goes next, and then you can move again.`});}
+  // say who is being held back, rather than claim that everyone has moved
+  const names=us=>[...new Set(us.map(unitName))].join(' and '),held=team.filter(canStillAct),rest=G.units.filter(u=>u.team==='p'&&(u.type==='worker'||u.type==='scout')&&u.sleep&&!u.order);
+  const who=gather?'Keep your soldiers near home until three of them can march together.':!held.length?`Your marching soldiers can't move any further this turn.`:wait&&held.every(u=>!UT[u.type].ranged)?`Keep your ${names(held)} back for now, so your soldiers attack together.`:`Your ${names(held)} can't get any closer this turn.`;
+  if(rest.length&&!g.told)g.told=G.turn;
+  const others=rest.length&&g.told===G.turn?` Your ${names(rest)} can wait until the town is taken.`:'';
+  if(!others&&!held.length&&!g.part&&team.some(partMove))g.part=G.turn;const part=!others&&g.part===G.turn&&team.some(partMove)?` Some have part of a move left, but not enough to enter another hex.`:'';
+  return goal(close?4:3,close?`Win the fight for ${tw.name}`:`March to ${tw.name}`,{btn:'end',text:`${foe||!close?'':`${tw.name} is empty! `}${who}${others}${part} Press <b>End turn</b>. The enemy goes next, and then you can move again.`});}
 // ---------- the hint after the guided start: the most useful thing to do now ----------
-function nextTip(){const at=u=>({unit:u.id}),army=G.units.filter(soldier),idle=u=>u.mv>0&&!u.order&&!u.goto&&!u.sleep&&!u.stop,towns=pTowns();if(!towns.length)return{text:'Find a good spot for your settler and found a town.'};
+function nextTip(){const at=u=>({unit:u.id}),army=G.units.filter(soldier),idle=u=>!u.order&&!u.goto&&!u.sleep&&canStillAct(u),towns=pTowns();if(!towns.length)return{text:'Find a good spot for your settler and found a town.'};
+  const su=selUnit();if(su&&partMove(su)&&!canDo(su))return{text:`Your ${unitName(su)} is done this turn. ${MOVE_COSTS} It has ${mvLeft(su)} left, too little for any hex here.`};
   const near=menaceGroups()[0];if(near){const e=near.us[0].u;return{text:`${near.us.length>1?'Enemies are':`An enemy ${unitName(e)} is`} close to ${near.name}. Shoot first, then charge, and keep a guard in every town.`,go:{hex:[e.x,e.y]}};}
   const open=towns.find(t=>!milAt(t.x,t.y)&&!t.order);
   if(open){const s=army.filter(u=>!towns.some(t=>t.x===u.x&&t.y===u.y)&&idle(u)).sort((a,b)=>dist(a.x,a.y,open.x,open.y)-dist(b.x,b.y,open.x,open.y))[0];return{text:`${open.name} has no guard. ${s?`Move your ${unitName(s)} into it.`:'Train a soldier there.'}`,go:s?at(s):{town:open.id}};}
