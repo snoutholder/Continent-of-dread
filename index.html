@@ -209,7 +209,7 @@ body.compact .card .row{margin-top:8px}
 .fin-r table{margin:clamp(3px,1.2vh,18px) 0;font-size:clamp(14px,1.4vw,19px)}.fin-r td{padding:clamp(1px,.6vh,6px) 0;border-color:#4a3c58}.fin-r td+td{text-align:right;font-weight:800;white-space:nowrap}.fin-r td small{color:#d9cfc0;font-weight:500;font-size:1em}.fin-r .sum td{border:0;font:800 1.35em/1.2 Cinzel,serif}
 .fin-r ol{list-style:none;margin:0;padding:0}.fin-r li{display:flex;justify-content:space-between;gap:12px;margin:0;padding:clamp(2px,.75vh,8px) 12px;font-size:clamp(14px,1.45vw,20px);line-height:1.3;color:#d9cfc0;border-bottom:1px solid #4a3c58}.fin-r li b{font-weight:500}
 .fin-r li.me{background:#f2b32c;color:#0b0908;border:0;border-radius:4px;font-weight:800}.fin-r li.me b{font-weight:800}
-@media(max-height:380px){.fin.ranked .fin-r{padding-bottom:62px}.fin-r p,.fin-r li{line-height:1.22}.fin-r table{line-height:1.25}}
+@media(max-height:380px){.fin.ranked .fin-r{padding-bottom:62px}.fin-r p,.fin-r li{line-height:1.22}.fin-r table{line-height:1.25}.modal.end .card .fin-r h2{font-size:3.3vw;white-space:nowrap}}
 .games{overflow-x:auto}.card .games table{font-size:15px}.games td,.games th{white-space:nowrap}
 .fin .dawn{animation:finIn 3.2s .3s ease-out backwards}
 .fin .eyes{animation:finOut 1.4s .5s ease-in backwards}
@@ -2064,10 +2064,10 @@ function pastGames(){try{const a=JSON.parse(LS.getItem(GAMES_KEY));return Array.
 // one entry for each game: winning it again from an earlier save counts only if it scores higher
 function keepGame(r){if(G.test||inTutorial())return;const a=pastGames(),i=a.findIndex(o=>o.id===r.id),old=a[i];if(old&&old.win&&!(r.win&&scoreOf(r).total>scoreOf(old).total))return;
   if(i>=0)a.splice(i,1);a.push(r);try{LS.setItem(GAMES_KEY,JSON.stringify(a.slice(-GAMES_MAX)));}catch(e){console.warn('could not keep the game',e);}}
-// A win on Standard can reach 1000. First set by hand from one real win (66 turns, 28 units lost, 9 towns: about 700, a very good game), to be corrected as more games are known.
-const SCORE={fast:40,slow:130,turns:400,lostHalf:40,lost:200,townsFull:12,towns:200,peakFull:300,peak:200,level:{gentle:.8,standard:1,harsh:1.25,nightmare:1.5}};
+// A win on Standard can reach 1100: 100 for winning at all, whatever the level, and up to 1000 for how. First set by hand from one real win (66 turns, 28 units lost, 9 towns: about 800, a very good game), to be corrected as more games are known.
+const SCORE={win:100,fast:40,slow:130,turns:400,lostHalf:40,lost:200,townsFull:12,towns:200,peakFull:300,peak:200,level:{gentle:.8,standard:1,harsh:1.25,nightmare:1.5}};
 function scoreOf(r){const S=SCORE,part={turns:S.turns*clamp((S.slow-r.turns)/(S.slow-S.fast),0,1),lost:S.lost*S.lostHalf/(S.lostHalf+r.lost),towns:S.towns*Math.min(1,r.towns/S.townsFull),peak:S.peak*Math.min(1,r.peak/S.peakFull)},mult=S.level[r.level]||1;
-  for(const k in part)part[k]=Math.round(part[k]);return{part,mult,total:Math.round((part.turns+part.lost+part.towns+part.peak)*mult)};}
+  for(const k in part)part[k]=Math.round(part[k]);return{part,mult,total:S.win+Math.round((part.turns+part.lost+part.towns+part.peak)*mult)};}
 const TITLES=[
   [1050,'Dawnbringer','They will count the years from the day you landed.'],
   [900,'Bane of the Sleeper','Nothing that sleeps will trust the dark again.'],
@@ -2084,7 +2084,7 @@ const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function rankHtml(r){const s=scoreOf(r),at=titleOf(s.total),wins=pastGames().filter(o=>o.win).map(o=>scoreOf(o).total),best=Math.max(0,...wins),place=1+wins.filter(n=>n>s.total).length;
   const rows=[['turns',`${r.turns} turns`],['lost',`${r.lost} unit${r.lost===1?'':'s'} lost`],['towns',`${r.towns} town${r.towns===1?'':'s'} held`],['peak',`${r.peak} output in your best turn`]];
   return`<div class="fin-r"><div class="rk"><p>History will remember you as</p><h2>${TITLES[at][1]}</h2><p class="q1">${TITLES[at][2]}</p>
-    <table>${rows.map(([k,t])=>`<tr><td>${t}</td><td>${s.part[k]} <small>of ${SCORE[k]}</small></td></tr>`).join('')}<tr><td>${LEVELS[r.level].n} difficulty</td><td>× ${s.mult}</td></tr><tr class="sum"><td>Score</td><td>${s.total}</td></tr></table>
+    <table>${rows.map(([k,t])=>`<tr><td>${t}</td><td>${s.part[k]} <small>of ${SCORE[k]}</small></td></tr>`).join('')}<tr><td>${LEVELS[r.level].n} difficulty</td><td>× ${s.mult}</td></tr><tr><td>The Sleeper slain</td><td>+ ${SCORE.win}</td></tr><tr class="sum"><td>Score</td><td>${s.total}</td></tr></table>
     <p class="q2">${G.test?'This was a test start, so it is not kept with your games.':wins.length<2?'Your first win on record.':place===1?`Your best of ${wins.length} wins.`:`Your ${nth(place)} best of ${wins.length} wins. Your best is ${best}.`}</p></div>
     <ol>${TITLES.map(([n,t],i)=>`<li${i===at?' class="me" aria-current="true"':''}><span>${t}</span><b>${i===at?s.total:n?n+'+':''}</b></li>`).join('')}</ol></div>`;}
 function showGames(back){const a=pastGames().map(r=>({r,s:r.win?scoreOf(r).total:-1})).sort((p,q)=>q.s-p.s||q.r.at-p.r.at),won=a.filter(o=>o.r.win).length;
