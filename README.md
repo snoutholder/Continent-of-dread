@@ -15,3 +15,7 @@ This is the version that was called Black Ink and lived in `ink/` until 29 Decem
 ## The beta for players
 
 https://snoutholder.github.io/Continent-of-dread/beta/ is a frozen copy of the main game for beta players, with its own saves. It changes only when someone runs `python3 tools/make_beta.py <number> "<date>"` and merges the result.
+
+## Scores and past games
+
+Each finished game's stats are kept in the browser under `codbold-games`, and nothing is sent anywhere. The rank after a win comes from `SCORE` and `TITLES` in `index.html`. The score itself is not kept, so changing those numbers ranks old games again too.
