@@ -181,14 +181,14 @@ body.compact .card .row{margin-top:8px}
 .fin button{background:#f2b32c;color:#0b0908;border:3px solid #0b0908;border-radius:4px;font-weight:800;font-size:16px;min-height:44px;padding:6px 22px}
 .fin button.alt{background:#1b1026;color:#fbf4df;border-color:#8d7f9c}
 .fin button:hover:not(:disabled){border-color:#fbf4df}
-.fin-t{position:absolute;left:max(28px,env(safe-area-inset-left),3.2vw);top:max(18px,4.5vh);width:min(41vw,620px)}
+.fin-t{position:absolute;left:max(16px,env(safe-area-inset-left),2vw);top:max(12px,3vh);width:min(45vw,680px);padding:clamp(10px,1.3vw,20px) clamp(14px,1.5vw,24px) clamp(12px,1.5vw,22px);background:rgba(15,9,21,.9);border:3px solid #0b0908;border-radius:4px}
 .modal.end .card .fin-t h2{font-size:clamp(28px,5vw,76px);line-height:1.02;margin:0 0 .3em;color:#fbf4df;text-wrap:balance}
-.fin-t p{margin:0;font-size:clamp(15px,1.75vw,24px);line-height:1.35;color:#fbf4df;text-shadow:0 0 6px #0f0915,0 0 3px #0f0915}
+.fin-t p{margin:0;font-size:clamp(17px,1.75vw,24px);line-height:1.35;font-weight:500;color:#fbf4df}
 .fin-b{position:absolute;right:max(20px,env(safe-area-inset-right),2.5vw);bottom:max(14px,env(safe-area-inset-bottom),2vh);display:flex;gap:10px}
 .fin-s{position:absolute;inset:0;overflow:auto;padding:max(16px,3.5vh) max(24px,3.2vw) 76px;display:none;flex-direction:column;justify-content:space-evenly;gap:12px}
 .fin .b2{display:none}
 .fin.told .fin-s{display:flex}.fin.told .fin-b.b2{display:flex}.fin.told .fin-t,.fin.told .fin-b.b1{display:none}
-.fin.told .fin-art{opacity:.2}
+.fin.told .fin-art{opacity:.12}
 .modal.end .card .fin-s h2{font-size:clamp(22px,3vw,44px);margin:0;color:#fbf4df}
 .fin-s ol{list-style:none;margin:0;padding:0;display:flex;justify-content:center;isolation:isolate}
 .fin-s li{position:relative;flex:1 1 0;max-width:210px;margin:0;padding:0 7px;text-align:center;font-size:clamp(14px,1.35vw,18px);line-height:1.22;color:#fbf4df}
@@ -214,7 +214,7 @@ body.compact .card .row{margin-top:8px}
 @keyframes finRise{from{opacity:0;transform:translateY(24px)}}
 @keyframes finCrk{to{fill:#8a5cb8}}
 @keyframes finWisp{from{opacity:0;transform:translateY(50px)}35%{opacity:.6}to{opacity:0;transform:translateY(-120px)}}
-@media(max-aspect-ratio:1/1){.fin-art{top:auto;height:58%}.fin-t{width:auto;right:24px}.modal.end .card .fin-t h2{font-size:min(40px,10vw)}.fin-t p{font-size:17px}
+@media(max-aspect-ratio:1/1){.fin-art{top:auto;height:58%}.fin-t{width:auto;right:16px}.modal.end .card .fin-t h2{font-size:min(40px,10vw)}.fin-t p{font-size:17px}
 .fin-s{justify-content:flex-start;gap:20px}.fin-s ol{flex-wrap:wrap;gap:16px 0}.fin-s li{flex:0 0 33.33%}.fin-s li::before{display:none}
 .fin-b{left:20px;justify-content:center;flex-wrap:wrap}.fin-s{padding-bottom:130px}}
 @media(prefers-reduced-motion:reduce){.fin *,.fin-t{animation:none!important}.fin .crk{fill:#8a5cb8}}
