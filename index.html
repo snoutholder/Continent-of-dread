@@ -1319,7 +1319,7 @@ const CALLS={ // clips, volume, change of pitch, how muffled a far one is (Hz), 
   wolf:{c:['wolf1','wolf2','wolf3','wolf4'],g:.24,p:.06,far:1300},elk:{c:['elk1','elk2'],g:.15,p:.12,far:1800},thunder:{c:['thunder'],g:.42,p:.12,far:600},
   whisper:{c:['whisper1','whisper2','whisper3','whisper4','whisper5'],g:.21,p:.09,far:3200},chant:{c:['chant1','chant2','chant3'],g:.23,p:.02,far:1500}};
 // which dialogs change the background, by their picture. The land goes quiet behind them
-const HUSH={town:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
+const HUSH={town:'cultists',conquer:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
 const SONGS={battle:.6,victory:.8,defeat:.8};
 const AMB=(()=>{
   const R=(a,b)=>a+Math.random()*(b-a),clips={},files={},beds={},recent=[],live=new Set();let out=null,scape=null,opened=false,timer=0,runs=[],song=null,want=null,loading=false;
@@ -2032,6 +2032,7 @@ function startTurn(){
   titanProximityCheck();updateVision();
   const sign=signStep();
   checkEnd();
+  if(!G.over)tellConquer();
   autoSave();
   if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
@@ -3464,6 +3465,7 @@ const thumb=kind=>`<span class="thumb" data-art="${kind}"></span>`;
 const SCENES={
   start:()=>['dawn','ocean',['beach',160,260,1],['wreck',206,196,190],['settler',70,238,98],['scout',142,244,92],['spear',272,246,92]],
   story_town:()=>['night','plains',['idol',248,196,150],['family',92,228,132],['fire',184,240,64],['farmer',284,246,104]],
+  story_conquer:()=>['ember','plains',['smoke',236,120,100],['town_ashen',236,172,124,'ashen'],['axe',182,196,64,'ashen'],['axe',290,200,64,'ashen',{flip:1}],['farmer',84,246,150]],
   story_fight:()=>['day','plains',['axe',166,196,116,'ashen'],['spear',70,220,112,'p',{flip:1}],['spear',262,226,112],['bow',160,252,104]],
   story_grows:()=>['night','heart',['carving',160,226,280],['scout',44,250,84]],
   story_lair:()=>['dread','heart',['beam',206,146,150],['dead',34,196,92],['dead',290,186,76],['scout',96,244,112]],
@@ -3529,7 +3531,7 @@ function classicNote(){const at=k=>{let t=-1;for(const s of['','-resume','-auto0
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
-// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, and his death.
+// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
 const LORE=['grows','lair','wakes','mends','gates'];
 const STORY={
@@ -3539,6 +3541,9 @@ const STORY={
   fight:{t:'A lesson in blood',log:'Attackers hit harder when others stand next to the same enemy.',
     b:()=>`<p>The first blood is spilled, and those who saw it talk it through by the fire. The enemy could only face one way. With another of us at his side, he would never have seen the blow coming.</p>`,
     h:()=>`<b>Flanking:</b> an attack is 15% stronger for each other soldier of yours next to the target. Surround an enemy before you strike. They get the same bonus against you.`},
+  conquer:{t:'Conquer or be conquered',log:'The Ashen Clans never leave their neighbors in peace.',
+    b:()=>`<p>An old farmer who fled the Ashen Clans finds you in ${seatTown().name}. ${G.taken?'"You\'ve bloodied them," the farmer says. "Now they know your name. My village won a fight too, once, and then we stopped."':'"You\'ve put down roots here," the farmer says. "So did my village. We kept to ourselves and hoped they would do the same."'}</p><p>"They came back every season until nothing was left. <b>Conquer them, or they will conquer you.</b>"</p>`,
+    h:()=>{const n=ashenLeft();return`<b>Take the ${n>1?`${n} towns`:'last town'} the Ashen Clans still hold.</b> They keep raiding until they have none, and their raids grow. Don't attack with only two or three soldiers, or you could easily lose them all.`;}},
   // these come when something calls for them, ahead of the pieces told in order
   dread:{t:'Every town you take',log:'Every town you take makes the faithful pray harder.',
     b:o=>`<p>${o.name} has fallen, but its people don't weep. They kneel in the ashes and pray, and the ground hums under your boots.</p><p>Every temple in the land takes up the prayer. The more you conquer, the harder they call to him.</p>`,
@@ -3587,12 +3592,16 @@ function tellLore(src,o){const ti=titan(),s=story(),k=LORE.find(k=>!s.seen[k]);i
 // a town you take tells you about Dread the first time, and an Iron Reach town about the lullaby. Any other tells the next piece in order
 function tellTown(civ,name){const s=story(),ti=titan(),dread=!s.seen.dread&&ti&&ti.asleep,lull=!s.seen.lull&&civ==='iron';
   if(dread)tellStory('dread',{name});if(lull)tellStory('lull',{name});if(!dread&&!lull)tellLore('town',{name});}
+// a colony that still has Ashen neighbors by this turn is told that hanging back won't save it. Games saved later than that skip it
+const CONQUER_TURN=15,ashenLeft=()=>G.towns.filter(t=>t.owner==='ashen').length;
+function tellConquer(){if(G.turn>=CONQUER_TURN&&G.turn<CONQUER_TURN+5&&!inTutorial()&&seatTown()&&ashenLeft())tellStory('conquer');}
 let storyTm=0;
 function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
 // closing a message, choosing spoils and the start of a turn all refresh, which tries again
 function showStory(){
   if(!G||BUSY||G.over||G.techOffer||NEWS.length||LEARNT.length||!$('modal').hidden)return;
-  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='near'&&!LORE.includes(o.k));
+  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='conquer'&&o.k!=='near'&&!LORE.includes(o.k));
+  if(!ashenLeft()||!seatTown())s.q=s.q.filter(o=>o.k!=='conquer');
   // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
   const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
   if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near')||(guideOn()&&G.guide.goal>2&&s.q[0].k!=='near'))return;
