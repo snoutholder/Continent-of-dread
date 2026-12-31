@@ -1272,18 +1272,19 @@ function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUN
 // A bed is one recording of wind or breath, played as overlapping pieces that start at random places.
 // A call is one short sound at a random time, distance, side and pitch. No clip comes back until several others have played.
 // The files in sounds/ are fetched after the first tap, in the order the game may need them. Without them the game is simply quieter.
-const AMB_DIR='sounds/',AMB_KEY='codbold-amb';let AMBIENT=true;
+// AMB_VOL turns all of it up or down together. It is low on purpose: with headphones it should stay behind the game
+const AMB_DIR='sounds/',AMB_KEY='codbold-amb',AMB_VOL=.5;let AMBIENT=true;
 const SCAPES={ // [seconds between calls], and how likely each call is
   calm:{beds:{wind:.12,trees:.15},gap:[7,20],calls:{thrush:5,lark:3,raven:1.2,poorwill:1}},
   uneasy:{beds:{wind:.22,trees:.10},gap:[9,24],calls:{wolf:3,raven:3,owl:2,elk:1.2,thrush:.7}},
   dread:{beds:{wind:.32,breath:.18},gap:[11,28],calls:{wolf:3,elk:2,thunder:2,raven:1.5,whisper:.8}},
-  sleeper:{beds:{breath:.55,wind:.05},gap:[4,9],wait:1.2,calls:{whisper:1}},
+  sleeper:{beds:{breath:.4,wind:.05},gap:[4,9],wait:1.2,calls:{whisper:1}},
   cultists:{beds:{wind:.08},gap:[2,6],wait:.3,open:'chant',calls:{chant:3,whisper:1}}};
 const CALLS={ // clips, volume, change of pitch, how muffled a far one is (Hz), and how many come in a row
   thrush:{c:['thrush1','thrush2','thrush3','thrush4'],g:.20,p:.03,far:4500,run:[2,4],gap:[2.6,4.6]},lark:{c:['lark1','lark2'],g:.17,p:.03,far:4500,run:[1,2],gap:[5,8]},
   raven:{c:['raven1','raven2','raven3'],g:.20,p:.05,far:2400},poorwill:{c:['poorwill'],g:.11,p:.05,far:2500},owl:{c:['owl'],g:.22,p:.05,far:1200},
   wolf:{c:['wolf1','wolf2','wolf3','wolf4'],g:.24,p:.06,far:1300},elk:{c:['elk1','elk2'],g:.15,p:.12,far:1800},thunder:{c:['thunder'],g:.42,p:.12,far:600},
-  whisper:{c:['whisper1','whisper2','whisper3','whisper4','whisper5'],g:.26,p:.09,far:3200},chant:{c:['chant1','chant2','chant3'],g:.34,p:.02,far:1500}};
+  whisper:{c:['whisper1','whisper2','whisper3','whisper4','whisper5'],g:.21,p:.09,far:3200},chant:{c:['chant1','chant2','chant3'],g:.23,p:.02,far:1500}};
 // which dialogs change the background, by their picture. The land goes quiet behind them
 const HUSH={town:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
 const SONGS={battle:.6,victory:.8,defeat:.8};
@@ -1295,7 +1296,7 @@ const AMB=(()=>{
   const clip=k=>clips[k]||(clips[k]=file(k).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b.slice(0))).then(buf=>{delete files[k];const d=buf.getChannelData(0),h=12000;let m=0;
     for(let i=0;i+h<=d.length;i+=h){let s=0;for(let j=i;j<i+h;j+=4)s+=d[j]*d[j];m=Math.max(m,s/(h/4));}return{buf,v:.25/Math.sqrt(m||1)};}).catch(e=>{delete clips[k];throw e;}));
   const glide=(p,v,t)=>{const n=AU.currentTime;p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.linearRampToValueAtTime(v,n+t);};
-  const ready=()=>{if(!AU)return false;if(!out){out=AU.createGain();out.connect(AU.destination);}return true;};
+  const ready=()=>{if(!AU)return false;if(!out){out=AU.createGain();out.gain.value=AMB_VOL;out.connect(AU.destination);}return true;};
   function bed(k){if(beds[k])return beds[k];const g=AU.createGain(),gust=AU.createGain(),b=beds[k]={g,on:false,t:0},X=3.5;g.gain.value=0;gust.connect(g);g.connect(out);
     const later=s=>{b.t=setTimeout(piece,s*1000);},piece=()=>{if(!b.on){b.t=0;return;}if(!running()){later(1);return;}
       clip(k).then(({buf,v})=>{if(!b.on){b.t=0;return;}const s=AU.createBufferSource(),e=AU.createGain(),L=R(10,16),n=AU.currentTime+.05,up=new Float32Array(32).map((_,i)=>v*Math.sin(i/31*Math.PI/2));
