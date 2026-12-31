@@ -72,7 +72,7 @@ button.link{background:none;border:none;padding:0;color:var(--gold,#e0b856);text
 .bar2 i{display:block;height:100%;background:var(--ok)}
 .seg{display:flex;gap:4px}.seg button{flex:1;min-height:30px;padding:3px}
 .seg button.on{border-color:var(--gold);color:var(--gold)}
-.newopt{margin:10px 0}.newopt .seg{margin:5px 0;flex-wrap:wrap}.newopt .seg button{flex:1 1 auto;min-height:38px;padding:3px 8px}.newopt p{margin:4px 0;min-height:2.6em}body.compact .newopt{margin:4px 0}body.compact .newopt p{min-height:0}
+.newopt{margin:10px 0}.newopt .seg{margin:5px 0;flex-wrap:wrap}.newopt .seg button{flex:1 1 auto;min-height:38px;padding:3px 8px}.newopt .seg small{display:block;font-weight:400}.newopt p{margin:4px 0;min-height:2.6em}body.compact .newopt{margin:4px 0}body.compact .newopt p{min-height:0}
 .logbox{flex:1 1 40%;overflow:auto;padding:8px 14px}
 .logbox h3{font:600 13px Cinzel,serif;color:var(--mute);margin:2px 0 6px;letter-spacing:.05em;text-transform:uppercase}
 #log{list-style:none;margin:0;padding:0;font-size:13px}
@@ -379,10 +379,10 @@ const DIFF={
 // ================= difficulty levels =================
 // Each level lists only the knobs it changes from Standard. Units fight the same at every level: a harder one sends more of them, sooner.
 const LEVELS={
-  gentle:{n:'Gentle',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper wakes about 40 turns later.',set:{
+  gentle:{n:'Gentle',tag:'Best for your first game',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper wakes about 40 turns later.',set:{
     startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
     cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,titanHp:100,gateEvery:5}},
-  standard:{n:'Standard',d:'The balance the game was made with. A good first game.',set:{}},
+  standard:{n:'Standard',d:'The balance the game was made with. A fair fight if you know games like this.',set:{}},
   harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
     firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
     cryptEvery:10,cryptSpawnEvery:3,dreadPerTurn:1,heartRiderEvery:4,guardians:3,riderCap:10,titanHp:160}},
@@ -394,8 +394,9 @@ const STANDARD={...DIFF};
 function useLevel(k){Object.assign(DIFF,STANDARD,(LEVELS[k]||LEVELS.standard).set);}
 // What a new game asks. Each row is one choice, kept in the game as G.setup[key] and remembered for the next new game.
 // def is used by the tutorial, by games saved before the choice existed, and until the player picks something else.
+// first, where given, takes its place for someone who has never played a real game.
 const NEW_OPTS={
-  level:{n:'Difficulty',def:'standard',of:LEVELS},
+  level:{n:'Difficulty',def:'standard',first:'gentle',of:LEVELS},
   map:{n:'Map',def:'gentle',of:{
     gentle:{n:'Calm landing',d:'You come ashore on open, easy ground, and the enemies grow stronger the farther you go. A good first game.'},
     random:{n:'Truly random',d:'Land, landing, enemy towns and The Sleeper can be anywhere. Your start may be rough, but every map can be won.'}}}
@@ -3182,14 +3183,15 @@ SOUND=LS.getItem('cod-sound')!=='0';AMBIENT=LS.getItem(AMB_KEY)!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 // ---------- new game: every real game starts here ----------
 const NEW_KEY=SAVE_KEY+'-new-';
-const lastSetup=()=>Object.fromEntries(Object.entries(NEW_OPTS).map(([k,o])=>{const v=LS.getItem(NEW_KEY+k);return[k,o.of[v]?v:o.def];}));
+const newcomer=()=>!Object.keys(NEW_OPTS).some(k=>LS.getItem(NEW_KEY+k))&&!pastGames().length&&!saveSlots().some(s=>s.key!==TUT_SLOT);
+const lastSetup=()=>{const fresh=newcomer();return Object.fromEntries(Object.entries(NEW_OPTS).map(([k,o])=>{const v=LS.getItem(NEW_KEY+k);return[k,o.of[v]?v:fresh&&o.first||o.def];}));};
 function startNew(setup){for(const k in setup)try{LS.setItem(NEW_KEY+k,setup[k]);}catch(_){}
   // the first real game after the tutorial still counts as that
   const g=G&&G.turn===1&&G.guide&&!G.guide.world&&!G.guide.on?G.guide:null;closeModal();FC=new Map();newGame(undefined,setup);if(g)G.guide=g;refresh();centerOn(G.L.x+(setupOf('map')==='random'?0:4),G.L.y);}
 // back: where Back leads. told: the opening story has just been read, so the game starts at once
 function showNewGame(back,told,setup=lastSetup()){const mid=!back&&G&&!G.over&&G.turn>1&&!inTutorial();
   showModal(`<h2>New game</h2>${mid?`<p>Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p>`:''}
-  ${Object.entries(NEW_OPTS).map(([k,o])=>`<div class="newopt"><b>${o.n}</b><div class="seg" role="group" aria-label="${o.n}">${Object.entries(o.of).map(([v,c])=>`<button data-m="${k}:${v}" class="${setup[k]===v?'on':''}" aria-pressed="${setup[k]===v}">${c.n}</button>`).join('')}</div><p class="m">${o.of[setup[k]].d}</p></div>`).join('')}
+  ${Object.entries(NEW_OPTS).map(([k,o])=>`<div class="newopt"><b>${o.n}</b><div class="seg" role="group" aria-label="${o.n}">${Object.entries(o.of).map(([v,c])=>`<button data-m="${k}:${v}" class="${setup[k]===v?'on':''}" aria-pressed="${setup[k]===v}">${c.n}${c.tag?`<small>${c.tag}</small>`:''}</button>`).join('')}</div><p class="m">${o.of[setup[k]].d}</p></div>`).join('')}
   <div class="row"><button data-m="new" class="go">Start</button><button data-m="${back?'back':'close'}">${back?'Back':'Cancel'}</button><button data-m="late" class="sm" title="For testing: skip to about turn 75 with 7 towns, a veteran army and The Sleeper about to wake">Late-game test start</button></div>`,v=>{
     const[k,c]=v.split(':');
     if(c){setup={...setup,[k]:c};showNewGame(back,told,setup);const b=$('modalCard').querySelector(`[data-m="${v}"]`);if(b)b.focus({preventScroll:true});}
