@@ -1361,7 +1361,7 @@ const AMB=(()=>{
     if(slept&&ti&&!ti.asleep&&!G.over){slept=false;play('battle');}
     if(!AMBIENT||window.__fast){go(null,.6);return;}load();
     if(song&&!song.fading){go(null,3);return;}
-    const el=$('modal').hidden||G.over?null:$('modalCard').querySelector('[data-art]'),art=el?el.dataset.art:'',hush=art==='riders'||SIGNS[art]?'sleeper':art.startsWith('story_')?HUSH[art.slice(6)]:null;
+    const el=$('modal').hidden||G.over?null:$('modalCard').querySelector('[data-art]'),art=el?el.dataset.art:'',hush=art==='riders'||art==='dead'?'sleeper':art.startsWith('story_')?HUSH[art.slice(6)]:null;
     if(hush)go(hush,1.5);else go(G.over?(G.win?'calm':'dread'):G.dread<35?'calm':G.dread<75?'uneasy':'dread',song?7:4);}
   return{mood,play,stop,hidden(h){if(song){if(h)song.a.pause();else song.a.play().catch(()=>{});}},get now(){return{scape,song:song&&song.name,recent:recent.slice(),on:running()};}};
 })();
@@ -1557,33 +1557,20 @@ function changeDread(d,why){
 }
 
 // ================= signs of waking =================
-// While the titan sleeps, its dreams trouble the land every few turns, so the wait for it is never safe.
-// G.sign is the sign on its way: {k, x, y, hexes, at}. Each one is marked on the map before it strikes,
-// except a hidden one: the player learns when it comes, but not where.
-const SIGNS={
-  flood:{n:'Flood',c:'#7fd4ff',title:'A sign of waking: the river swells',
-    warn:w=>`The Sleeper groans in his sleep, and the river turns black and swells ${w}.`,
-    what:()=>'a flood washes out the marked roads. Towns may lose their link, and troops farther on may fall out of supply',
-    tip:'Send a builder to repair the road as soon as the water drops.'},
-  dead:{n:'Dead rise',hidden:true,c:'#8dff86',title:'A sign of waking: the graves stir',
-    warn:()=>'The Sleeper mutters in his sleep, and somewhere in your lands the graves stir.',
-    what:()=>`${deadCount()} of the restless dead climb out around one of your towns, and there is no telling which. They burn any town they find undefended`,
-    tip:'Make sure a soldier is standing in every town by then.'}
-};
+// While the titan sleeps, its dreams trouble the land every few turns, so the wait for it is never safe:
+// the dead rise around one of your towns. The player learns when they come, but not where.
+// G.sign is the rising on its way: {k:'dead', x, y, at}.
+const SIGN={title:'A sign of waking: the graves stir',
+  warn:'The Sleeper mutters in his sleep, and somewhere in your lands the graves stir.',
+  what:()=>`${deadCount()} of the restless dead climb out around one of your towns, and there is no telling which. They burn any town they find undefended`,
+  tip:'Make sure a soldier is standing in every town by then.'};
 const deadCount=()=>G.dread>=85?3:2;
 const clansGone=()=>!G.towns.some(t=>t.owner==='ashen'||t.owner==='iron');
-function signPlace(x,y){const t=pTowns().sort((a,b)=>dist(a.x,a.y,x,y)-dist(b.x,b.y,x,y))[0];
-  if(t&&dist(t.x,t.y,x,y)===0)return`at ${t.name}`;
-  if(G.heart&&dist(G.heart.x,G.heart.y,x,y)<=5&&!(t&&dist(t.x,t.y,x,y)<=2))return'near the Dread Heart';
-  return t?`near ${t.name}`:'in the wilds';}
-const ownRoad=t=>t.road&&!t.town&&!t.pill&&(t.ro||'p')==='p';
-// where a sign of this kind would strike, or null if there is nothing for it to trouble
-function signSpot(k){
-  const last=G.signLast&&G.signLast[k];let best=null,bs=-1e9;const offer=(x,y,s,hexes)=>{s+=Math.random()*2-(last===idx(x,y)?4:0);if(s>bs){bs=s;best={k,x,y,hexes};}};
-  if(k==='flood'){
-    for(const t of G.tiles){if(!t.river||!ownRoad(t))continue;const hx=within(t.x,t.y,1).filter(([x,y])=>T(x,y).river&&ownRoad(T(x,y)));offer(t.x,t.y,hx.length,hx);}}
-  else for(const t of pTowns()){ // the town you are watching least
-    const near=G.units.filter(u=>u.team==='p'&&!UT[u.type].civ&&dist(u.x,u.y,t.x,t.y)<=2).length;offer(t.x,t.y,(milAt(t.x,t.y)?0:3)-near+(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)*.15:0),[[t.x,t.y]]);}
+// the town you are watching least, and seldom the same one twice in a row
+function signSpot(){
+  const last=G.signLast&&G.signLast.dead;let best=null,bs=-1e9;
+  for(const t of pTowns()){const near=G.units.filter(u=>u.team==='p'&&!UT[u.type].civ&&dist(u.x,u.y,t.x,t.y)<=2).length;
+    const s=(milAt(t.x,t.y)?0:3)-near+(G.heart?dist(t.x,t.y,G.heart.x,G.heart.y)*.15:0)+Math.random()*2-(last===idx(t.x,t.y)?4:0);if(s>bs){bs=s;best={k:'dead',x:t.x,y:t.y};}}
   return best;
 }
 // runs at the start of each turn, before the autosave. Returns what to tell the player, if anything
@@ -1593,41 +1580,29 @@ function signStep(){
   if(!clansGone()&&G.dread<DIFF.signDread)return null;
   if(G.signAt==null)G.signAt=G.turn+1;
   if(G.turn<G.signAt||100-G.dread<=DIFF.dreadPerTurn*DIFF.signWarn)return null; // no sign that the waking would cut short
-  // 'quiet' lets a turn pass with no sign. It holds the place tremors had, so floods and the dead come no more often than before
-  const kinds=[...Object.keys(SIGNS),'quiet'].sort(()=>Math.random()-.5).sort((a,b)=>(a===G.signKind)-(b===G.signKind));let g=null;for(const k of kinds)if((g=k==='quiet'?{k}:signSpot(k)))break;
-  G.signKind=g.k;G.signAt=G.turn+DIFF.signGap[G.dread>=90?2:G.dread>=75?1:0];
-  if(g.k==='quiet')return null;
-  g.at=G.turn+DIFF.signWarn;G.sign=g;(G.signLast=G.signLast||{})[g.k]=idx(g.x,g.y);
-  const d=SIGNS[g.k],w=signPlace(g.x,g.y),msg=`${d.warn(w)} In ${DIFF.signWarn} turns, ${d.what()}.`;logMsg(msg,'dread');
-  const seen=G.signSeen=G.signSeen||{},first=!seen[g.k];
-  if(d.hidden)return{hidden:true,first:first?g.k:null,msg:`${d.n} in ${DIFF.signWarn} turns`};
-  return{x:g.x,y:g.y,first:first?g.k:null,msg:`${d.n} in ${DIFF.signWarn} turns ${w}`,place:w};
+  G.signAt=G.turn+DIFF.signGap[G.dread>=90?2:G.dread>=75?1:0];
+  // The dead come about one time in three and never twice running, as often as when tremors and floods took the other turns
+  const g=G.signKind==='dead'||Math.random()<.5?null:signSpot();G.signKind=g?'dead':'quiet';
+  if(!g)return null;
+  g.at=G.turn+DIFF.signWarn;G.sign=g;(G.signLast=G.signLast||{}).dead=idx(g.x,g.y);
+  logMsg(`${SIGN.warn} In ${DIFF.signWarn} turns, ${SIGN.what()}.`,'dread');
+  return{hidden:true,first:!(G.signSeen=G.signSeen||{}).dead,msg:`Dead rise in ${DIFF.signWarn} turns`};
 }
 function signStrike(g){
-  const w=signPlace(g.x,g.y),d=SIGNS[g.k];let msg;
-  if(g.k==='dead'){const tw=townAt(g.x,g.y);if(!tw||tw.owner!=='p')return null;
-    const spots=within(g.x,g.y,2).filter(([x,y])=>dist(x,y,g.x,g.y)===2&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!milAt(x,y)&&!civsAt(x,y).length).sort(()=>Math.random()-.5).slice(0,deadCount());
-    if(!spots.length)return null;
-    spots.forEach(([x,y],i)=>spawn(i===2?'wight':'skel','undead',x,y,{role:'raider'}));msg=`The dead rise around ${tw.name}: ${spots.length} of them claw out of the ground.`;}
-  else{let broke=0;for(const[x,y]of g.hexes){const t=T(x,y);if(ownRoad(t)){t.pill=true;broke++;}}
-    msg=broke?`The river bursts its banks ${w} and washes out ${broke} road${broke>1?'s':''}. A builder can repair ${broke>1?'them':'it'}.`:`The river bursts its banks ${w}, but finds no road to break.`;}
+  const tw=townAt(g.x,g.y);if(!tw||tw.owner!=='p')return null;
+  const spots=within(g.x,g.y,2).filter(([x,y])=>dist(x,y,g.x,g.y)===2&&TER[T(x,y).t].mv<Infinity&&!T(x,y).town&&!milAt(x,y)&&!civsAt(x,y).length).sort(()=>Math.random()-.5).slice(0,deadCount());
+  if(!spots.length)return null;
+  spots.forEach(([x,y],i)=>spawn(i===2?'wight':'skel','undead',x,y,{role:'raider'}));
+  const msg=`The dead rise around ${tw.name}: ${spots.length} of them claw out of the ground.`;
   logMsg(msg,'bad');recalcNets();assignTiles();updateVision();
   return{x:g.x,y:g.y,msg};
 }
 function signTell(n){
   if(!n||G.over)return;
-  if(n.first&&$('modal').hidden){const d=SIGNS[n.first],left=Math.ceil((100-G.dread)/DIFF.dreadPerTurn);G.signSeen[n.first]=true;
-    showInfo(d.title,`<p>${d.warn(n.place)} <b>In ${DIFF.signWarn} turns, ${d.what()}.</b></p><p>${d.tip}</p><p class="m">Signs like this keep coming until The Sleeper wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses him sooner.</p>`,n.hidden?undefined:'Show me',n.hidden?undefined:()=>centerOn(n.x,n.y),n.first);return;}
+  if(n.first&&$('modal').hidden){const left=Math.ceil((100-G.dread)/DIFF.dreadPerTurn);G.signSeen.dead=true;
+    showInfo(SIGN.title,`<p>${SIGN.warn} <b>In ${DIFF.signWarn} turns, ${SIGN.what()}.</b></p><p>${SIGN.tip}</p><p class="m">Signs like this keep coming until The Sleeper wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses him sooner.</p>`,undefined,undefined,'dead');return;}
   toast(n.msg);if(!n.hidden&&$('modal').hidden)centerOn(n.x,n.y,true);
 }
-// the marked hexes go under the units and town names, the countdown on top of everything
-function drawSignHexes(s){const g=G.sign;if(!g||SIGNS[g.k].hidden)return;const d=SIGNS[g.k];
-  for(const[x,y]of g.hexes){const[cx,cy]=w2s(x,y);hexPath(cx,cy,s*.93);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(5,s*.2);ctx.stroke();ctx.strokeStyle=d.c;ctx.lineWidth=Math.max(2.5,s*.1);ctx.setLineDash([s*.24,s*.12]);ctx.stroke();ctx.setLineDash([]);}
-}
-function drawSignLabel(s){const g=G.sign;if(!g||SIGNS[g.k].hidden)return;const d=SIGNS[g.k],left=g.at-G.turn;
-  const[cx,cy]=w2s(g.x,g.y),y=cy-s*.98,txt=`${d.n.toUpperCase()} IN ${left}`,f=Math.max(12,s*.34);
-  ctx.font=`800 ${f}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+f*.9;
-  ctx.fillStyle=INK;ctx.fillRect(cx-w/2,y-f*.95,w,f*1.35);ctx.strokeStyle=d.c;ctx.lineWidth=2;ctx.strokeRect(cx-w/2,y-f*.95,w,f*1.35);ctx.fillStyle=d.c;ctx.fillText(txt,cx,y+f*.08);}
 
 // ================= AI =================
 let FC=new Map();
@@ -2491,7 +2466,7 @@ return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</bu
 <section><h3>Founding and towns</h3><ul><li><b>Taking a town:</b> kill its defender, then move any soldier in. Bowmen, crossbowmen, shamans and wizards can do it too, but not scouts. Enemies can take yours the same way, so leave a guard in each town.</li><li>Settler: <kbd>B</kbd> on an open tile 4+ hexes from any town.</li><li>A town works the 6 hexes around it, radius 2 from population 4. Right-click tiles to pick them (gold pin).</li><li>Every unit except the scout costs 1 population. Recruit locals for +1 population (pricier each time).</li></ul></section>
 <section><h3>Roads, supply, pillage</h3><ul><li>Each network's stockpile holds ${DIFF.netCap} of each resource plus ${DIFF.capPerPop} per population in its towns.</li><li>Roads cost 3 stone, paid from the nearest network of linked towns that can afford it (hover the Road button to see which). Towns not linked by road keep separate stockpiles.</li><li>Towns linked by roads share one stockpile and get +1 gold and +10% growth per linked town (max +3).</li><li>Units within 2 hexes of a connected road, town or palisade are in supply: they heal 2 a turn and can upgrade. Out of supply 3+ turns: -1 HP a turn.</li><li>Raiders pillage roads and farms; workers repair them (<kbd>P</kbd>).</li></ul></section>
 <section><h3>The Sleeper</h3><ul><li>Sleeps in the Dread Heart, in a far corner of the map, with ${DIFF.guardians} Hollow Rider guardians, who fan out against anything that comes near. <b>He wakes</b> at Dread 100, or the moment your units come within ${TITAN_WAKE_R} hexes of him, so he can't be attacked in his sleep up close. Only an Elite wizard, at range 3, can hit him first: that one hit does double damage and wakes him. Starts at ${DIFF.titanHp} HP, attack 20, defense 8, regains ${DIFF.titanRegenAwake} HP a turn.</li><li><b>Dread 100:</b> he wakes. He picks one of your settlements (nearer and bigger is likelier) and walks 2 hexes a turn by the shortest route over any land (never mountains or sea). A unit in his way is struck twice, so one defender can hold him a turn at most. He keeps his target until that town falls, and he doesn't show his route.</li><li><b>He grows in his sleep</b>: every ${DIFF.titanLevelEvery} turns he gains a level (+20 HP, +1 attack). Once he wakes he stops growing, so waking him early means a weaker enemy.</li><li><b>His wrath grows while he is awake</b>: every ${DIFF.wrathEvery} turns, new Hollow Riders get +1 attack and defense, one more rides through each gate (up to ${DIFF.wrathWaveMax}), and ${DIFF.wrathCap} more can be on the map. They go for land far from your capital and your soldiers first, so waiting at home costs you the rest of the colony.</li><li><b>Hollow Riders</b> (wraiths on giant spiders; mounted, move 3; range 2 attack 5 or melee attack 8; defense 4; 10 HP; +1 attack and defense per level of The Sleeper and step of wrath; spearmen and pikemen get x2 defense against them). At most ${DIFF.riderCap} at once, until his wrath grows. From Dread 50 one leaves the Heart every ${DIFF.heartRiderEvery} turns. Once The Sleeper wakes, one tears out of him every ${DIFF.dwraithEvery} turns, and every ${DIFF.gateEvery} turns a <b>gate</b> tears open 3 to 5 hexes from one of your towns (never the capital while you hold another) and a rider comes straight through (gates don't count against the cap). Riders cast at strong lines but ride around them for undefended towns, builders and farms.</li><li><b>Hollowed towns:</b> a rider that walks into a town with no defender takes it. A Hollowed town raises a rider every ${DIFF.hollowEvery} turns (at most ${DIFF.hollowCap}) until you take it back like any enemy town.</li><li>He smashes your palisades and temples on and next to his path, pounds an adjacent tower, and destroys any town he walks into. If he reaches your capital, you lose.</li><li><b>Spells against him</b> (Veteran wizards with line of sight within 4 hexes; all wizards then wait ${DIFF.spellCooldown} turns): <b>Slumber</b> (${DIFF.slumberCost} mana, +${DIFF.slumberStep} after each use): he sleeps ${DIFF.slumberTurns} turns, halved defense, no counterattack, no healing, but the first hit wakes him.</li></ul></section>
-<section><h3>Dread</h3><ul><li><b>Signs of waking:</b> from Dread ${DIFF.signDread}, or once every Ashen and Iron Reach town has fallen, The Sleeper troubles your lands every ${DIFF.signGap[0]} turns, then every ${DIFF.signGap[1]} (Dread 75) and ${DIFF.signGap[2]} (Dread 90). You get ${DIFF.signWarn} turns of warning, and a flood is marked on the map. A <b>flood</b> washes out roads by a river. The <b>dead rise</b> around one of your towns, with no word of which, and burn it if nobody holds it. They stop once The Sleeper wakes.</li><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>${DIFF.signDread}:</b> signs of waking begin. <b>100:</b> The Sleeper wakes, and gates open near your towns.</li></ul></section>
+<section><h3>Dread</h3><ul><li><b>Signs of waking:</b> from Dread ${DIFF.signDread}, or once every Ashen and Iron Reach town has fallen, the dead may rise around one of your towns every ${DIFF.signGap[0]} turns, then every ${DIFF.signGap[1]} (Dread 75) and ${DIFF.signGap[2]} (Dread 90), though never twice running. You get ${DIFF.signWarn} turns of warning, with no word of which town, and they burn it if nobody holds it. They stop once The Sleeper wakes.</li><li><b>Crypts:</b> from Dread ${DIFF.cryptDread}, a forgotten crypt opens out of your sight every ${DIFF.cryptEvery} turns (at most ${DIFF.cryptMax}), 4 to 9 hexes from your towns. It sends a skeleton every ${DIFF.cryptSpawnEvery} turns, and every third is a wight, to raid whatever you leave unguarded. Kill its guard and step onto it to destroy it for ${DIFF.cryptLoot} gold. The first one you destroy teaches you the ${PERK.ceremony.n}.</li><li>+${DIFF.dreadPerTurn} a turn, +1 per town taken, +5 for a capital, -3 for razing.</li><li><b>25:</b> raids grow by one unit. <b>50:</b> Hollow Riders start leaving the Heart (one every ${DIFF.heartRiderEvery} turns). <b>${DIFF.signDread}:</b> signs of waking begin. <b>100:</b> The Sleeper wakes, and gates open near your towns.</li></ul></section>
 <section><h3>Controls</h3>${IS_TOUCH?`<p><b>Tap</b> a unit to select it. Tap the same hex again to step through each unit there, then the town (or, away from towns, the tile's details). With a unit selected, <b>double-tap a hex</b> it can reach this turn to move there or attack. A single <b>tap</b> shows a hex's details and, with a unit selected, previews the path or the odds; tap again later to hide them. You can also hold a hex for its details. Hold a button to see what it does. <b>Drag</b> pans, <b>pinch</b> zooms. On a phone, the ◀ tab hides or shows the side panel, and the top bar opens your full stockpile.</p>`:''}<p><b>Left click</b> selects; drag pans. <b>Right click</b> a highlighted hex to move, a red-ringed enemy to attack, or a farther hex to travel. Wheel zooms.<br><kbd>N</kbd> next unit · <kbd>F</kbd> fortify · <kbd>Space</kbd> skip · <kbd>B</kbd> found · <kbd>R</kbd> road · <kbd>M</kbd> farm · <kbd>P</kbd> repair · <kbd>U</kbd> upgrade · <kbd>C</kbd> center · <kbd>Enter</kbd> end turn · <kbd>H</kbd> Field Guide</p></section>
 </div><div class="row"><button data-m="close">Close</button></div>`;}
 function showPending(us,ts){
@@ -2636,7 +2611,6 @@ function draw(){
   drawRubble(s);
   // selected unit's hex: bright fill and outline under the units
   if(sel){const[cx,cy]=w2s(sel.x,sel.y);hexPath(cx,cy,s*.97);ctx.fillStyle='rgba(255,236,170,.28)';ctx.fill();ctx.strokeStyle='#fff3c4';ctx.lineWidth=3.5;ctx.stroke();}
-  drawSignHexes(s);
   // units
   const civDrawn=new Set();
   {const ti=titan();if(ti&&ti.asleep&&G.heart&&T(G.heart.x,G.heart.y).explored){
@@ -2646,7 +2620,6 @@ function draw(){
   if(PIC){drawPic(s,sel,stown);return;}
   trackMoves();stepBattles();stepBlazes();drawFlashes(s);for(const u of standing()){if(!T(u.x,u.y).vis)continue;if(SEEN[u.type]==null)noteSeen(u.type);drawUnit(u,s,u===sel);}drawTargets(s);flushMarks();flushTags();if(ANIM.size)kick();
   for(const t of G.tiles){if(!t.explored||!t.crypt)continue;const[cx,cy]=w2s(t.x,t.y);ctx.font=`700 ${Math.max(9,s*.26)}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('CRYPT',cx,cy+s*.7);ctx.fillStyle='#bfeab8';ctx.fillText('CRYPT',cx,cy+s*.7);}
-  drawSignLabel(s);
   if(stown&&stown.owner==='p')drawWorkedBadges(stown,s);
   // ping: expanding rings when a unit is picked from the list or with N
   if(PING){const age=performance.now()-PING.t0;if(age>1400||!G.units.some(u=>u.id===PING.id))PING=null;else{const pu=G.units.find(u=>u.id===PING.id);const[cx,cy]=w2s(pu.x,pu.y);
@@ -3087,7 +3060,6 @@ function updateTip(){
   if(TER[t.t].mv<Infinity){const yy=tileYield(t,null);h+=`<div>${t.iron?'<b>Iron deposit</b> · ':''}${t.rock?'<b>Rock deposit</b> · ':''}Yields ${yieldTxt(yy)}</div><div>Defense ${TER[t.t].def>0?'+':''}${TER[t.t].def*100}% · Move ${TER[t.t].mv}</div>`;}
   if(t.mana)h+=`<div style="color:#8fb8ff">Mana site: ${t.imp==='temple'?(t.pill?'pillaged temple (a builder can repair it)':(t.io||'p')==='p'?`your temple, +${DIFF.manaPerTemple} mana a turn while a town works it`:`${CIV[t.io].n} temple`):'no temple (a builder can build one)'}</div>`;
   if(t.crypt)h+=`<div style="color:#9fcf9a">A forgotten crypt: kill its guard and move a unit onto it to destroy it (+${DIFF.cryptLoot} gold${G.known.has('p:ceremony')?'':', and it teaches your wizards a ceremony'})</div>`;
-  if(G.sign&&!SIGNS[G.sign.k].hidden&&G.sign.hexes.some(([a,b])=>a===x&&b===y)){const d=SIGNS[G.sign.k],n=G.sign.at-G.turn;h+=`<div style="color:${d.c}">In ${n} turn${n>1?'s':''}, ${d.what()}</div>`;}
   if(t.site)h+=`<div style="color:#ffd34a">${t.site==='ruin'?'Ancient ruins':'A village'}: move a unit here to explore</div>`;
   for(const w of wipsOn(t))h+=`<div><b>Unfinished ${ORD[w.k].n.toLowerCase()}</b>: ${wipTxt(w)}. A builder can finish it at no extra cost.</div>`;
   if(t.road||t.imp)h+=`<div>${t.road?'Road':''}${t.road&&t.imp?', ':''}${t.imp?ORD[t.imp].n:''}${t.pill?' <span class="bad">(broken: a builder can repair it)</span>':''}</div>`;
@@ -3163,7 +3135,7 @@ function retireOld(){const old=c=>c==='barb'?'ashen':c;
 function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);if(!data){toast('No saved game yet.');return;}
   try{G=JSON.parse(data,(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);W=G.W||30;H=G.H||24;G.W=W;G.H=H;useLevel(setupOf('level'));G.supply=new Uint8Array(W*H);FC=new Map();
     fixTownIds();retireOld();seenIn(G);
-    if(G.sign&&!SIGNS[G.sign.k])G.sign=null; // a tremor on its way in a save from when the game had them
+    if(G.sign&&G.sign.k!=='dead')G.sign=null; // a tremor or flood on its way in a save from when the game had them
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
@@ -3491,7 +3463,6 @@ const SCENES={
   won:()=>['dawn','plains',['town_p',160,184,160],['axe',62,236,112],['spear',160,246,112],['bow',262,238,110]],
   lost:()=>['ember','plains',['smoke',118,90,110],['smoke',226,106,90],['ruin',160,206,186],['skel',52,240,100,'undead'],['skel',276,242,98,'undead']],
   supply:()=>['night','plains',['dead',60,176,110],['dead',272,166,96],['spear',166,238,150]],
-  flood:()=>['dread','ocean',['town_p',228,152,100],['ruin',110,214,130]],
   dead:()=>['dread','heart',['crypt',214,196,150],['skel',72,234,126,'undead'],['wight',166,242,130,'undead']],
   // small ones, for choices
   'o:lumber':()=>['day','forest',['tree',62,190,170],['tree',272,190,170],['lumber',164,232,210]],
@@ -3830,7 +3801,7 @@ const FIELD={
   <h3>Guard your own towns</h3><ul><li><b>An empty town falls to the first enemy who walks in.</b> Keep a soldier in every one.</li><li>A fortified soldier defends 25% better. A palisade on the town adds 75% more.</li><li>Raiders come for farms and lone builders too. The red ⚠ button shows you who is close.</li></ul>`],
   dread:['Dread',()=>`<p>The red meter at the top is a countdown. When it reaches 100, <b>The Sleeper</b> wakes and marches on your towns. <b>Kill him and you win.</b></p>
   <div class="meter">${[[DIFF.cryptDread],[50],[DIFF.signDread],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
-  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('flood')}<span><b>${DIFF.signDread}.</b> Floods wash out your roads, and the dead rise around your towns.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
+  <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('lost')}<span><b>${DIFF.signDread}.</b> The dead climb out right beside your towns. Keep a soldier in every one.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
   <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
 };
 // ---------- the units you have seen ----------
