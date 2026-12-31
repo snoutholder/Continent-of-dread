@@ -16,6 +16,14 @@ This is the version that was called Black Ink and lived in `ink/` until 29 Decem
 
 https://snoutholder.github.io/Continent-of-dread/beta/ is a frozen copy of the main game for beta players, with its own saves. It changes only when someone runs `python3 tools/make_beta.py <number> "<date>"` and merges the result.
 
+## Sounds
+
+Sound effects are computed in `index.html`. The background sounds and music are files in `sounds/`, shared with the beta. The browser and `sw.js` keep them, so a changed sound needs a new file name.
+
+- Animals, wind, thunder and the breathing cave (`breath.ogg`): recordings by the US National Park Service, in the public domain. The game credits them under Options.
+- `battle.ogg` (Holst, Mars), `victory.ogg` (Holst, Jupiter), `defeat.ogg` (Mozart, Requiem) and the chants: played by FluidSynth from public domain scores with the MuseScore_General SoundFont (MIT license).
+- Whispers: made with espeak-ng.
+
 ## Scores and past games
 
 Each finished game's stats are kept in the browser under `codbold-games`, and nothing is sent anywhere. The rank after a win comes from `SCORE` and `TITLES` in `index.html`. The score itself is not kept, so changing those numbers ranks old games again too.

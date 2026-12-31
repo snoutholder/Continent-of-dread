@@ -52,6 +52,9 @@ def main(number, date):
     swap("'continent-of-dread-bold-save-v1'", "'continent-of-dread-beta-save-v1'")
     s = s.replace("'codbold-", "'codbeta-").replace("'cod-sound'", "'codbeta-sound'")
 
+    # the sound files are shared with the main game, one folder up
+    swap("const AMB_DIR='sounds/'", "const AMB_DIR='../sounds/'")
+
     # no way out to the other versions, and the menu says which beta this is
     swap('<button data-m="versions">All versions</button>', '')
     swap("showModal(`<h2>Menu</h2><div class=\"menu\">", f"showModal(`<h2>Menu</h2><p class=\"m\">{label}</p><div class=\"menu\">")
