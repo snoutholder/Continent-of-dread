@@ -1258,16 +1258,81 @@ function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||windo
   try{const t=AU.currentTime+Math.max(0,wait);if(Math.abs(t-(SND_LAST[n]??-9))<.045)return;SND_LAST[n]=t;
     const tune=['built','welcome','muster','founded','taken','lost','coins'].includes(n),s=AU.createBufferSource(),g=AU.createGain();s.buffer=soundBuf(n);s.playbackRate.value=pitch*(tune?1:.94+Math.random()*.12);g.gain.value=SOUNDS[n][1]*vol*(tune?1:.88+Math.random()*.12);s.connect(g);g.connect(SND_OUT);s.start(t);}catch(e){console.warn('sound',e);}}
 // browsers allow sound only after a tap or a key. The effects are then made one at a time, so nothing stutters
-function wakeSound(){if(!SOUND)return;try{
+function wakeSound(){if(!SOUND&&!AMBIENT)return;try{
     if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AU=new C();SND_OUT=AU.createDynamicsCompressor();SND_OUT.threshold.value=-10;SND_OUT.ratio.value=8;SND_OUT.attack.value=.002;SND_OUT.release.value=.12;SND_OUT.connect(AU.destination);
       const q=Object.keys(SOUNDS),next=()=>{if(q.length){try{soundBuf(q.shift());}catch(e){}setTimeout(next,25);}};setTimeout(next,60);}
-    if(AU.state!=='running'&&!document.hidden)AU.resume().catch(()=>{});}catch(e){console.warn('sound',e);}}
+    if(AU.state!=='running'&&!document.hidden)AU.resume().then(()=>AMB.mood()).catch(()=>{});else AMB.mood();}catch(e){console.warn('sound',e);}}
 for(const e of['pointerup','click','keydown'])document.addEventListener(e,wakeSound,true);
-document.addEventListener('visibilitychange',()=>{if(!AU)return;if(document.hidden)AU.suspend().catch(()=>{});else if(SOUND)AU.resume().catch(()=>{});});
+document.addEventListener('visibilitychange',()=>{if(!AU)return;AMB.hidden(document.hidden);if(document.hidden)AU.suspend().catch(()=>{});else if(SOUND||AMBIENT)AU.resume().catch(()=>{});});
 // buttons tick softly, unless the push already made a sound of its own. Presses that the game ignores never get this far
 document.addEventListener('click',()=>{SND_HIT=false;},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&!b.classList.contains('dis')){if(b.id.startsWith('endBtn'))sfx('press');else if(!SND_HIT)sfx('tick');}});
-function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU)AU.suspend().catch(()=>{});}
+function toggleSound(){SND_HIT=true;SOUND=!SOUND;try{LS.setItem('cod-sound',SOUND?'1':'0');}catch(_){}if(SOUND){wakeSound();setTimeout(()=>sfx('welcome'),120);}else if(AU&&!AMBIENT)AU.suspend().catch(()=>{});}
+// ---------- background sound: short clips mixed at random, so there is no track to loop. Music only for the final battle and the end ----------
+// A bed is one recording of wind or breath, played as overlapping pieces that start at random places.
+// A call is one short sound at a random time, distance, side and pitch. No clip comes back until several others have played.
+// The files in sounds/ are fetched after the first tap, in the order the game may need them. Without them the game is simply quieter.
+const AMB_DIR='sounds/',AMB_KEY='codbold-amb';let AMBIENT=true;
+const SCAPES={ // [seconds between calls], and how likely each call is
+  calm:{beds:{wind:.12,trees:.15},gap:[7,20],calls:{thrush:5,lark:3,raven:1.2,poorwill:1}},
+  uneasy:{beds:{wind:.22,trees:.10},gap:[9,24],calls:{wolf:3,raven:3,owl:2,elk:1.2,thrush:.7}},
+  dread:{beds:{wind:.32,breath:.18},gap:[11,28],calls:{wolf:3,elk:2,thunder:2,raven:1.5,whisper:.8}},
+  sleeper:{beds:{breath:.55,wind:.05},gap:[4,9],wait:1.2,calls:{whisper:1}},
+  cultists:{beds:{wind:.08},gap:[2,6],wait:.3,open:'chant',calls:{chant:3,whisper:1}}};
+const CALLS={ // clips, volume, change of pitch, how muffled a far one is (Hz), and how many come in a row
+  thrush:{c:['thrush1','thrush2','thrush3','thrush4'],g:.20,p:.03,far:4500,run:[2,4],gap:[2.6,4.6]},lark:{c:['lark1','lark2'],g:.17,p:.03,far:4500,run:[1,2],gap:[5,8]},
+  raven:{c:['raven1','raven2','raven3'],g:.20,p:.05,far:2400},poorwill:{c:['poorwill'],g:.11,p:.05,far:2500},owl:{c:['owl'],g:.22,p:.05,far:1200},
+  wolf:{c:['wolf1','wolf2','wolf3','wolf4'],g:.24,p:.06,far:1300},elk:{c:['elk1','elk2'],g:.15,p:.12,far:1800},thunder:{c:['thunder'],g:.42,p:.12,far:600},
+  whisper:{c:['whisper1','whisper2','whisper3','whisper4','whisper5'],g:.26,p:.09,far:3200},chant:{c:['chant1','chant2','chant3'],g:.34,p:.02,far:1500}};
+// which dialogs change the background, by their picture. The land goes quiet behind them
+const HUSH={town:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
+const SONGS={battle:.6,victory:.8,defeat:.8};
+const AMB=(()=>{
+  const R=(a,b)=>a+Math.random()*(b-a),clips={},files={},beds={},recent=[],live=new Set();let out=null,scape=null,opened=false,timer=0,runs=[],song=null,want=null,loading=false;
+  const running=()=>AMBIENT&&AU&&AU.state==='running'&&!document.hidden&&!window.__fast;
+  const file=k=>files[k]||(files[k]=fetch(AMB_DIR+k+'.ogg').then(r=>{if(!r.ok)throw Error(k+' '+r.status);return r.arrayBuffer();}).catch(e=>{delete files[k];throw e;}));
+  // decoded at a low rate to save memory, and brought to one loudness, judged by the loudest half second
+  const clip=k=>clips[k]||(clips[k]=file(k).then(b=>new OfflineAudioContext(1,1,24000).decodeAudioData(b.slice(0))).then(buf=>{delete files[k];const d=buf.getChannelData(0),h=12000;let m=0;
+    for(let i=0;i+h<=d.length;i+=h){let s=0;for(let j=i;j<i+h;j+=4)s+=d[j]*d[j];m=Math.max(m,s/(h/4));}return{buf,v:.25/Math.sqrt(m||1)};}).catch(e=>{delete clips[k];throw e;}));
+  const glide=(p,v,t)=>{const n=AU.currentTime;p.cancelScheduledValues(n);p.setValueAtTime(p.value,n);p.linearRampToValueAtTime(v,n+t);};
+  const ready=()=>{if(!AU)return false;if(!out){out=AU.createGain();out.connect(AU.destination);}return true;};
+  function bed(k){if(beds[k])return beds[k];const g=AU.createGain(),gust=AU.createGain(),b=beds[k]={g,on:false,t:0},X=3.5;g.gain.value=0;gust.connect(g);g.connect(out);
+    const later=s=>{b.t=setTimeout(piece,s*1000);},piece=()=>{if(!b.on){b.t=0;return;}if(!running()){later(1);return;}
+      clip(k).then(({buf,v})=>{if(!b.on){b.t=0;return;}const s=AU.createBufferSource(),e=AU.createGain(),L=R(10,16),n=AU.currentTime+.05,up=new Float32Array(32).map((_,i)=>v*Math.sin(i/31*Math.PI/2));
+        s.buffer=buf;s.playbackRate.value=R(.93,1.06);e.gain.setValueAtTime(0,n);e.gain.setValueCurveAtTime(up,n,X);e.gain.setValueCurveAtTime(up.slice().reverse(),n+L-X,X);s.connect(e);e.connect(gust);
+        s.start(n,R(0,Math.max(0,buf.duration-L*1.07)),L*1.07);gust.gain.setTargetAtTime(R(.45,1.1),n,3.5);later(L-X);}).catch(()=>later(30));};
+    b.start=()=>{if(!b.t){b.t=1;piece();}};return b;}
+  function call(kind){if(!running())return;const K=CALLS[kind],fresh=K.c.filter(c=>!recent.includes(c)),from=fresh.length?fresh:K.c,c=from[Math.random()*from.length|0],at=scape;recent.push(c);if(recent.length>5)recent.shift();
+    clip(c).then(({buf,v})=>{if(scape!==at||!running())return;const s=AU.createBufferSource(),f=AU.createBiquadFilter(),g=AU.createGain(),near=Math.random();s.buffer=buf;s.playbackRate.value=1+R(-K.p,K.p);
+      f.type='lowpass';f.frequency.value=K.far+(11000-K.far)*near*near;g.gain.value=K.g*v*(.35+.65*near);s.connect(f);f.connect(g);
+      if(AU.createStereoPanner){const p=AU.createStereoPanner();p.pan.value=R(-.8,.8);g.connect(p);p.connect(out);}else g.connect(out);live.add(g);s.onended=()=>live.delete(g);s.start();}).catch(()=>{});}
+  function next(wait){clearTimeout(timer);timer=setTimeout(()=>{const S=SCAPES[scape];if(!S)return;if(!running()){next(3);return;}let kind=opened?null:S.open;opened=true;
+      if(!kind){const e=Object.entries(S.calls);let r=Math.random()*e.reduce((a,q)=>a+q[1],0);kind=(e.find(q=>(r-=q[1])<0)||e[0])[0];}
+      const K=CALLS[kind];let t=0;call(kind);for(let i=K.run?Math.round(R(...K.run)):1;i>1;i--){t+=R(...K.gap);runs.push(setTimeout(call,t*1000,kind));}
+      next(t+7+R(...S.gap));},wait*1000);}
+  function go(name,t){if(name===scape||!ready())return;scape=name;opened=false;runs.forEach(clearTimeout);runs=[];clearTimeout(timer);const S=SCAPES[name];live.forEach(g=>glide(g.gain,0,1.2));
+    for(const k of['wind','trees','breath']){const v=S&&S.beds[k]||0;if(!v&&!beds[k])continue;const b=bed(k);b.on=v>0;glide(b.g.gain,v,t);if(v)b.start();}
+    if(S)next(S.wait||R(3,7));}
+  // the clips first, then the music, so that each piece is there when its moment comes
+  function load(){if(loading)return;loading=true;(async()=>{for(const k of['wind','trees',...Object.values(CALLS).flatMap(c=>c.c),'breath','battle','defeat','victory'])if(!clips[k])await file(k).catch(()=>{});})();}
+  function stop(t=2.5){want=null;if(!song)return;const m=song;song=null;glide(m.g.gain,0,t);setTimeout(()=>m.end(),t*1000+100);}
+  function play(name){stop(1);if(!AMBIENT||window.__fast||!ready())return;const mine=want={name,g:G};
+    file(name).then(b=>{if(want!==mine||G!==mine.g||!running())return;want=null;const url=URL.createObjectURL(new Blob([b],{type:'audio/ogg'})),a=new Audio(url),g=AU.createGain();g.gain.value=SONGS[name];AU.createMediaElementSource(a).connect(g);g.connect(out);
+      const m=song={name,a,g,game:G,fading:false,end(){a.pause();g.disconnect();URL.revokeObjectURL(url);if(song===m)song=null;mood();}};
+      // the land comes back while the last notes are still fading
+      a.ontimeupdate=()=>{if(!m.fading&&a.duration-a.currentTime<8){m.fading=true;mood();}};a.onended=m.end;a.play().catch(m.end);mood();}).catch(()=>{if(want===mine)want=null;});}
+  let seen=null,slept=false;
+  // looks at the game and picks what should be heard. Called whenever the screen changes
+  function mood(){if(!G||!AU)return;const ti=titan();
+    if(seen!==G){seen=G;slept=!!(ti&&ti.asleep);if(song&&song.game!==G)stop();}
+    if(slept&&ti&&!ti.asleep&&!G.over){slept=false;play('battle');}
+    if(!AMBIENT||window.__fast){go(null,.6);return;}load();
+    if(song&&!song.fading){go(null,3);return;}
+    const el=$('modal').hidden||G.over?null:$('modalCard').querySelector('[data-art]'),art=el?el.dataset.art:'',hush=art==='riders'||SIGNS[art]?'sleeper':art.startsWith('story_')?HUSH[art.slice(6)]:null;
+    if(hush)go(hush,1.5);else go(G.over?(G.win?'calm':'dread'):G.dread<35?'calm':G.dread<75?'uneasy':'dread',song?7:4);}
+  return{mood,play,stop,hidden(h){if(song){if(h)song.a.pause();else song.a.play().catch(()=>{});}},get now(){return{scape,song:song&&song.name,recent:recent.slice(),on:running()};}};
+})();
+function toggleAmbient(){AMBIENT=!AMBIENT;try{LS.setItem(AMB_KEY,AMBIENT?'1':'0');}catch(_){}if(AMBIENT)wakeSound();else{AMB.stop(.6);if(!SOUND&&AU)setTimeout(()=>{if(!SOUND&&!AMBIENT)AU.suspend().catch(()=>{});},700);}AMB.mood();}
 // what a blow sounds like: who strikes, and what is struck
 const HEAVY=new Set(['axe','berserk','wight','dwraith','knight']);
 const blowSound=(by,on)=>by==='titan'?'crush':on==='tower'?'stone':on==='skel'?'bones':HEAVY.has(by)||on==='titan'?'heavy':'blade';
@@ -2050,7 +2115,7 @@ function winGame(ti,by){
   const kinds=[...new Set(army.filter(u=>u!==top).sort((a,b)=>wins(b)-wins(a)).map(u=>u.type))].slice(0,4);
   G.over=true;G.win={turn:G.turn,asleep:!!ti.asleep,by:mine?mine.type:null,rank:mine&&!UT[mine.type].structure?rankFor(wins(mine)):0,fell:!!mine&&mine.hp<=0,army:kinds,
     champ:champ&&wins(champ)>1?{type:champ.type,wins:wins(champ),slew:champ===mine}:null,near:near?near.name:null,d:near?dist(near.x,near.y,ti.x,ti.y):0};
-  showEnding();
+  AMB.play('victory');showEnding();
 }
 // ================= the score, the rank, and the record of finished games =================
 // Every finished game is kept in this browser only; nothing is sent anywhere. The stats are kept, not the score, so changing the numbers here ranks old games again.
@@ -2155,7 +2220,7 @@ function previewEnding(){
 }
 // if the game ends with a city falling, the city is seen to burn before the message covers it
 let LASTWORDS=null;
-function endGame(win,title,body){G.over=true;const r=runStats(win,title);keepGame(r);const show=()=>showLoss(title,body,r);if(BUSY&&BLAZES.some(b=>b.held&&b.game===G))LASTWORDS=show;else show();}
+function endGame(win,title,body){G.over=true;const r=runStats(win,title);keepGame(r);const show=()=>{AMB.play('defeat');showLoss(title,body,r);};if(BUSY&&BLAZES.some(b=>b.held&&b.game===G))LASTWORDS=show;else show();}
 function statsHtml(){return`<table><tr><td>Difficulty</td><td>${LEVELS[setupOf('level')].n}</td></tr><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
 function showSummary(){tellNews('Turn 60: the prototype checkpoint',`<p>This is where the prototype's 60-turn test ends. Some questions to ask yourself: did you hesitate over where to found your second town? Did losing a road hurt? Did each captured town feel worth the fight?</p>${statsHtml()}`,'Keep playing');}
 
@@ -2339,7 +2404,7 @@ document.addEventListener('click',e=>{if(!e.isTrusted)return;const inModal=$('mo
   if((pressMap&&e.detail&&e.target!==cv)||(inModal&&(performance.now()<holdEnd||(e.detail&&pressAt<holdEnd)))){e.stopImmediatePropagation();e.preventDefault();return;}
   const b=e.target.closest('button,#res');if(b&&!b.classList.contains('choice'))btnAt=performance.now();},true);
 function holdModal(){const now=performance.now(),m=$('modal');clearTimeout(holdTm);const wait=now-btnAt>60;holdEnd=wait?now+HOLD_MS:0;m.classList.toggle('hold',wait);if(wait)holdTm=setTimeout(()=>m.classList.remove('hold'),HOLD_MS);}
-function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.toggle('end',!!full);c.innerHTML=html;c.classList.toggle('arty',html.startsWith('<div class="art"'));$('modal').hidden=false;mountArt();holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;}
+function showModal(html,cb,full){const c=$('modalCard');$('modal').classList.toggle('end',!!full);c.innerHTML=html;c.classList.toggle('arty',html.startsWith('<div class="art"'));$('modal').hidden=false;mountArt();holdModal();modalCb=cb||null;const b=c.querySelector('button.choice')||(c.querySelector('.cols')?null:c.querySelector('button'));if(b)b.focus({preventScroll:true});c.scrollTop=0;AMB.mood();}
 function closeModal(){$('modal').hidden=true;modalCb=null;refresh();setTimeout(()=>{towerWarning();palWarning();},80);if(ALARM.q.length)setTimeout(alarmTour,80);}
 $('modalCard').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const v=b.dataset.m;const cb=modalCb;if(v==='close'){closeModal();if(cb)cb('close');return;}if(cb)cb(v);});
 function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<div class="row"><button data-m="ok">${btn||'Continue'}</button></div>`;showModal(art?withArt(art,h):h,()=>{closeModal();if(after)after();});}
@@ -2928,7 +2993,7 @@ function overviewPanel(){
 }
 function renderPanel(){setTimeout(renderOrd,0);const o=selObj();let h;if(!o)h=overviewPanel();else if(G.sel.kind==='unit')h=unitPanel(o);else h=townPanel(o);$('panel').innerHTML=h;if(IS_TOUCH)for(const b of $('panel').querySelectorAll('button[disabled]:not([data-a="fort"])')){b.disabled=false;b.classList.add('dis');b.setAttribute('aria-disabled','true');}}
 function renderLog(){$('log').innerHTML=G.log.slice(-60).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('');updLogBtn();}
-function refresh(){flushNews();flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();}
+function refresh(){flushNews();flushStory();flushLearnt(LEARNT.length&&performance.now()-(G.lastBattle||0)<900?900:60);sideAuto();if(G&&G.techOffer&&$('modal').hidden)showPeek();if(G.sel&&!selObj())G.sel=null;computeSel();markReady();renderTop();renderPanel();renderLog();draw();updateTip();upkeepNag();alarmChip();guide();AMB.mood();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.classList.contains('dis')){toast(disWhy(b));return;}if(!b.disabled)act(b.dataset.a);});
 
 // ================= tooltip =================
@@ -3026,7 +3091,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;G.spellCd=G.spellCd||0;adoptWork();
     if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
-SOUND=LS.getItem('cod-sound')!=='0';
+SOUND=LS.getItem('cod-sound')!=='0';AMBIENT=LS.getItem(AMB_KEY)!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 // ---------- new game: every real game starts here ----------
 const NEW_KEY=SAVE_KEY+'-new-';
@@ -3085,13 +3150,14 @@ function leaveGame(){const app=isApp();try{if(G&&!G.over)writeSlot(SAVE_KEY+'-re
 // ---------- options: each row is a switch that works at once, and the dialog stays open until Done ----------
 const OPTIONS={
   sound:{n:'Sound effects',d:'Combat, builders, movement and buttons',on:()=>SOUND,flip:toggleSound},
+  amb:{n:'Music and nature sounds',d:'Wind, animals, whispers and music at key moments',on:()=>AMBIENT,flip:toggleAmbient},
   tips:{n:'Tips on what to do next',d:'A small hint on the map',on:()=>tipsOn(),flip:()=>{try{LS.setItem(TIPS_KEY,tipsOn()?'0':'1');}catch(_){}guide();}},
   // full screen is automatic on phones, and only touch screens ask before a job
   full:{n:'Full screen',d:'Hides the rest of the browser',show:()=>document.fullscreenEnabled&&!IS_TOUCH,on:()=>!!document.fullscreenElement,flip:toggleFS},
   ask:{n:'Ask before builder jobs',d:'Roads, farms and other everyday jobs. The rest always ask.',show:()=>IS_TOUCH,on:()=>LS.getItem('codbold-askjobs')!=='0',flip:()=>{try{LS.setItem('codbold-askjobs',OPTIONS.ask.on()?'0':'1');}catch(_){}}}
 };
 function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.setAttribute('aria-checked',OPTIONS[b.dataset.m].on());}
-function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
+function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<p class="m">Music by Holst and Mozart. Nature recordings: US National Park Service.</p><div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
 $('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button><button data-m="versions">All versions</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
