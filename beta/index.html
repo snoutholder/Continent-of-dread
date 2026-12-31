@@ -1196,7 +1196,7 @@ function combatCalc(att,def,ranged,fx,fy){
 }
 const floaters=[],battles=[];let BUSY=false;const sleep=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
 function floatText(x,y,text,color){floaters.push({x,y,text,color,t0:performance.now()});kick();}
-// ---------- sound: every effect is computed here from tones and filtered noise, so there are no files to load and it works offline ----------
+// ---------- sound: every effect is computed here from tones and filtered noise. Fighting, building and walking have recordings too (RECORDED), and the computed ones fill in until those have loaded ----------
 const SND_RATE=32000,SND_BUF={};let AU=null,SND_OUT=null,SOUND=true;
 // builds one effect of dur seconds. o: a gliding tone, z: noise through a gliding filter, m: a struck object (a set of ringing partials), h: a horn note
 function synth(dur,seed,build,cut){
@@ -1262,15 +1262,47 @@ const SOUNDS={
   roar:[2.4,0.603,({o,z})=>{o(0,2.2,72,44,.55,1.4,'saw',.35);o(0,2.2,109,63,.4,1.4,'saw',.4);o(.1,1.9,215,118,.3,1.5,'saw',.45);z(0,2.3,260,700,1.1,1,1.4,.4);z(.2,2,900,300,1.6,.5,1.6,.4);o(0,.7,90,33,.8,3,'tri');}]
 };
 function soundBuf(n){if(!SND_BUF[n]){const[dur,,f,cut]=SOUNDS[n],d=synth(dur,n.length*977+n.charCodeAt(0)*31+n.charCodeAt(1),f,cut),b=SND_BUF[n]=AU.createBuffer(1,d.length,SND_RATE);b.getChannelData(0).set(d);}return SND_BUF[n];}
+// recordings, all in one file. For each effect up to three versions: [where it starts, seconds, volume]. The volumes match the computed effects
+const RECORDED={
+  arrow:[[0,0.34,0.196],[0.4,0.34,0.189],[0.8,0.34,0.245]],
+  arrowhit:[[1.2,0.34,0.313],[1.6,0.34,0.337],[2,0.34,0.415]],
+  bolt:[[2.4,0.32,0.299],[2.8,0.32,0.329],[3.2,0.32,0.292]],
+  bolthit:[[3.6,0.40,0.446],[4.1,0.40,0.431],[4.6,0.40,0.427]],
+  spell:[[5.1,0.65,0.154],[5.9,0.65,0.189],[6.7,0.65,0.165]],
+  spellhit:[[7.5,0.70,0.365],[8.3,0.70,0.332],[9.1,0.70,0.363]],
+  curse:[[9.9,0.65,0.147],[10.7,0.65,0.156],[11.5,0.65,0.183]],
+  cursehit:[[12.3,0.80,0.382],[13.2,0.80,0.35],[14.1,0.80,0.32]],
+  swing:[[15,0.26,0.14],[15.4,0.26,0.172],[15.8,0.26,0.135]],
+  blade:[[16.2,0.60,0.327],[16.9,0.60,0.284],[17.6,0.60,0.319]],
+  heavy:[[18.3,0.60,0.369],[19,0.60,0.315],[19.7,0.60,0.359]],
+  bones:[[20.4,0.40,0.401],[20.9,0.40,0.454],[21.4,0.40,0.498]],
+  stone:[[21.9,0.55,0.763],[22.6,0.55,0.376],[23.3,0.55,0.584]],
+  crush:[[24,1.10,0.63],[25.2,1.10,0.594],[26.4,1.10,0.577]],
+  fall:[[27.6,0.55,0.25],[28.3,0.55,0.28],[29,0.55,0.325]],
+  dig:[[29.7,0.66,0.207],[30.5,0.66,0.274],[31.3,0.66,0.267]],
+  pick:[[32.1,0.46,0.212],[32.7,0.46,0.186],[33.3,0.46,0.197]],
+  axe:[[33.9,0.34,0.124],[34.3,0.34,0.117],[34.7,0.34,0.14]],
+  hammer:[[35.1,0.24,0.238],[35.4,0.24,0.211],[35.7,0.24,0.223]],
+  built:[[36,0.70,0.166]],
+  smash:[[36.8,0.90,0.684],[37.8,0.90,0.585],[38.8,0.90,0.502]],
+  march:[[39.8,0.24,0.078],[40.1,0.24,0.092],[40.4,0.24,0.084]],
+  gallop:[[40.7,0.36,0.212],[41.2,0.36,0.204],[41.7,0.36,0.179]]};
+let REC_BUF=null,REC_TRY=0;const REC_LAST={};
+function loadRecorded(){if(REC_BUF||Date.now()<REC_TRY)return;REC_TRY=Date.now()+30000;
+  fetch(AMB_DIR+'effects1.ogg').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer();}).then(b=>AU.decodeAudioData(b)).then(b=>{REC_BUF=b;}).catch(e=>console.warn('recorded effects',e));}
 // plays an effect after wait seconds. Pitch varies a little, so that repeats do not sound like a machine
 const SND_LAST={};let SND_HIT=false;
 function sfx(n,wait=0,vol=1,pitch=1){if(!SOUND||!AU||AU.state!=='running'||window.__fast||document.hidden)return;if(wait<.3)SND_HIT=true;
   try{const t=AU.currentTime+Math.max(0,wait);if(Math.abs(t-(SND_LAST[n]??-9))<.045)return;SND_LAST[n]=t;
-    const tune=['built','welcome','muster','founded','taken','lost','coins'].includes(n),s=AU.createBufferSource(),g=AU.createGain();s.buffer=soundBuf(n);s.playbackRate.value=pitch*(tune?1:.94+Math.random()*.12);g.gain.value=SOUNDS[n][1]*vol*(tune?1:.88+Math.random()*.12);s.connect(g);g.connect(SND_OUT);s.start(t);}catch(e){console.warn('sound',e);}}
+    const tune=['built','welcome','muster','founded','taken','lost','coins'].includes(n),s=AU.createBufferSource(),g=AU.createGain(),rec=REC_BUF&&RECORDED[n];let v=SOUNDS[n][1];
+    if(rec){let k=Math.random()*rec.length|0;if(k===REC_LAST[n])k=(k+1)%rec.length;REC_LAST[n]=k;const[from,len,loud]=rec[k];v=loud;s.buffer=REC_BUF;s.playbackRate.value=pitch*(.97+Math.random()*.06);s.start(t,from,len);}
+    else{s.buffer=soundBuf(n);s.playbackRate.value=pitch*(tune?1:.94+Math.random()*.12);s.start(t);}
+    g.gain.value=v*vol*(tune?1:.88+Math.random()*.12);s.connect(g);g.connect(SND_OUT);}catch(e){console.warn('sound',e);}}
 // browsers allow sound only after a tap or a key. The effects are then made one at a time, so nothing stutters
 function wakeSound(){if(!SOUND&&!AMBIENT)return;try{
     if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AU=new C();SND_OUT=AU.createDynamicsCompressor();SND_OUT.threshold.value=-10;SND_OUT.ratio.value=8;SND_OUT.attack.value=.002;SND_OUT.release.value=.12;SND_OUT.connect(AU.destination);
       const q=Object.keys(SOUNDS),next=()=>{if(q.length){try{soundBuf(q.shift());}catch(e){}setTimeout(next,25);}};setTimeout(next,60);}
+    if(SOUND)loadRecorded();
     if(AU.state!=='running'&&!document.hidden)AU.resume().then(()=>AMB.mood()).catch(()=>{});else AMB.mood();}catch(e){console.warn('sound',e);}}
 for(const e of['pointerup','click','keydown'])document.addEventListener(e,wakeSound,true);
 document.addEventListener('visibilitychange',()=>{if(!AU)return;AMB.hidden(document.hidden);if(document.hidden)AU.suspend().catch(()=>{});else if(SOUND||AMBIENT)AU.resume().catch(()=>{});});
@@ -1900,7 +1932,7 @@ async function endTurn(force){
   G.turn++;
   try{startTurn();}catch(e){reportError('start of turn',e);refresh();}
 }
-function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 8, 31 Dec 2026).`;
+function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 9, 31 Dec 2026).`;
   try{logMsg(msg,'bad');renderLog();}catch(_){}
   G.errLog=(G.errLog||[]);G.errLog.push(where+': '+(e&&e.stack||e));}
 function upkeepPhase(){
@@ -3171,7 +3203,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<p class="m">Music by Holst and Mozart. Nature recordings: US National Park Service.</p><div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 8, 31 Dec 2026</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 9, 31 Dec 2026</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}if(v==='games'){showGames();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -3444,7 +3476,7 @@ function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[d
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
   try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}fgMount(root);}
-const COPY='<p class="m">Beta 8, 31 Dec 2026</p>';
+const COPY='<p class="m">Beta 9, 31 Dec 2026</p>';
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
