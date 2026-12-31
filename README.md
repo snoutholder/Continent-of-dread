@@ -18,9 +18,10 @@ https://snoutholder.github.io/Continent-of-dread/beta/ is a frozen copy of the m
 
 ## Sounds
 
-Sound effects are computed in `index.html`. The background sounds and music are files in `sounds/`, shared with the beta. The browser and `sw.js` keep them, so a changed sound needs a new file name.
+Sound effects are computed in `index.html`. Fighting, building and walking also have recorded versions, all in `sounds/effects1.ogg` (positions and volumes in `RECORDED`), and the computed ones play until that file has loaded. The background sounds and music are files in `sounds/`, shared with the beta. The browser and `sw.js` keep them, so a changed sound needs a new file name.
 
 - Animals, wind, thunder and the breathing cave (`breath.ogg`): recordings by the US National Park Service, in the public domain. The game credits them under Options.
+- `effects1.ogg`: layered from CC0 (public domain) recordings by Kenney (Impact Sounds, RPG Audio) and SFX Kit by Wyzowl. Bow strings and part of the spells are computed.
 - `battle.ogg` (Holst, Mars), `victory.ogg` (Holst, Jupiter), `defeat.ogg` (Mozart, Requiem) and the chants: played by FluidSynth from public domain scores with the MuseScore_General SoundFont (MIT license).
 - Whispers: made with espeak-ng.
 
