@@ -3428,7 +3428,7 @@ const SCENES={
   story_fight:()=>['day','plains',['axe',166,196,116,'ashen'],['spear',70,220,112,'p',{flip:1}],['spear',262,226,112],['bow',160,252,104]],
   story_grows:()=>['night','heart',['carving',160,226,280],['scout',44,250,84]],
   story_lair:()=>['dread','heart',['beam',206,146,150],['dead',34,196,92],['dead',290,186,76],['scout',96,244,112]],
-  story_wakes:()=>['dread','heart',['eyes',166,74,190],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
+  story_wakes:()=>['dread','heart',['eyes',160,82,155],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
   story_mends:()=>['ember','plains',['smoke',52,96,84],['town_p',56,176,84],['titan',196,232,230,'dread'],['mend',196,232,230],['spear',64,250,72]],
   story_gates:()=>['dread','plains',['gate',204,204,190],['dwraith',204,212,112,'dread'],['dwraith',86,244,138,'dread'],['town_p',288,238,62]],
   story_dread:()=>['dread','plains',['town_ashen',206,168,130,'ashen'],['wisps',160,232,250],['shaman',62,226,108,'ashen'],['axe',262,236,104,'ashen'],['shaman',158,250,118,'ashen']],
@@ -3646,7 +3646,20 @@ const EXTRA={
     for(const[a,z]of[[-98,62],[-32,104],[66,158]]){const c=figure('titan','dread',3,z*k),d=document.createElement('canvas');d.width=d.height=c.width;const q=d.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba(196,188,204,.72)';q.fillRect(0,0,d.width,d.height);g.drawImage(d,x+a-z/2,y-14-z*.91,z,z);}
     g.strokeStyle=INK;g.lineWidth=2.5;g.stroke(new Path2D(`M${x-w+30} ${y-160}L${x-w+44} ${y-138}L${x-w+36} ${y-118}M${x+12} ${y-174}L${x+4} ${y-150}L${x+16} ${y-132}`));},
   beam(g,x,y,s){for(const[w,a]of[[.5,.2],[.3,.3],[.14,.55]]){g.globalAlpha=a;poly(g,[[x-s*w*.55,y+6],[x-s*w,-ART_UP-9],[x+s*w,-ART_UP-9],[x+s*w*.55,y+6]],'#d9a8ff');}g.globalAlpha=1;poly(g,[[x-66,y+8],[x-38,y-34],[x-22,y-22],[x-10,y-56],[x+4,y-30],[x+14,y-62],[x+28,y-24],[x+42,y-38],[x+70,y+8]],'#1d1030',4);poly(g,[[x-16,y+8],[x,y-18],[x+16,y+8]],'#f0d8ff',0);},
-  eyes(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);poly(g,[[-70,50],[-58,-2],[-74,-38],[-40,-22],[-20,-34],[20,-34],[40,-22],[74,-38],[58,-2],[70,50]],'rgba(13,8,21,.82)');for(const d of[-1,1]){poly(g,[[d*8,8],[d*20,-8],[d*42,-13],[d*34,6],[d*18,12]],'#a04cf0',3);poly(g,[[d*13,6],[d*22,-4],[d*36,-9],[d*30,4],[d*19,8]],'#f0d8ff',0);poly(g,[[d*24,-6],[d*27,1],[d*24,8],[d*21,1]],INK,0);}},
+  // The Sleeper as a horned skull that looms behind the horizon. He should read as the same demon as the titan figure
+  eyes(g,x,y,s){const P=(d,f,w=2.2,c=INK)=>{const p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p);}if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke(p);}},both=f=>{for(const d of[-1,1]){g.save();g.scale(d,1);f();g.restore();}};
+    g.beginPath();g.moveTo(-20,-ART_UP-9);for(let i=0;i<=8;i++)g.lineTo(-6+i*42,134+4*Math.sin(i*1.1+1));g.lineTo(ART_W+20,-ART_UP-9);g.clip();g.translate(x,y);g.scale(s/100,s/100);
+    both(()=>{P('M0 8Q22 8 34 12L38 -2L46 13L55 3L60 19Q72 26 76 44H0Z','#1d1030');
+      P('M12 -28C26 -40 50 -34 56 -18C60 -6 55 2 47 5C72 4 82 -18 71 -48C70 -38 66 -33 61 -33C50 -52 24 -54 8 -42Z','#46325f');
+      P('M71 -48C70 -38 66 -33 61 -33C67 -24 68 -10 60 -1C74 -8 79 -26 71 -48Z','#2c1c42',0);
+      P('M23 -46L25 -35M37 -45L36 -33M50 -40L45 -29M61 -33L53 -22M67 -17L57 -12',null,1.8);});
+    P('M0 -46C18 -46 29 -36 30 -20L34 -8L25 2L21 20L12 33H-12L-21 20L-25 2L-34 -8L-30 -20C-29 -36 -18 -46 0 -46Z','#35224d',2.6);
+    both(()=>{P('M30 -20L34 -8L25 2L21 20L12 33H7L15 18L18 3L27 -8Z','#22142f',0);P('M4 -40L9 -26L5 -18M13 -41L16 -31',null,1.6);
+      P('M3 -5L29 -21L31 -9Q24 3 12 3Q5 2 3 -5Z',INK,0);P('M7 -4L27 -15.500Q27 -4 18 -1Q11 1 7 -4Z','#a04cf0',0);P('M12 -4.500L24 -11.500Q23 -5 17 -3.500Q14 -3 12 -4.500Z','#f7e2ff',0);
+      P('M1.500 13L3 4.500L6.500 13Z',INK,0);});
+    P('M-19 16Q0 21 19 16L14 28Q0 34 -14 28Z','#a04cf0',2);
+    P('M-19 16L-15.500 27L-11.500 17.800L-8.500 24L-5 18.600L-2.500 23L0 18.700L2.500 23L5 18.600L8.500 24L11.500 17.800L15.500 27L19 16Q0 21 -19 16Z','#e9dcc0',1.3);
+    P('M-12 29L-9 23.500L-6 30.500L-3 25.500L0 31L3 25.500L6 30.500L9 23.500L12 29Q0 33.500 -12 29Z','#e9dcc0',1.3);},
   mend(g,x,y,s){for(const[a,b,r]of[[-.23,-.4,.1],[.24,-.46,.09],[.13,-.2,.075]]){const X=x+a*s,Y=y+b*s;g.globalAlpha=.4;g.fillStyle='#7dff9a';g.beginPath();g.arc(X,Y,s*r*1.25,0,7);g.fill();g.globalAlpha=1;for(const[c,w]of[[INK,8],['#a8ffb8',3.6]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${X-s*r} ${Y+s*r*.4}L${X-s*r*.3} ${Y-s*r*.2}L${X+s*r*.2} ${Y+s*r*.2}L${X+s*r} ${Y-s*r*.5}`));}}
     for(const[a,b,z]of[[-.4,-.72,7],[.38,-.44,6],[-.36,-.24,6],[.02,-.98,7],[.42,-.86,5]]){const X=x+a*s,Y=y+b*s;for(const[c,e]of[[INK,3],['#a8ffb8',0]]){g.fillStyle=c;g.fillRect(X-z-e,Y-2-e,2*z+2*e,4+2*e);g.fillRect(X-2-e,Y-z-e,4+2*e,2*z+2*e);}g.fillStyle='#a8ffb8';g.fillRect(X-z,Y-2,2*z,4);}},
   gate(g,x,y,s){const ring=(r,q)=>{const p=[];for(let i=0;i<22;i++){const t=i/22*Math.PI*2,z=r*(i%2?q:1);p.push([x+z*.62*Math.cos(t),y-s*.5+z*Math.sin(t)]);}return p;};poly(g,ring(s*.58,.8),'#5a1f96',5);poly(g,ring(s*.47,.88),'#a04cf0',0);poly(g,ring(s*.38,.9),'#e0b0ff',0);poly(g,ring(s*.31,.92),'#1b0b30',0);},
