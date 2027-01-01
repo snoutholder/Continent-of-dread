@@ -70,9 +70,6 @@ def main(number, date):
     # words meant for the developer
     swap_re(r'<button data-m="late" class="sm"[^>]*>Late-game test start</button>', '')
     swap('Please tell Claude this message.', f'Please send this message to whoever shared the game with you ({label}).')
-    swap('Turn 60: the prototype checkpoint', 'You have lasted 60 turns')
-    swap_re(r"<p>This is where the prototype's 60-turn test ends\..*?</p>",
-            '<p>The game goes on, but this is a good time to tell whoever shared it with you what you think. What was fun? What was confusing? Was it too easy or too hard?</p>')
 
     OUT.mkdir(exist_ok=True)
     (OUT / 'index.html').write_text(s, encoding='utf-8')

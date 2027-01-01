@@ -388,9 +388,9 @@ const DIFF={
 // ================= difficulty levels =================
 // Each level lists only the knobs it changes from Standard. Units fight the same at every level: a harder one sends more of them, sooner.
 const LEVELS={
-  gentle:{n:'Gentle',tag:'Best for your first game',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper wakes about 40 turns later.',set:{
+  gentle:{n:'Gentle',tag:'Best for your first game',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper is weaker and wakes about 40 turns later.',set:{
     startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
-    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,titanHp:100,gateEvery:5}},
+    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
   standard:{n:'Standard',d:'The balance the game was made with. A fair fight if you know games like this.',set:{}},
   harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
     firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
@@ -403,7 +403,7 @@ const STANDARD={...DIFF};
 function useLevel(k){Object.assign(DIFF,STANDARD,(LEVELS[k]||LEVELS.standard).set);}
 // What a new game asks. Each row is one choice, kept in the game as G.setup[key] and remembered for the next new game.
 // def is used by the tutorial, by games saved before the choice existed, and until the player picks something else.
-// first, where given, takes its place for someone who has never played a real game.
+// first, where given, takes its place for someone who has never played a real game. They aren't asked: their first game just starts.
 const NEW_OPTS={
   level:{n:'Difficulty',def:'standard',first:'gentle',of:LEVELS},
   map:{n:'Map',def:'gentle',of:{
@@ -708,7 +708,7 @@ function newGame(seed,setup){if(typeof hidePeek==='function')hidePeek();
   seed=seed??(Date.now()%1000000007);
   W=24;H=20;let m=null;for(let s=seed;!m;s++)m=(wild?genWild:genMap)(s);
   G={W,H,id:m.seed+'-'+Date.now().toString(36),run:{from:1,out:[],made:0,townsLost:0},seed:m.seed,setup,turn:1,tiles:m.tiles,riverEdges:m.riverEdges,riverSegs:m.riverSegs,L:m.L,units:[],towns:[],nid:0,known:new Set(START_KNOWN),gold:DIFF.startGold,mana:DIFF.startMana,spellCd:0,wraiths:{},
-    pools:{ashen:POOLS.ashen.slice(),iron:POOLS.iron.slice()},dread:0,nets:[],pending:{},log:[],raidAt:{ashen:DIFF.firstRaid+rnd(3),iron:0},ironActive:false,flags:{},sel:null,over:false,founded:false,camp:Object.assign({},DIFF.startStores),nameI:0,supply:new Uint8Array(W*H),kills:0,taken:0,summary60:false,towersSeen:new Set(),story:{seen:{},q:[],turn:0}};
+    pools:{ashen:POOLS.ashen.slice(),iron:POOLS.iron.slice()},dread:0,nets:[],pending:{},log:[],raidAt:{ashen:DIFF.firstRaid+rnd(3),iron:0},ironActive:false,flags:{},sel:null,over:false,founded:false,camp:Object.assign({},DIFF.startStores),nameI:0,supply:new Uint8Array(W*H),kills:0,taken:0,towersSeen:new Set(),story:{seen:{},q:[],turn:0}};
   const ashNames=['Cinderhold','Bonefen','Ashwake'],ironNames=['Ironvale','Greyspire','Coldforge'];
   // capital = farthest Ashen site
   const ash=wild?m.ash:m.ash.slice().sort((a,b)=>dist(b.x,b.y,G.L.x,G.L.y)-dist(a.x,a.y,G.L.x,G.L.y));
@@ -783,7 +783,7 @@ function lateGame(setup){
   {const s=freeNear(front.x,front.y,2,'p');if(s)spawn('scout','p',s[0],s[1],{});}
   // time, Dread and the titan
   G.story=null; // it starts past the first town and the first fight
-  G.turn=75;G.founded=true;G.summary60=true;G.flags.d25=true;G.flags.d50=true;G.ironActive=true;G.raidAt.iron=G.turn+4;G.raidAt.ashen=9999;G.dreadAt=G.turn+3;G.dread=95;
+  G.turn=75;G.founded=true;G.flags.d25=true;G.flags.d50=true;G.ironActive=true;G.raidAt.iron=G.turn+4;G.raidAt.ashen=9999;G.dreadAt=G.turn+3;G.dread=95;
   const ti=titan();const lv=Math.floor(76/DIFF.titanLevelEvery);ti.lvl=lv;ti.maxhp=DIFF.titanHp+20*lv;ti.hp=ti.maxhp;ti.atkB=lv;
   for(const t of G.tiles)t.explored=true;
   recalcNets();for(const n of G.nets){n.stock={f:300,w:250,s:200,o:120};}G.gold=300;G.mana=250;G.kills=40;
@@ -1328,7 +1328,7 @@ const CALLS={ // clips, volume, change of pitch, how muffled a far one is (Hz), 
   wolf:{c:['wolf1','wolf2','wolf3','wolf4'],g:.24,p:.06,far:1300},elk:{c:['elk1','elk2'],g:.15,p:.12,far:1800},thunder:{c:['thunder'],g:.42,p:.12,far:600},
   whisper:{c:['whisper1','whisper2','whisper3','whisper4','whisper5'],g:.21,p:.09,far:3200},chant:{c:['chant1','chant2','chant3'],g:.23,p:.02,far:1500}};
 // which dialogs change the background, by their picture. The land goes quiet behind them
-const HUSH={town:'cultists',conquer:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
+const HUSH={town:'cultists',conquer:'cultists',dread:'cultists',wakes:'cultists',near:'sleeper',dead:'sleeper',lull:'sleeper',wells:'sleeper',grows:'sleeper',early:'sleeper',lair:'sleeper',mends:'sleeper',gates:'sleeper'};
 const SONGS={battle:.6,victory:.8,defeat:.8};
 const AMB=(()=>{
   const R=(a,b)=>a+Math.random()*(b-a),clips={},files={},beds={},recent=[],live=new Set();let out=null,scape=null,opened=false,timer=0,runs=[],song=null,want=null,loading=false;
@@ -1763,7 +1763,8 @@ function spawnRaid(civ){
   // the first raids are always a single unit; later ones depend on the sending town's strength
   G.raids=(G.raids||0)+1;const sz=src.str??1,n=G.raids<=DIFF.soloRaids?1:(sz===0?1:sz===1?1+rnd(2):2)+(G.dread>=25?1:0)+DIFF.raidMore;let made=0;
   const types=civ==='iron'?['pike','xbow','xbow','berserk','knight','wizard']:['wolf','axe','bow','wolf','axe'];
-  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(civ==='iron'&&G.due&&G.due.length?G.due.shift():pick(types),civ,s[0],s[1],{role:'raider'});made++;}
+  // a wizard leads the first raid, whoever sends it, so you can learn to train wizards early
+  for(let i=0;i<n;i++){const s=freeNear(src.x,src.y,2,civ);if(!s)break;spawn(G.raids===1&&!i?'wizard':civ==='iron'&&G.due&&G.due.length?G.due.shift():pick(types),civ,s[0],s[1],{role:'raider'});made++;}
   if(made)logMsg(`War drums from ${T(src.x,src.y).explored?src.name:setupOf('map')==='random'?'the wilds':'the east'}: a raiding party of ${made} sets out from ${CIV[civ].n}.`,'bad');
 }
 
@@ -1894,7 +1895,7 @@ async function endTurn(force){
   G.turn++;
   try{startTurn();}catch(e){reportError('start of turn',e);refresh();}
 }
-function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 11, 31 Dec 2026).`;
+function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 12, 1 Jan 2027).`;
   try{logMsg(msg,'bad');renderLog();}catch(_){}
   G.errLog=(G.errLog||[]);G.errLog.push(where+': '+(e&&e.stack||e));}
 function upkeepPhase(){
@@ -2003,9 +2004,8 @@ function startTurn(){
   titanProximityCheck();updateVision();
   const sign=signStep();
   checkEnd();
-  if(!G.over)tellConquer();
+  if(!G.over){tellConquer();tellEarly();}
   autoSave();
-  if(G.turn===60&&!G.summary60&&!G.over){G.summary60=true;showSummary();}
   if(!G.sel||!selObj())nextUnit(true);
   refresh();showNews();
   signTell(sign);
@@ -2227,8 +2227,6 @@ function previewEnding(){
 // if the game ends with a city falling, the city is seen to burn before the message covers it
 let LASTWORDS=null;
 function endGame(win,title,body){G.over=true;const r=runStats(win,title);keepGame(r);const show=()=>{AMB.play('defeat');showLoss(title,body,r);};if(BUSY&&BLAZES.some(b=>b.held&&b.game===G))LASTWORDS=show;else show();}
-function statsHtml(){return`<table><tr><td>Difficulty</td><td>${LEVELS[setupOf('level')].n}</td></tr><tr><td>Turn</td><td>${G.turn}</td></tr><tr><td>Towns held</td><td>${pTowns().length}</td></tr><tr><td>Towns captured</td><td>${G.taken}</td></tr><tr><td>Enemy units destroyed</td><td>${G.kills}</td></tr><tr><td>Your units lost</td><td>${G.lost||0}</td></tr><tr><td>Techs learned</td><td>${G.known.size-START_KNOWN.length}</td></tr><tr><td>Mana</td><td>${Math.floor(G.mana)}</td></tr><tr><td>Dread</td><td>${Math.floor(G.dread)}</td></tr></table>`;}
-function showSummary(){tellNews('You have lasted 60 turns',`<p>The game goes on, but this is a good time to tell whoever shared it with you what you think. What was fun? What was confusing? Was it too easy or too hard?</p>${statsHtml()}`,'Keep playing');}
 
 // ================= player actions =================
 function selObj(){if(!G.sel)return null;if(G.sel.kind==='unit')return G.units.find(u=>u.id===G.sel.id&&u.team==='p')||null;return townById(G.sel.id)||null;}
@@ -2459,7 +2457,7 @@ return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</bu
 <section><h3>Goal</h3><p>Grow from a tiny colony by beating stronger neighbors: the Ashen Clans (3 towns) and the Iron Reach (3 towns). <b>You win by killing The Sleeper</b> in the Dread Heart${setupOf('map')==='random'?'':' (far east)'}.</p></section>
 <section><h3>Each turn</h3><ul><li><b>Income:</b> towns add food, wood, stone, ore and gold; worked temples add mana.</li><li><b>Your phase:</b> move, fight, found, give builder orders, train one unit per town.</li><li><b>One unit per hex:</b> units can pass through each other but not stop together. ${TX('Right-click','Double-tap')} a neighboring unit to swap places if both have moves left. A town shelters one soldier and one builder or settler, listed in its panel. A builder can enter a tower to repair it.</li><li><b>End of your turn:</b> builders progress; towers that have not fired shoot at the best target in range.</li><li><b>Warnings:</b> when enemies you can see come close to a town, a builder, a posted soldier or your improvements, the view shows you, then goes back. Touch the map to stop there. The red ⚠ button goes to each of them.</li><li><b>Enemy phase</b>, then <b>upkeep:</b> each unit eats 1 food (2 past your first ${FREE_UNITS}). Gold upkeep climbs slowly as you grow: units 9-20 cost 1 gold each, 21-30 cost 2, past 30 cost 3; and every 5 population past ${POP_FREE} (all towns together) costs 1 gold. Towers cost 1 stone + 1 gold, palisades 1 wood. Dread +${DIFF.dreadPerTurn}.</li></ul></section>
 <section><h3>Units</h3><table><tr><th>Unit</th><th>Atk/Def</th><th>Rng</th><th>Mv</th><th>Upgrades to</th></tr>${rows}</table>
-<p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one, or when a village in the Iron Reach's land sends you one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights, wizards and berserkers.</p></section>
+<p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one, or when a village in the Iron Reach's land sends you one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights, wizards and berserkers. A wizard also leads the first raid against you.</p></section>
 <section><h3>Upgrades</h3><ul><li>Bowman → Crossbowman, Spearman → Pikeman, Shaman → Wizard, Wolf rider → Knight, Axeman → Berserker.</li><li>You must know the new unit. The unit must be in supply and have moves left; upgrading ends its turn and keeps its HP and kills.</li><li>Cost: 20 gold (pikeman, crossbowman), 30 gold (knight), 25 gold (berserker), 25 gold + 4 mana (wizard).</li></ul></section>
 <section><h3>Mana and magic</h3><ul><li><b>Mana</b> is one shared stockpile. You start with ${DIFF.startMana}: enough for a shaman and a few spells.</li><li>Every enemy town has a <b>mana site</b> (blue swirl) next to it, with a temple. Take the town (or build your own temple with a builder) and have a town <b>work</b> the site: +${DIFF.manaPerTemple} mana a turn per site.</li><li>Shamans (3 mana to train) and wizards (6) spend <b>1 mana per combat spell</b>. With no mana they cannot attack.</li><li>Wizards hit at range 2, and range 3 once Elite (5 kills). They see only 2 hexes: scouts and other units spot for them.</li><li><b>Wraiths:</b> when you take a temple from the Ashen Clans or the Iron Reach and start working it, that civilization sends one Wraith ${DIFF.wraithDelay} turns later to tear it down (from its nearest town). Only once per temple; temples you build yourself on free sites draw no Wraith. The first is weak (attack 4, defense 4, range 2, 10 HP); each later one gets +1 attack, +1 defense and +2 HP.</li><li><b>${PERK.ceremony.n}</b> (learned from your first crypt): a wizard standing in one of your towns turns food, wood, stone or ore from its stockpile into another of them, 2 for 1. ${DIFF.riteMana.map(([g,m])=>`${g} for ${g/2} costs ${m} mana`).join(', ')}. It takes the wizard's whole turn, and you can hold one every ${DIFF.riteCooldown} turns.</li><li>Pillaging an enemy temple gives 3 mana and 5 gold; a builder can repair it to claim it.</li></ul></section>
 <section><h3>Builders and structures</h3><ul><li>Towns only train units. Builders build everything else and stay to keep working. A builder needs a move left to start a job, so one that spent its turn reaching a hill or forest starts next turn. Each extra builder costs 40% more. Enemies kill a builder standing alone, and hunt them.</li>
@@ -3159,7 +3157,10 @@ function startNew(setup){for(const k in setup)try{LS.setItem(NEW_KEY+k,setup[k])
   // the first real game after the tutorial still counts as that
   const g=G&&G.turn===1&&G.guide&&!G.guide.world&&!G.guide.on?G.guide:null;closeModal();FC=new Map();newGame(undefined,setup);if(g)G.guide=g;refresh();centerOn(G.L.x+(setupOf('map')==='random'?0:4),G.L.y);}
 // back: where Back leads. told: the opening story has just been read, so the game starts at once
-function showNewGame(back,told,setup=lastSetup()){const mid=!back&&G&&!G.over&&G.turn>1&&!inTutorial();
+function showNewGame(back,told,setup=lastSetup()){
+  // a first game starts without a word about levels or maps. The choice comes with the next one
+  if(newcomer()){if(inTutorial()&&!G.over)askLeave();else{startNew(setup);if(!told)showLanding();}return;}
+  const mid=!back&&G&&!G.over&&G.turn>1&&!inTutorial();
   showModal(`<h2>New game</h2>${mid?`<p>Your current game is lost unless you saved it, though its last ${AUTO_SLOTS} autosaves stay until the new game saves over them.</p>`:''}
   ${Object.entries(NEW_OPTS).map(([k,o])=>`<div class="newopt"><b>${o.n}</b><div class="seg" role="group" aria-label="${o.n}">${Object.entries(o.of).map(([v,c])=>`<button data-m="${k}:${v}" class="${setup[k]===v?'on':''}" aria-pressed="${setup[k]===v}">${c.n}${c.tag?`<small>${c.tag}</small>`:''}</button>`).join('')}</div><p class="m">${o.of[setup[k]].d}</p></div>`).join('')}
   <div class="row"><button data-m="new" class="go">Start</button><button data-m="${back?'back':'close'}">${back?'Back':'Cancel'}</button></div>`,v=>{
@@ -3170,9 +3171,9 @@ function showNewGame(back,told,setup=lastSetup()){const mid=!back&&G&&!G.over&&G
     else if(v==='late'){closeModal();lateGame(setup);refresh();const f=pTowns().slice().sort((a,b)=>dist(a.x,a.y,G.heart.x,G.heart.y)-dist(b.x,b.y,G.heart.x,G.heart.y))[0];if(f)centerOn(f.x,f.y);toast('Late-game test start: turn 75.');autoSave&&autoSave();}});
 }
 $('newBtn').addEventListener('click',()=>{if(!BUSY)showNewGame();});
-$('loadBtn').addEventListener('click',()=>{if(BUSY)return;const ss=saveSlots();if(!ss.length){toast('No saved game yet.');return;}
+$('loadBtn').addEventListener('click',()=>{if(BUSY)return;const ss=saveSlots();if(!ss.length){toast('No saved game yet.');return;}const mixed=new Set(ss.filter(s=>s.key!==TUT_SLOT).map(s=>s.level)).size>1;
   showModal(`<h2>Load game</h2><p>The game saves itself at the start of each turn and keeps the last ${AUTO_SLOTS} turns. Your current game will be lost unless you saved it.</p>`+
-    ss.map((s,i)=>`<button class="choice" data-m="${i}"><b>${s.label||'Save'}: turn ${s.turn}</b> <span class="m">${LEVELS[s.level]&&s.key!==TUT_SLOT?LEVELS[s.level].n+' · ':''}${s.at}</span></button>`).join('')+`<div class="row"><button data-m="close">Cancel</button></div>`,
+    ss.map((s,i)=>`<button class="choice" data-m="${i}"><b>${s.label||'Save'}: turn ${s.turn}</b> <span class="m">${mixed&&LEVELS[s.level]&&s.key!==TUT_SLOT?LEVELS[s.level].n+' · ':''}${s.at}</span></button>`).join('')+`<div class="row"><button data-m="close">Cancel</button></div>`,
     v=>{const s=ss[+v];if(!s)return;closeModal();loadGame(s.key);});});
 window.addEventListener('resize',()=>applyLayout());document.addEventListener('fullscreenchange',()=>applyLayout());
 
@@ -3219,7 +3220,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<p class="m">Music by Holst and Mozart. Nature recordings: US National Park Service.</p><div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 11, 31 Dec 2026</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 12, 1 Jan 2027</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}if(v==='games'){showGames();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -3437,8 +3438,9 @@ const SCENES={
   story_conquer:()=>['ember','plains',['smoke',236,120,100],['town_ashen',236,172,124,'ashen'],['axe',182,196,64,'ashen'],['axe',290,200,64,'ashen',{flip:1}],['farmer',84,246,150]],
   story_fight:()=>['day','plains',['axe',166,196,116,'ashen'],['spear',70,220,112,'p',{flip:1}],['spear',262,226,112],['bow',160,252,104]],
   story_grows:()=>['night','heart',['carving',160,226,280],['scout',44,250,84]],
+  story_early:()=>['night','heart',['titan',208,206,214,'dread'],['breath',208,206,214],['shaman',74,250,132,'ashen']],
   story_lair:()=>['dread','heart',['beam',206,146,150],['dead',34,196,92],['dead',290,186,76],['scout',96,244,112]],
-  story_wakes:()=>['dread','heart',['eyes',166,74,190],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
+  story_wakes:()=>['dread','heart',['eyes',160,82,155],['shaman',70,232,104,'ashen'],['axe',252,234,100,'ashen'],['shaman',162,250,116,'ashen']],
   story_mends:()=>['ember','plains',['smoke',52,96,84],['town_p',56,176,84],['titan',196,232,230,'dread'],['mend',196,232,230],['spear',64,250,72]],
   story_gates:()=>['dread','plains',['gate',204,204,190],['dwraith',204,212,112,'dread'],['dwraith',86,244,138,'dread'],['town_p',288,238,62]],
   story_dread:()=>['dread','plains',['town_ashen',206,168,130,'ashen'],['wisps',160,232,250],['shaman',62,226,108,'ashen'],['axe',262,236,104,'ashen'],['shaman',158,250,118,'ashen']],
@@ -3491,11 +3493,11 @@ function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[d
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
   try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}fgMount(root);}
-const COPY='<p class="m">Beta 11, 31 Dec 2026</p>';
+const COPY='<p class="m">Beta 12, 1 Jan 2027</p>';
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
-// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, and his death.
+// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, turn 50 with him still asleep, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
 const LORE=['grows','lair','wakes','mends','gates'];
 const STORY={
@@ -3508,6 +3510,9 @@ const STORY={
   conquer:{t:'Conquer or be conquered',log:'The Ashen Clans never leave their neighbors in peace.',
     b:()=>`<p>An old farmer who fled the Ashen Clans finds you in ${seatTown().name}. ${G.taken?'"You\'ve bloodied them," the farmer says. "Now they know your name. My village won a fight too, once, and then we stopped."':'"You\'ve put down roots here," the farmer says. "So did my village. We kept to ourselves and hoped they would do the same."'}</p><p>"They came back every season until nothing was left. <b>Conquer them, or they will conquer you.</b>"</p>`,
     h:()=>{const n=ashenLeft();return`<b>Take the ${n>1?`${n} towns`:'last town'} the Ashen Clans still hold.</b> They keep raiding until they have none, and their raids grow. Don't attack with only two or three soldiers, or you could easily lose them all.`;}},
+  early:{t:'Before he outgrows you',log:'The priests want The Sleeper to sleep longer.',
+    b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`,
+    h:()=>`Gather a strong army near him, with wizards if you can, then move a unit within ${TITAN_WAKE_R} hexes to wake him. He has ${titan().maxhp} HP now, and gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps.`},
   // these come when something calls for them, ahead of the pieces told in order
   dread:{t:'Every town you take',log:'Every town you take makes the faithful pray harder.',
     b:o=>`<p>${o.name} has fallen, but its people don't weep. They kneel in the ashes and pray, and the ground hums under your boots.</p><p>Every temple in the land takes up the prayer. The more you conquer, the harder they call to him.</p>`,
@@ -3559,13 +3564,16 @@ function tellTown(civ,name){const s=story(),ti=titan(),dread=!s.seen.dread&&ti&&
 // a colony that still has Ashen neighbors by this turn is told that hanging back won't save it. Games saved later than that skip it
 const CONQUER_TURN=15,ashenLeft=()=>G.towns.filter(t=>t.owner==='ashen').length;
 function tellConquer(){if(G.turn>=CONQUER_TURN&&G.turn<CONQUER_TURN+5&&!inTutorial()&&seatTown()&&ashenLeft())tellStory('conquer');}
+// a colony that reaches this turn with him still asleep is told that waiting makes him stronger. Games saved later than that skip it
+const EARLY_TURN=50;
+function tellEarly(){const ti=titan();if(G.turn>=EARLY_TURN&&G.turn<EARLY_TURN+5&&!inTutorial()&&seatTown()&&ti&&ti.asleep)tellStory('early');}
 let storyTm=0;
 function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
 // closing a message, choosing spoils and the start of a turn all refresh, which tries again
 function showStory(){
   if(!G||BUSY||G.over||G.techOffer||NEWS.length||LEARNT.length||!$('modal').hidden)return;
-  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='conquer'&&o.k!=='near'&&!LORE.includes(o.k));
-  if(!ashenLeft()||!seatTown())s.q=s.q.filter(o=>o.k!=='conquer');
+  const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='conquer'&&o.k!=='near'&&o.k!=='early'&&!LORE.includes(o.k));
+  if(!ashenLeft()||!seatTown())s.q=s.q.filter(o=>o.k!=='conquer');if(!seatTown())s.q=s.q.filter(o=>o.k!=='early');
   // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
   const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
   if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near')||(guideOn()&&G.guide.goal>2&&s.q[0].k!=='near'))return;
@@ -3653,7 +3661,20 @@ const EXTRA={
     for(const[a,z]of[[-98,62],[-32,104],[66,158]]){const c=figure('titan','dread',3,z*k),d=document.createElement('canvas');d.width=d.height=c.width;const q=d.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba(196,188,204,.72)';q.fillRect(0,0,d.width,d.height);g.drawImage(d,x+a-z/2,y-14-z*.91,z,z);}
     g.strokeStyle=INK;g.lineWidth=2.5;g.stroke(new Path2D(`M${x-w+30} ${y-160}L${x-w+44} ${y-138}L${x-w+36} ${y-118}M${x+12} ${y-174}L${x+4} ${y-150}L${x+16} ${y-132}`));},
   beam(g,x,y,s){for(const[w,a]of[[.5,.2],[.3,.3],[.14,.55]]){g.globalAlpha=a;poly(g,[[x-s*w*.55,y+6],[x-s*w,-ART_UP-9],[x+s*w,-ART_UP-9],[x+s*w*.55,y+6]],'#d9a8ff');}g.globalAlpha=1;poly(g,[[x-66,y+8],[x-38,y-34],[x-22,y-22],[x-10,y-56],[x+4,y-30],[x+14,y-62],[x+28,y-24],[x+42,y-38],[x+70,y+8]],'#1d1030',4);poly(g,[[x-16,y+8],[x,y-18],[x+16,y+8]],'#f0d8ff',0);},
-  eyes(g,x,y,s){g.translate(x,y);g.scale(s/100,s/100);poly(g,[[-70,50],[-58,-2],[-74,-38],[-40,-22],[-20,-34],[20,-34],[40,-22],[74,-38],[58,-2],[70,50]],'rgba(13,8,21,.82)');for(const d of[-1,1]){poly(g,[[d*8,8],[d*20,-8],[d*42,-13],[d*34,6],[d*18,12]],'#a04cf0',3);poly(g,[[d*13,6],[d*22,-4],[d*36,-9],[d*30,4],[d*19,8]],'#f0d8ff',0);poly(g,[[d*24,-6],[d*27,1],[d*24,8],[d*21,1]],INK,0);}},
+  // The Sleeper as a horned skull that looms behind the horizon. He should read as the same demon as the titan figure
+  eyes(g,x,y,s){const P=(d,f,w=2.2,c=INK)=>{const p=new Path2D(d);if(f){g.fillStyle=f;g.fill(p);}if(w){g.strokeStyle=c;g.lineWidth=w;g.stroke(p);}},both=f=>{for(const d of[-1,1]){g.save();g.scale(d,1);f();g.restore();}};
+    g.beginPath();g.moveTo(-20,-ART_UP-9);for(let i=0;i<=8;i++)g.lineTo(-6+i*42,134+4*Math.sin(i*1.1+1));g.lineTo(ART_W+20,-ART_UP-9);g.clip();g.translate(x,y);g.scale(s/100,s/100);
+    both(()=>{P('M0 8Q22 8 34 12L38 -2L46 13L55 3L60 19Q72 26 76 44H0Z','#1d1030');
+      P('M12 -28C26 -40 50 -34 56 -18C60 -6 55 2 47 5C72 4 82 -18 71 -48C70 -38 66 -33 61 -33C50 -52 24 -54 8 -42Z','#46325f');
+      P('M71 -48C70 -38 66 -33 61 -33C67 -24 68 -10 60 -1C74 -8 79 -26 71 -48Z','#2c1c42',0);
+      P('M23 -46L25 -35M37 -45L36 -33M50 -40L45 -29M61 -33L53 -22M67 -17L57 -12',null,1.8);});
+    P('M0 -46C18 -46 29 -36 30 -20L34 -8L25 2L21 20L12 33H-12L-21 20L-25 2L-34 -8L-30 -20C-29 -36 -18 -46 0 -46Z','#35224d',2.6);
+    both(()=>{P('M30 -20L34 -8L25 2L21 20L12 33H7L15 18L18 3L27 -8Z','#22142f',0);P('M4 -40L9 -26L5 -18M13 -41L16 -31',null,1.6);
+      P('M3 -5L29 -21L31 -9Q24 3 12 3Q5 2 3 -5Z',INK,0);P('M7 -4L27 -15.500Q27 -4 18 -1Q11 1 7 -4Z','#a04cf0',0);P('M12 -4.500L24 -11.500Q23 -5 17 -3.500Q14 -3 12 -4.500Z','#f7e2ff',0);
+      P('M1.500 13L3 4.500L6.500 13Z',INK,0);});
+    P('M-19 16Q0 21 19 16L14 28Q0 34 -14 28Z','#a04cf0',2);
+    P('M-19 16L-15.500 27L-11.500 17.800L-8.500 24L-5 18.600L-2.500 23L0 18.700L2.500 23L5 18.600L8.500 24L11.500 17.800L15.500 27L19 16Q0 21 -19 16Z','#e9dcc0',1.3);
+    P('M-12 29L-9 23.500L-6 30.500L-3 25.500L0 31L3 25.500L6 30.500L9 23.500L12 29Q0 33.500 -12 29Z','#e9dcc0',1.3);},
   mend(g,x,y,s){for(const[a,b,r]of[[-.23,-.4,.1],[.24,-.46,.09],[.13,-.2,.075]]){const X=x+a*s,Y=y+b*s;g.globalAlpha=.4;g.fillStyle='#7dff9a';g.beginPath();g.arc(X,Y,s*r*1.25,0,7);g.fill();g.globalAlpha=1;for(const[c,w]of[[INK,8],['#a8ffb8',3.6]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(`M${X-s*r} ${Y+s*r*.4}L${X-s*r*.3} ${Y-s*r*.2}L${X+s*r*.2} ${Y+s*r*.2}L${X+s*r} ${Y-s*r*.5}`));}}
     for(const[a,b,z]of[[-.4,-.72,7],[.38,-.44,6],[-.36,-.24,6],[.02,-.98,7],[.42,-.86,5]]){const X=x+a*s,Y=y+b*s;for(const[c,e]of[[INK,3],['#a8ffb8',0]]){g.fillStyle=c;g.fillRect(X-z-e,Y-2-e,2*z+2*e,4+2*e);g.fillRect(X-2-e,Y-z-e,4+2*e,2*z+2*e);}g.fillStyle='#a8ffb8';g.fillRect(X-z,Y-2,2*z,4);}},
   gate(g,x,y,s){const ring=(r,q)=>{const p=[];for(let i=0;i<22;i++){const t=i/22*Math.PI*2,z=r*(i%2?q:1);p.push([x+z*.62*Math.cos(t),y-s*.5+z*Math.sin(t)]);}return p;};poly(g,ring(s*.58,.8),'#5a1f96',5);poly(g,ring(s*.47,.88),'#a04cf0',0);poly(g,ring(s*.38,.9),'#e0b0ff',0);poly(g,ring(s*.31,.92),'#1b0b30',0);},
@@ -3903,6 +3924,7 @@ function startGuide(){if(G&&G.guide)G.guide=null;const t=tutorialWorld();
 }
 // leaving the tutorial, done or not, leads to the start of a normal game on a new map
 function leaveTutorial(){for(const k of['','-meta'])LS.removeItem(TUT_SLOT+k);G.guide=null;STEP=null;stepKey='';GLOW=null;ALARM.run++;ALARM.on=false;FC=new Map();newGame();G.guide={on:false,end:1};refresh();centerOn(G.L.x+(setupOf('map')==='random'?0:4),G.L.y);showLanding(true);}
+function askLeave(){showModal(`<h2>Leave the tutorial?</h2><p>You go to the start of a real game. You can play the tutorial again from there, and it is always the same.</p><div class="row"><button data-m="close">Keep going</button><button data-m="skip">Leave</button></div>`,v=>{if(v==='skip'){closeModal();endGuide(false);leaveTutorial();}});}
 function tutorialDone(){sfx('founded',.4);showModal(withArt('won',`<h2>You are ready!</h2><p>Now you have the basics of building, conquering, managing your towns, and exploring! This ends the tutorial.</p><p><b>Get ready to play!</b></p><div class="row"><button data-m="play" class="go">Start a real game</button><button data-m="again">Play the tutorial again</button></div>`),v=>{G.guide=null;closeModal();if(v==='again')startGuide();else leaveTutorial();});}
 function endGuide(won){const g=G.guide;g.on=false;if(won){g.end=G.turn;g.cheer=true;}
   for(const u of G.units)if(u.team==='p'&&!u.fort&&!UT[u.type].structure)u.sleep=false;
@@ -4089,7 +4111,7 @@ function drawGuide(s){const now=performance.now();if(GLOW&&now>GLOW.until)GLOW=n
   if(!REDUCED||GLOW){clearTimeout(guideTm);guideTm=setTimeout(kick,40);}}
 $('guide').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||BUSY)return;const v=b.dataset.g;
   if(v==='next'){G.guide.les++;refresh();}
-  else if(v==='skip'&&G.guide.world)showModal(`<h2>Leave the tutorial?</h2><p>You go to the start of a real game. You can play the tutorial again from there, and it is always the same.</p><div class="row"><button data-m="close">Keep going</button><button data-m="skip">Leave</button></div>`,v=>{if(v==='skip'){closeModal();endGuide(false);leaveTutorial();}});
+  else if(v==='skip'&&G.guide.world)askLeave();
   else if(v==='skip')showModal(`<h2>Skip the guide?</h2><p>You carry on with this game on your own. A new game always offers the guided start again.</p><div class="row"><button data-m="close">Keep the guide</button><button data-m="skip">Skip it</button></div>`,v=>{if(v==='skip'){endGuide(false);closeModal();}});
   else if(v==='cheer'){G.guide.cheer=false;refresh();if(!G.guide.taught&&G.units.some(u=>u.team==='p'&&u.type==='worker')){G.guide.taught=true;showBuilds();}}
   else if(v==='hide'){try{LS.setItem(TIPS_KEY,'0');}catch(_){}guide();toast('Tips are off. You can turn them back on in Options.');}
