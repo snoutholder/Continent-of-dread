@@ -3488,7 +3488,7 @@ const COPY='';
 function classicNote(){const at=k=>{let t=-1;for(const s of['','-resume','-auto0','-auto1','-auto2'])try{const m=LS.getItem(k+s+'-meta');if(m)t=Math.max(t,JSON.parse(m).ts||0);}catch(e){}return t;};
   return at('continent-of-dread-save-v2')>at(SAVE_KEY)?'<p class="m">This is the new main game. Your saved game from the old one is safe on the <a href="classic/" style="color:inherit">Classic Board</a>.</p>':'';}
 // ================= the story =================
-// What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
+// What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at, except the one at turn 50, which leaves the how to the player.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
 // Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, turn 50 with him still asleep, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
@@ -3504,8 +3504,7 @@ const STORY={
     b:()=>`<p>An old farmer who fled the Ashen Clans finds you in ${seatTown().name}. ${G.taken?'"You\'ve bloodied them," the farmer says. "Now they know your name. My village won a fight too, once, and then we stopped."':'"You\'ve put down roots here," the farmer says. "So did my village. We kept to ourselves and hoped they would do the same."'}</p><p>"They came back every season until nothing was left. <b>Conquer them, or they will conquer you.</b>"</p>`,
     h:()=>{const n=ashenLeft();return`<b>Take the ${n>1?`${n} towns`:'last town'} the Ashen Clans still hold.</b> They keep raiding until they have none, and their raids grow. Don't attack with only two or three soldiers, or you could easily lose them all.`;}},
   early:{t:'Before he outgrows you',log:'The priests want The Sleeper to sleep longer.',
-    b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`,
-    h:()=>`Gather a strong army near him, with wizards if you can, then move a unit within ${TITAN_WAKE_R} hexes to wake him. He has ${titan().maxhp} HP now, and gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps.`},
+    b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`},
   // these come when something calls for them, ahead of the pieces told in order
   dread:{t:'Every town you take',log:'Every town you take makes the faithful pray harder.',
     b:o=>`<p>${o.name} has fallen, but its people don't weep. They kneel in the ashes and pray, and the ground hums under your boots.</p><p>Every temple in the land takes up the prayer. The more you conquer, the harder they call to him.</p>`,
@@ -3573,7 +3572,7 @@ function showStory(){
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
   const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
-  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
+  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}${d.h?`<p class="hint">${d.h(o)}</p>`:''}`,d.btn,d.after,'story_'+o.k);
 }
 // the first piece opens every new game. When the page has just opened, it also offers the latest save
 function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
