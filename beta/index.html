@@ -1895,7 +1895,7 @@ async function endTurn(force){
   G.turn++;
   try{startTurn();}catch(e){reportError('start of turn',e);refresh();}
 }
-function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 12, 1 Jan 2027).`;
+function reportError(where,e){console.error(e);const msg=`Game error during ${where}: ${e&&e.message||e}. The turn carried on. Please send this message to whoever shared the game with you (Beta 13, 1 Jan 2027).`;
   try{logMsg(msg,'bad');renderLog();}catch(_){}
   G.errLog=(G.errLog||[]);G.errLog.push(where+': '+(e&&e.stack||e));}
 function upkeepPhase(){
@@ -3220,7 +3220,7 @@ function markOptions(){for(const b of $('modalCard').querySelectorAll('.set'))b.
 function showOptions(after){showModal(`<h2>Options</h2>${Object.entries(OPTIONS).filter(([,o])=>!o.show||o.show()).map(([k,o])=>`<button class="set" role="switch" data-m="${k}"><span><b>${o.n}</b><small>${o.d}</small></span><i></i></button>`).join('')}<p class="m">Music by Holst and Mozart. Nature recordings: US National Park Service.</p><div class="row"><button data-m="close">Done</button></div>`,v=>{if(v==='close'){if(after)after();return;}OPTIONS[v].flip();markOptions();});markOptions();}
 document.addEventListener('fullscreenchange',markOptions);
 $('optBtn').addEventListener('click',()=>{if(!BUSY)showOptions();});
-$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 12, 1 Jan 2027</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
+$('menuBtn').addEventListener('click',()=>{if(BUSY)return;showModal(`<h2>Menu</h2><p class="m">Beta 13, 1 Jan 2027</p><div class="menu"><button data-m="opts">Options</button><button data-m="help">Field Guide</button><button data-m="log">Chronicle</button><button data-m="save">Save</button><button data-m="load">Load</button><button data-m="new">New game</button><button data-m="games">Past games</button>${IS_TOUCH?'<button data-m="leave">Leave game</button>':''}<button data-m="close">Close</button></div>${inTutorial()?'':`<p class="m">Difficulty: ${LEVELS[setupOf('level')].n}</p>`}${LS.mem?'<p class="m">This browser is not letting the game store saves, so saves last only until the page closes.</p>':''}`,
   v=>{if(v==='close')return;if(v==='opts'){showOptions();return;}if(v==='games'){showGames();return;}closeModal();if(v==='help')toggleHelp();else if(v==='log')showLog();else if(v==='save')saveGame();else if(v==='load')$('loadBtn').click();else if(v==='new')$('newBtn').click();else if(v==='report')startReport();else if(v==='leave')leaveGame();else if(v==='versions'){try{if(G&&!G.over)writeSlot(SAVE_KEY+'-resume','Where you left off');}catch(e){}location.href='versions/';}});});
 let logSeen=0;
 function showLog(){showModal(`<div class="mhead"><h2>Chronicle</h2><button data-m="close">Close</button></div><ol class="logm">${G.log.slice(-80).reverse().map(l=>`<li class="${l.cls}"><span class="t">T${l.t}</span>${l.msg}</li>`).join('')}</ol>`);logSeen=G.log.length;updLogBtn();}
@@ -3493,9 +3493,9 @@ function mountArt(root=$('modalCard')){for(const el of root.querySelectorAll('[d
   const w=el.clientWidth||320,h=el.clientHeight||260,u=Math.max(w/304,h/(h>w?999:ART_H)),spare=Math.max(0,h/u-ART_H),k=u*Math.max(1.5,Math.min(3,window.devicePixelRatio||1)),c=document.createElement('canvas');ART_UP=spare*.72;ART_DN=spare*.28;c.width=Math.round(w*k/u);c.height=Math.round(h*k/u);c.setAttribute('aria-hidden','true');
   const g=c.getContext('2d');g.scale(k,k);g.translate((w/u-ART_W)/2,ART_UP+Math.min(0,(h/u-ART_H)*.6));g.imageSmoothingQuality='high';g.lineJoin=g.lineCap='round';
   try{const[sky,land,...ps]=f(...r);paintScene(g,sky,land,ps.filter(p=>p[0]==='road'||p[3]>0),k);}catch(e){console.warn('dialog picture',e);el.classList.add('none');continue;}el.replaceChildren(c);}fgMount(root);}
-const COPY='<p class="m">Beta 12, 1 Jan 2027</p>';
+const COPY='<p class="m">Beta 13, 1 Jan 2027</p>';
 // ================= the story =================
-// What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at.
+// What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at, except the one at turn 50, which leaves the how to the player.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
 // Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, turn 50 with him still asleep, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
@@ -3511,8 +3511,7 @@ const STORY={
     b:()=>`<p>An old farmer who fled the Ashen Clans finds you in ${seatTown().name}. ${G.taken?'"You\'ve bloodied them," the farmer says. "Now they know your name. My village won a fight too, once, and then we stopped."':'"You\'ve put down roots here," the farmer says. "So did my village. We kept to ourselves and hoped they would do the same."'}</p><p>"They came back every season until nothing was left. <b>Conquer them, or they will conquer you.</b>"</p>`,
     h:()=>{const n=ashenLeft();return`<b>Take the ${n>1?`${n} towns`:'last town'} the Ashen Clans still hold.</b> They keep raiding until they have none, and their raids grow. Don't attack with only two or three soldiers, or you could easily lose them all.`;}},
   early:{t:'Before he outgrows you',log:'The priests want The Sleeper to sleep longer.',
-    b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`,
-    h:()=>`Gather a strong army near him, with wizards if you can, then move a unit within ${TITAN_WAKE_R} hexes to wake him. He has ${titan().maxhp} HP now, and gains 20 HP and 1 attack every ${DIFF.titanLevelEvery} turns he sleeps.`},
+    b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`},
   // these come when something calls for them, ahead of the pieces told in order
   dread:{t:'Every town you take',log:'Every town you take makes the faithful pray harder.',
     b:o=>`<p>${o.name} has fallen, but its people don't weep. They kneel in the ashes and pray, and the ground hums under your boots.</p><p>Every temple in the land takes up the prayer. The more you conquer, the harder they call to him.</p>`,
@@ -3580,7 +3579,7 @@ function showStory(){
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
   const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
-  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}<p class="hint">${d.h(o)}</p>`,d.btn,d.after,'story_'+o.k);
+  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}${d.h?`<p class="hint">${d.h(o)}</p>`:''}`,d.btn,d.after,'story_'+o.k);
 }
 // the first piece opens every new game. When the page has just opened, it also offers the latest save
 function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
