@@ -430,7 +430,7 @@ const UT={
   xbow:{n:'Crossbowman',a:6,d:3,r:2,mv:2,ranged:1,cost:{f:15,w:15,o:5},bp:7,g:'Xb',note:'Hard-hitting ranged, range 2'},
   knight:{n:'Knight',a:7,d:4,r:1,mv:3,mounted:1,cost:{f:20,w:10,o:10},bp:8,g:'Kn',note:'Fast, heavy mounted attacker'},
   wizard:{n:'Wizard',a:7,d:3,r:3,mv:2,ranged:1,caster:1,cost:{f:20,w:10,m:6},bp:8,g:'Wz',note:'Casts a combat spell for 1 mana at range 2, or range 3 once Elite (5 kills), but sees only 2 hexes: use scouts or other units to spot. At Veteran rank, can summon a Celestial on one of your temples'},
-  celestial:{n:'Celestial',a:5,d:6,r:3,mv:2,hp:20,ranged:1,sight:3,holy:2,g:'Ce',nolearn:1,note:'A being of light, summoned by a Veteran wizard on one of your temples. Throws holy fire at range 3, with double attack against the undead, Wraiths, Hollow Riders and The Sleeper. Can take towns. Only one at a time'},
+  celestial:{n:'Celestial',a:5,d:6,r:3,mv:4,hp:20,ranged:1,sight:3,holy:2,g:'Ce',nolearn:1,note:'A being of light, summoned by a Veteran wizard on one of your temples. Her wings carry her up to 4 hexes a turn. Throws holy fire at range 3, with double attack against the undead, Wraiths, Hollow Riders and The Sleeper. Can take towns. Only one at a time'},
   tower:{n:'Tower',a:5,d:7,r:2,mv:0,ranged:1,structure:1,g:'Tw',sight:3,noCap:1,nolearn:1,note:'Stationary ranged defender built by a builder. Shoots once a turn at range 2 (automatically at end of turn if you do not). Upkeep 1 stone and 1 gold a turn'},
   wraith:{n:'Wraith',a:4,ma:6,d:4,r:2,mv:2,ranged:1,g:'Wr',nolearn:1,note:'A ley-bound caster sent to destroy a temple you took on a mana site. Casts at range 2, or claws in melee (attack 6). Each Wraith is stronger than the last'},
   dwraith:{n:'Hollow Rider',a:5,ma:8,d:4,r:2,mv:3,ranged:1,mounted:1,g:'HR',nolearn:1,note:'The Sleeper\'s wraith, mounted on a giant spider. Casts at range 2 (attack 5) or claws in melee (attack 8). Takes undefended towns and turns them Hollowed. Spearmen and pikemen get x2 defense against it'},
@@ -858,12 +858,14 @@ function summonBlock(u){const tl=T(u.x,u.y);
   if(G.mana<summonCost())return`Needs ${summonCost()} mana`;
   if(u.mv<=0||u.stop)return'No moves left';
   return freeNear(u.x,u.y,2,'p')?null:'Needs an empty hex nearby';}
-function summon(u){const b=summonBlock(u);if(b){toast(b);return;}const[x,y]=freeNear(u.x,u.y,2,'p');
+function summon(u){const b=summonBlock(u);if(b){toast(b);return;}const[x,y]=freeNear(u.x,u.y,2,'p'),g=G;
   G.mana-=summonCost();G.summons=(G.summons||0)+1;u.mv=0;u.stop=true;
-  spawn('celestial','p',x,y,{hp:UT.celestial.hp,maxhp:UT.celestial.hp,mv:0,stop:true});updateVision();sfx('spell');sfx('spellhit',.45);floatText(x,y,'Celestial','#ffe28a');
+  const c=spawn('celestial','p',x,y,{hp:UT.celestial.hp,maxhp:UT.celestial.hp,mv:0,stop:true});updateVision();
   logMsg(G.summons>1?'Your wizard summons another Celestial.':'Your wizard summons a Celestial.','good');
-  if(G.summons===1)tellNews('A Celestial answers',`<p>The temple fills with light, and a woman of white fire steps out of it. She has come to fight for you.</p><ul><li>She has <b>${UT.celestial.hp} health</b> and defends as well as a pikeman.</li><li>Her holy fire reaches <b>${UT.celestial.r} hexes</b> and costs no mana. It hits the undead, Wraiths, Hollow Riders and The Sleeper twice as hard.</li><li>She can take towns.</li></ul><p>She is ready to move next turn. If she falls, the next Celestial costs <b>${summonCost()} mana</b>.</p>`,undefined,undefined,'celestial');
-  refresh();}
+  // the light is seen first, and then the message about her
+  const tell=()=>{if(G!==g)return;if(G.summons===1)tellNews('A Celestial answers',`<p>The temple fills with light, and a woman of white fire steps out of it. She has come to fight for you.</p><ul><li>She has <b>${UT.celestial.hp} health</b> and defends as well as a pikeman.</li><li>Her holy fire reaches <b>${UT.celestial.r} hexes</b> and costs no mana. It hits the undead, Wraiths, Hollow Riders and The Sleeper twice as hard.</li><li>She moves up to <b>${UT.celestial.mv} hexes</b> a turn and can take towns.</li></ul><p>She is ready to move next turn. If she falls, the next Celestial costs <b>${summonCost()} mana</b>.</p>`,undefined,undefined,'celestial');refresh();};
+  if(window.__fast){tell();return;}
+  BUSY=true;shine(u.x,u.y,c).finally(()=>{BUSY=false;tell();});}
 // the ceremony of exchange: a wizard on your temple turns one resource into another, from the stockpile of the town that works the temple
 function riteTown(u){const i=idx(u.x,u.y);return manaYield(G.tiles[i])?pTowns().find(t=>t.worked.includes(i))||null:null;}
 function riteBlock(u){const tl=T(u.x,u.y),t=riteTown(u);if(tl.imp!=='temple'||(tl.io||'p')!=='p')return'Needs to be on one of your temples';
@@ -1456,6 +1458,7 @@ function doAttack(att,def,ranged){
   if(att.team==='p'&&!G.over&&G.units.includes(att)&&T(att.x,att.y).site)exploreSite(att);
 }
 function killUnit(u,by){
+  if(u.type==='celestial')fallOf(u,by);
   removeUnit(u);
   if(u.type==='titan'){G.kills++;logMsg('The Sleeper is dead!','good');winGame(u,by);return;}
   if(u.team==='p'&&!UT[u.type].structure)G.lost=(G.lost||0)+1;
@@ -2455,7 +2458,7 @@ return`<div class="mhead"><h2>All the rules</h2><button data-m="close">Close</bu
 <section><h3>Units</h3><table><tr><th>Unit</th><th>Atk/Def</th><th>Rng</th><th>Mv</th><th>Upgrades to</th></tr>${rows}</table>
 <p>You start with spearmen, bowmen, a scout, a settler and a builder. Learn the rest by destroying one, or when a village in the Iron Reach's land sends you one: Ashen Clans field axemen, wolf riders and shamans; the Iron Reach fields pikemen, crossbowmen, knights, wizards and berserkers. A wizard also leads the first raid against you.</p></section>
 <section><h3>Upgrades</h3><ul><li>Bowman → Crossbowman, Spearman → Pikeman, Shaman → Wizard, Wolf rider → Knight, Axeman → Berserker.</li><li>You must know the new unit. The unit must be in supply and have moves left; upgrading ends its turn and keeps its HP and kills.</li><li>Cost: 20 gold (pikeman, crossbowman), 30 gold (knight), 25 gold (berserker), 25 gold + 4 mana (wizard).</li></ul></section>
-<section><h3>Mana and magic</h3><ul><li><b>Mana</b> is one shared stockpile. You start with ${DIFF.startMana}: enough for a shaman and a few spells.</li><li>Every enemy town has a <b>mana site</b> (blue swirl) next to it, with a temple. Take the town (or build your own temple with a builder) and have a town <b>work</b> the site: +${DIFF.manaPerTemple} mana a turn per site.</li><li>Shamans (3 mana to train) and wizards (6) spend <b>1 mana per combat spell</b>. With no mana they cannot attack.</li><li>Wizards hit at range 2, and range 3 once Elite (5 kills). They see only 2 hexes: scouts and other units spot for them.</li><li><b>Wraiths:</b> when you take a temple from the Ashen Clans or the Iron Reach and start working it, that civilization sends one Wraith ${DIFF.wraithDelay} turns later to tear it down (from its nearest town). Only once per temple; temples you build yourself on free sites draw no Wraith. The first is weak (attack 4, defense 4, range 2, 10 HP); each later one gets +1 attack, +1 defense and +2 HP.</li><li><b>${PERK.ceremony.n}</b> (learned from your first crypt): a wizard standing on a temple that one of your towns works turns food, wood, stone or ore from that town's stockpile into another of them, 2 for 1. ${DIFF.riteMana.map(([g,m])=>`${g} for ${g/2} costs ${m} mana`).join(', ')}. It takes the wizard's whole turn, and you can hold one every ${DIFF.riteCooldown} turns.</li><li><b>Celestial:</b> a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]} kills) standing on one of your temples can summon one for ${DIFF.summonCost} mana, as its whole turn. Attack ${UT.celestial.a}, defense ${UT.celestial.d}, range ${UT.celestial.r}, ${UT.celestial.hp} HP. Her holy fire costs no mana and has double attack against the undead, Wraiths, Hollow Riders and The Sleeper. She can take towns. You can have one at a time, and each new one costs ${DIFF.summonStep} mana more.</li><li>Pillaging an enemy temple gives 3 mana and 5 gold; a builder can repair it to claim it.</li></ul></section>
+<section><h3>Mana and magic</h3><ul><li><b>Mana</b> is one shared stockpile. You start with ${DIFF.startMana}: enough for a shaman and a few spells.</li><li>Every enemy town has a <b>mana site</b> (blue swirl) next to it, with a temple. Take the town (or build your own temple with a builder) and have a town <b>work</b> the site: +${DIFF.manaPerTemple} mana a turn per site.</li><li>Shamans (3 mana to train) and wizards (6) spend <b>1 mana per combat spell</b>. With no mana they cannot attack.</li><li>Wizards hit at range 2, and range 3 once Elite (5 kills). They see only 2 hexes: scouts and other units spot for them.</li><li><b>Wraiths:</b> when you take a temple from the Ashen Clans or the Iron Reach and start working it, that civilization sends one Wraith ${DIFF.wraithDelay} turns later to tear it down (from its nearest town). Only once per temple; temples you build yourself on free sites draw no Wraith. The first is weak (attack 4, defense 4, range 2, 10 HP); each later one gets +1 attack, +1 defense and +2 HP.</li><li><b>${PERK.ceremony.n}</b> (learned from your first crypt): a wizard standing on a temple that one of your towns works turns food, wood, stone or ore from that town's stockpile into another of them, 2 for 1. ${DIFF.riteMana.map(([g,m])=>`${g} for ${g/2} costs ${m} mana`).join(', ')}. It takes the wizard's whole turn, and you can hold one every ${DIFF.riteCooldown} turns.</li><li><b>Celestial:</b> a ${RANK_N[DIFF.spellRank]} wizard (${RANK_AT[DIFF.spellRank]} kills) standing on one of your temples can summon one for ${DIFF.summonCost} mana, as its whole turn. Attack ${UT.celestial.a}, defense ${UT.celestial.d}, range ${UT.celestial.r}, moves ${UT.celestial.mv}, ${UT.celestial.hp} HP. Her holy fire costs no mana and has double attack against the undead, Wraiths, Hollow Riders and The Sleeper. She can take towns. You can have one at a time, and each new one costs ${DIFF.summonStep} mana more.</li><li>Pillaging an enemy temple gives 3 mana and 5 gold; a builder can repair it to claim it.</li></ul></section>
 <section><h3>Builders and structures</h3><ul><li>Towns only train units. Builders build everything else and stay to keep working. A builder needs a move left to start a job, so one that spent its turn reaching a hill or forest starts next turn. Each extra builder costs 40% more. Enemies kill a builder standing alone, and hunt them.</li>
 <li><b>Palisade</b> (${STRUCT.palisade.turns} turns, anywhere, towns too): +75% defense on the hex, +25% for your units next to it, and a supply point. Upkeep 1 wood.</li>
 <li><b>Tower</b> (${STRUCT.tower.turns} turns, not on a town): a stationary ranged defender, attack 5, defense 7, range 2, 20 HP, sees 3. Fires once a turn: right-click a target, or it fires on its own. Replaces any improvement on its hex, and nobody can work that hex. Must be ${TOWER_GAP}+ hexes from your other towers (red hexes show where you can't). Upkeep 1 stone + 1 gold.</li>
@@ -2509,24 +2512,75 @@ function drawJoins(s){const now=performance.now();for(let i=JOINS.length-1;i>=0;
   FOLK.forEach(([n,dy],q)=>{const a=(age-q*JOIN.gap)/JOIN.walk;if(a<=0||a>=1)return;ctx.globalAlpha=Math.min(1,a*6,(1-a)*7);drawFolk(n,cx+s*(2.2-2.05*a),cy+s*(.3+dy),s,a*3.5%1);});
   const b=(age-JOIN.lit)/(JOIN.end-JOIN.lit);if(b>0){ctx.globalAlpha=Math.min(1,b*9,(1-b)*3.5);drawPlusOne(cx,cy-s*(REDUCED?1.25:.85+.75*(1-(1-b)**3)),Math.max(15,s*.62));}
   ctx.restore();}if(JOINS.length)kick();}
+// ---------- a Celestial is summoned: the land darkens, light rises out of the temple, and she appears beside it ----------
+let SHINE=null;const SHINES={rise:900,come:1500,fade:2100,end:2900};
+async function shine(x,y,c){const w=cv.clientWidth,h=cv.clientHeight,[sx,sy]=w2s(x,y),m=Math.min(SZ()*2.5,w*.3);
+  // the temple goes in the lower half of the view, with room above it for the light
+  if(sx<m||sx>w-m||sy<h*.5||sy>h-Math.min(SZ()*2,h*.25)){centerOn(x,y);cam.y-=h*.18;}
+  const b=SHINE={game:G,x,y,c,t0:performance.now()};refresh();sfx('spell');sfx('spellhit',SHINES.come/1000);kick();
+  for(let i=0;i<120&&!document.hidden&&G===b.game&&performance.now()-b.t0<SHINES.end;i++)await sleep(40);
+  SHINE=null;kick();}
+// she isn't drawn until the light has brought her
+const unborn=u=>!!SHINE&&SHINE.c===u&&performance.now()-SHINE.t0<SHINES.come;
+function drawShine(s){const b=SHINE;if(!b||b.game!==G)return;const age=performance.now()-b.t0,cl=(p,q)=>Math.max(0,Math.min(1,(age-p)/(q-p))),[cx,cy]=w2s(b.x,b.y),w=cv.clientWidth,h=cv.clientHeight;
+  const out=1-cl(SHINES.fade,SHINES.end),up=REDUCED?1:1-(1-cl(150,SHINES.rise))**3,lit=Math.min(1,cl(0,350))*out,foot=cy+s*.35*VK,top=foot-(foot+s)*up,W=s*(REDUCED?.62:.62+.05*Math.sin(age/90))*(.35+.65*out);
+  ctx.save();ctx.fillStyle=`rgba(8,6,16,${.5*lit})`;ctx.fillRect(0,0,w,h);ctx.globalAlpha=lit;
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,s*3.2);g.addColorStop(0,'rgba(255,226,130,.85)');g.addColorStop(.4,'rgba(255,196,70,.35)');g.addColorStop(1,'rgba(255,196,70,0)');ctx.fillStyle=g;ctx.fillRect(cx-s*3.2,cy-s*3.2,s*6.4,s*6.4);
+  // the column: wider as it climbs, palest in the middle
+  for(const[k,c]of[[1.5,'rgba(255,190,60,.3)'],[1,'rgba(255,221,120,.55)'],[.5,'rgba(255,250,225,.8)']]){const q=W*k;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(cx-q*1.25,top);ctx.lineTo(cx+q*1.25,top);ctx.lineTo(cx+q*.8,foot);ctx.ellipse(cx,foot,q*.8,q*.32,0,0,Math.PI);ctx.closePath();ctx.fill();}
+  // rings of light spread over the ground, and sparks climb the column
+  ctx.lineJoin='round';if(!REDUCED){for(let i=0;i<3;i++){const k=(age/1100+i/3)%1;ctx.globalAlpha=lit*(1-k);ctx.strokeStyle='#ffe9a8';ctx.lineWidth=Math.max(2,s*.07);ctx.beginPath();ctx.ellipse(cx,foot,s*(.5+1.5*k),s*(.5+1.5*k)*.45,0,0,7);ctx.stroke();}
+    for(let i=0;i<14;i++){const k=(age/1500+i*.618)%1,y=foot-(foot-top)*k,x=cx+Math.sin(i*2.4+age/500)*W*(.8+.5*k),r=s*(.09+.05*(i%3))*(1-k*.5);ctx.globalAlpha=lit*Math.min(1,k*8,(1-k)*4);ctx.fillStyle=i%2?'#fff6d0':'#ffc940';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,s*.035);ctx.beginPath();ctx.moveTo(x,y-r*1.7);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r*1.7);ctx.lineTo(x-r,y);ctx.closePath();ctx.stroke();ctx.fill();}}
+  // she arrives in a flash
+  const k=cl(SHINES.come,SHINES.come+700);if(k>0&&k<1){const[ux,uy]=w2s(b.c.x,b.c.y),R=s*(.9+1.3*k),f=ctx.createRadialGradient(ux,uy,0,ux,uy,R);f.addColorStop(0,'#fffbe6');f.addColorStop(.5,'rgba(255,226,130,.8)');f.addColorStop(1,'rgba(255,196,70,0)');ctx.globalAlpha=1-k;ctx.fillStyle=f;ctx.beginPath();ctx.arc(ux,uy,R,0,7);ctx.fill();}
+  ctx.restore();kick();}
+// ---------- a Celestial falls: she rises in white fire, bursts into light, and her feathers drift down. It waits its turn with the burning cities ----------
+const FALL={burst:1000,out:3000};
+function fallOf(u,by){if(window.__fast)return;const fight=battles.find(b=>b.vis&&(b.ghost&&b.ghost.id===u.id||b.ghostA&&b.ghostA.id===u.id));
+  BLAZES.push({game:G,x:u.x,y:u.y,fall:{...u},lone:!by,fight,after:[],held:true,from:0,t0:0});kick();}
+// it starts as the last blow lands. If hunger took her, it waits until you can see the map
+function fallDue(b){const now=performance.now(),f=b.fight;if(now<b.from)return false;if(b.lone)return!BUSY&&!ALARM.on&&$('modal').hidden;
+  return!f||!battles.includes(f)||!f.held&&now-f.t0>=(f.ghost&&f.ghost.id===b.fall.id?fallAt(f):CLASH_BACK);}
+function drawFeather(x,y,r,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-r*1.5);ctx.quadraticCurveTo(r*.75,-r*.5,r*.3,r);ctx.lineTo(0,r*1.6);ctx.lineTo(-r*.3,r);ctx.quadraticCurveTo(-r*.75,-r*.5,0,-r*1.5);ctx.closePath();
+  ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,r*.3);ctx.stroke();ctx.fillStyle='#fffaf0';ctx.fill();ctx.strokeStyle='#e0b856';ctx.lineWidth=Math.max(1,r*.13);ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(0,r*1.5);ctx.stroke();ctx.restore();}
+function drawFall(b,s){const age=performance.now()-b.t0,cl=(p,q)=>Math.max(0,Math.min(1,(age-p)/(q-p))),[cx,cy]=w2s(b.x,b.y),w=cv.clientWidth,h=cv.clientHeight,out=1-cl(FALL.out,BLAZE.end),lit=cl(0,350)*out,
+    up=REDUCED?.6:1-(1-cl(0,FALL.burst))**2,y=cy-s*1.15*up,foot=cy+s*.35*VK,k=cl(FALL.burst,FALL.burst+900),gone=cl(FALL.burst,FALL.burst+150),q=Math.max(s,24);
+  ctx.save();ctx.lineJoin='round';ctx.fillStyle=`rgba(8,6,16,${.62*lit})`;ctx.fillRect(0,0,w,h);
+  // her light: it gathers while she rises and goes out after the burst
+  const glow=(R,a,core)=>{if(a<=0)return;const g=ctx.createRadialGradient(cx,y,0,cx,y,R);g.addColorStop(0,core);g.addColorStop(.35,'rgba(255,214,110,.65)');g.addColorStop(1,'rgba(255,180,60,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.fillRect(cx-R,y-R,R*2,R*2);};
+  glow(q*(1.4+1.6*up),lit*(1-k*.75),'rgba(255,246,214,.95)');
+  // long rays turn slowly around her
+  ctx.globalAlpha=lit*(1-k)*.55*Math.min(1,age/500);ctx.fillStyle='#ffe9a8';for(let i=0;i<10;i++){const a=i*Math.PI/5+(REDUCED?0:age/1900),L=q*(1.6+1.5*up+2*k)*(i%2?.68:1);ctx.beginPath();ctx.moveTo(cx,y);ctx.lineTo(cx+Math.cos(a-.07)*L,y+Math.sin(a-.07)*L);ctx.lineTo(cx+Math.cos(a+.07)*L,y+Math.sin(a+.07)*L);ctx.closePath();ctx.fill();}
+  if(gone<1){ctx.globalAlpha=1-gone;spr('celestial',cx,y+s*.55,s*(1.45+.35*up),'p');glow(q*1.5*up,(1-gone)*up*.75,'#ffffff');}
+  // the burst, and a ring that runs out over the ground
+  if(k>0&&k<1){if(!REDUCED){ctx.globalAlpha=Math.max(0,1-k/.25)*.5;ctx.fillStyle='#ffe7a6';ctx.fillRect(0,0,w,h);
+      for(const[d,c]of[[0,'#fff6d0'],[.18,'#ffc940']]){const r=Math.max(0,k-d)*q*5;if(r){ctx.globalAlpha=1-k;ctx.strokeStyle=c;ctx.lineWidth=Math.max(3,q*.16*(1-k));ctx.beginPath();ctx.ellipse(cx,foot,r,r*.5,0,0,7);ctx.stroke();}}}
+    glow(q*(1+2.4*(1-(1-k)**3)),1-k,'#ffffff');}
+  // feathers and embers drift down where she was
+  const d=(age-FALL.burst)/1000;if(d>0){for(let i=0;i<24;i++){const a=i*2.399,sp=q*(.5+2.1*((i*i*.37+i*.13)%1)),e=REDUCED?.8:1-Math.exp(-3.2*d),x=cx+Math.cos(a)*sp*e+(REDUCED?0:Math.sin(d*2.3+i)*q*.16),fy=y+Math.sin(a)*sp*.7*e+(REDUCED?q*.5:q*.5*d),r=q*(.17+.05*(i%3));
+      ctx.globalAlpha=Math.min(1,d*6)*out;if(i%4===3){ctx.fillStyle='#ffb52e';ctx.beginPath();ctx.arc(x,fy-q*.2*d,r*.5,0,7);ctx.fill();}else drawFeather(x,fy,r,Math.sin(d*2+i*1.7)*.9+i);}}
+  // and the news, over the spot but always on the screen
+  const n=cl(FALL.burst+150,FALL.burst+500)*out;if(n>0){const txt='The Celestial has fallen',fs=Math.max(20,Math.min(38,w*.045));ctx.font=`800 ${fs}px ${LF}`;ctx.textAlign='center';ctx.textBaseline='middle';const m=ctx.measureText(txt).width/2+14,tx=Math.max(m,Math.min(w-m,cx)),ty=Math.max(fs*1.2,Math.min(h-fs*1.2,cy-s*2.3-fs*.6));
+    ctx.globalAlpha=n;ctx.strokeStyle=INK;ctx.lineWidth=fs*.3;ctx.strokeText(txt,tx,ty);ctx.fillStyle='#ffe9a8';ctx.fillText(txt,tx,ty);}
+  ctx.restore();}
 // ---------- a city is destroyed: it blows up as its destroyer steps in, burns, and leaves smoke ----------
 const BLAZES=[],BLAZE={hold:2700,out:2700,end:3700};
 // removeTown calls this just before the town goes. The town stays on the map until the blast
 function blaze(t){if(window.__fast||!T(t.x,t.y).vis)return;const m=milAt(t.x,t.y),uid=m&&m.id;
   BLAZES.push({game:G,x:t.x,y:t.y,town:{...t},mine:t.owner==='p'&&!!m&&m.team!=='p',uid,after:battles.filter(b=>b.vis&&b.uid===uid),held:true,from:0,t0:0});kick();}
 // the destroyer has won its fight and walked as far as the town
-function blazeDue(b){if(performance.now()<b.from||b.after.some(o=>battles.includes(o)))return false;
+function blazeDue(b){if(b.fall)return fallDue(b);if(performance.now()<b.from||b.after.some(o=>battles.includes(o)))return false;
   const a=ANIM.get(b.uid),el=a?glideAt(a):null;if(el==null)return true;const i=a.pts.findIndex(p=>p[0]===b.x&&p[1]===b.y);return performance.now()>=a.t0&&i>=0&&el>=i-.15;}
 function stepBlazes(){const now=performance.now();for(let i=BLAZES.length-1;i>=0;i--){const b=BLAZES[i];if(b.game!==G||(!b.held&&now-b.t0>BLAZE.end)){BLAZES.splice(i,1);continue;}
-    if(b.held&&blazeDue(b)){b.held=false;b.t0=now;sfx('doom');if(b.mine)sfx('lost',1.5,.8);
+    if(b.held&&blazeDue(b)){b.held=false;b.t0=now;if(b.fall){if(b.lone&&!roomy(b))centerOn(b.x,b.y);sfx('spell');sfx('spellhit',FALL.burst/1000);sfx('lost',1.3,.8);continue;}sfx('doom');if(b.mine)sfx('lost',1.5,.8);
       if(!REDUCED&&cv.animate)cv.animate([0,11,-10,8,-7,6,-4,3,-2,0].map((v,i)=>({transform:`translate(${v}px,${i%2?-v*.7:v*.7}px)`})),{duration:900});}}
   if(BLAZES.length)kick();}
 // is there room on the screen around this city for the blast and the smoke?
 function roomy(b){const[x,y]=w2s(b.x,b.y),w=cv.clientWidth,h=cv.clientHeight,m=q=>Math.min(SZ()*3,q*.35);return x>m(w)&&x<w-m(w)&&y>m(h)&&y<h-m(h);}
 // the turn waits until these fires have been seen
-async function burn(fires,ms=BLAZE.hold){for(let i=0;i<150&&!window.__fast&&!document.hidden&&fires.some(b=>BLAZES.includes(b)&&(b.held||performance.now()-b.t0<ms));i++)await sleep(40);}
+async function burn(fires,ms=BLAZE.hold){for(let i=0;i<150&&!window.__fast&&!document.hidden&&fires.some(b=>BLAZES.includes(b)&&(b.held||performance.now()-b.t0<(b.fall?3400:ms)));i++)await sleep(40);}
 const blazeFade=age=>Math.max(0,Math.min(1,(BLAZE.end-age)/(BLAZE.end-BLAZE.out)));
-function drawRubble(s){for(const b of BLAZES){if(b.game!==G)continue;if(b.held){drawTown(b.town,s);continue;}
+function drawRubble(s){for(const b of BLAZES){if(b.game!==G||b.fall)continue;if(b.held){drawTown(b.town,s);continue;}
     const[cx,cy]=w2s(b.x,b.y);ctx.save();ctx.globalAlpha=Math.min(1,blazeFade(performance.now()-b.t0)*1.5);hexPath(cx,cy,s*.9);ctx.fillStyle='#1c1412';ctx.fill();spr('razed',cx,cy+s*.56,s*1.5);ctx.restore();}}
 function drawFlame(x,y,w,h,sway,fade){for(const[c,k]of[['#f0481a',1],['#ffab2b',.66],['#fff2b0',.34]]){const W=w*k,H=h*k,q=sway*k;
     ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-W*1.5,y,x-W*.9,y-H*.5,x+q-W*.1,y-H);ctx.bezierCurveTo(x+q+W*.1,y-H*.65,x+W*.7,y-H*.62,x+W*.75,y-H*.4);ctx.bezierCurveTo(x+W*1.3,y-H*.12,x+W*.8,y,x,y);ctx.closePath();
@@ -2536,7 +2590,7 @@ function drawBurst(x,y,R,k,seed){ctx.globalAlpha=k<.55?1:Math.max(0,(1-k)/.45);c
     if(q===1){ctx.strokeStyle=INK;ctx.lineWidth=Math.max(4,R*.09);ctx.stroke();}ctx.fillStyle=c;ctx.fill();}ctx.globalAlpha=1;}
 // x, y, width, height and beat of each flame, from the back to the front
 const FLAMES=[[-.5,-.3,.2,.95,1.1],[.48,-.34,.2,1,2.3],[0,-.42,.22,1.15,.4],[-.88,.1,.2,.85,3.1],[.9,.08,.2,.9,4.4],[-.62,.5,.24,.95,5.2],[.64,.52,.24,1,.9],[-.22,.72,.22,.7,2.8],[.24,.74,.22,.78,3.9]];
-function drawBlazes(s){for(const b of BLAZES){if(b.held||b.game!==G)continue;const age=performance.now()-b.t0,a=age/1000,[cx,cy]=w2s(b.x,b.y),fade=blazeFade(age),still=REDUCED,t=still?1:a,rnd=i=>{const v=Math.sin(i*78.233+b.x*3.7+b.y*9.1)*43758.5453;return v-Math.floor(v);};
+function drawBlazes(s){for(const b of BLAZES){if(b.held||b.game!==G)continue;if(b.fall){drawFall(b,s);continue;}const age=performance.now()-b.t0,a=age/1000,[cx,cy]=w2s(b.x,b.y),fade=blazeFade(age),still=REDUCED,t=still?1:a,rnd=i=>{const v=Math.sin(i*78.233+b.x*3.7+b.y*9.1)*43758.5453;return v-Math.floor(v);};
     ctx.save();ctx.lineJoin=ctx.lineCap='round';
     const g=ctx.createRadialGradient(cx,cy,0,cx,cy,s*2.6);g.addColorStop(0,`rgba(255,130,40,${.5*fade})`);g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,s*2.6,0,7);ctx.fill();
     // smoke
@@ -2633,7 +2687,7 @@ function draw(){
     const u=selUnit();if(u&&REACH){const i=idx(hover[0],hover[1]);let n=REACH.get(i);const tg=TARGETS.get(i);if(tg&&!tg.start)n=REACH.get(tg.from);
       if(n&&!n.start){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();let c=n;let[px,py]=w2s(c.x,c.y);ctx.moveTo(px,py);while(c.prev>=0){c=REACH.get(c.prev);[px,py]=w2s(c.x,c.y);ctx.lineTo(px,py);}ctx.stroke();ctx.setLineDash([]);}}}
   drawBattles(s);
-  drawBlazes(s);
+  drawBlazes(s);drawShine(s);
   drawJoins(s);
   drawAlarm(s);drawGuide(s);
   // floaters
@@ -2948,7 +3002,7 @@ function drawTown(t,s){const[cx,cy]=w2s(t.x,t.y),c=CIV[t.owner],d=townDef(t),go=
   spr(FIG['town_'+t.owner]?'town_'+t.owner:'town_ashen',cx,cy+s*.56,s*1.5,t.owner,t.pop>=5?3:t.pop>=3?2:1);if(pal)palHalf('pal_front',pal,cx,cy,s,.88);TAGS.push([cx,cy+s*.58,s,t.name,c,t.pop,t.cap,pal===PAL_N]);}
 // a unit is a bold figure on a thick six-sided counter in its side's colour
 const SPENT={f:'#85795f',pl:'#ddd5c4'};
-function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),spent=isSpent(u),c=spent?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town;if(hidden(u,isSel,an))return;let[cx,cy]=an||w2s(u.x,u.y),r=s*.7;const P=poseOf(u);if(P&&P.ox!=null){cx+=P.ox*s;cy+=P.oy*s*VK;}if(P&&P.alpha!=null){if(P.alpha<=0)return;ctx.globalAlpha=P.alpha;}const ti=u.type==='titan';
+function drawUnit(u,s,isSel){const ut=UT[u.type],an=animPos(u),spent=isSpent(u)&&!(SHINE&&SHINE.c===u),c=spent?{...CIV[u.team],...SPENT}:CIV[u.team],town=T(u.x,u.y).town;if(hidden(u,isSel,an)||unborn(u))return;let[cx,cy]=an||w2s(u.x,u.y),r=s*.7;const P=poseOf(u);if(P&&P.ox!=null){cx+=P.ox*s;cy+=P.oy*s*VK;}if(P&&P.alpha!=null){if(P.alpha<=0)return;ctx.globalAlpha=P.alpha;}const ti=u.type==='titan';
   if(!an&&town){r=s*.5;cx+=s*.46;cy-=s*.06;}else if(!an&&onTower(u)){r=s*.42;cx-=s*.44;cy+=s*.08;}
   if(ti){r=s*1.15;const g=ctx.createRadialGradient(cx,cy,r*.3,cx,cy,r*1.6);g.addColorStop(0,'rgba(180,90,255,.75)');g.addColorStop(1,'rgba(150,60,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*1.6,0,7);ctx.fill();}
   if(isSel){hexPath(cx,cy,r*1.2);ctx.fillStyle='#fff';ctx.fill();}
@@ -2973,7 +3027,7 @@ function renderTop(){
   $('res').innerHTML=h;
   $('dreadN').textContent=Math.floor(G.dread);$('dreadBar').style.width=G.dread+'%';
   $('endBtn').disabled=$('endBtn2').disabled=(G.over&&!G.win)||BUSY;
-  {const{us,ts}=pendingOrders();const n=us.length+ts.length;$('endBtn').textContent=BUSY?'Enemy turn…':G.win?'See the ending':n?`End turn · ${n} ready`:'End turn';$('endBtn2').textContent=$('endBtn').textContent;}
+  {const{us,ts}=pendingOrders();const n=us.length+ts.length;$('endBtn').textContent=BUSY&&!SHINE?'Enemy turn…':G.win?'See the ending':n?`End turn · ${n} ready`:'End turn';$('endBtn2').textContent=$('endBtn').textContent;}
 }
 // supply status, shown right under the unit's name
 function supplyLine(u){
@@ -3347,7 +3401,7 @@ function stepBattles(){const now=performance.now();hearSteps();
     if(b.then&&!b.held&&age>=(b.ghost?fallAt(b)+FALL_MS*.7:battleEnd(b)-60)){ANIM.set(b.uid,glide(b.then,now));b.then=null;}
     if(!b.vis||age>battleEnd(b)){battles.splice(i--,1);}}}
 // the fallen stay on the board until the blow that felled them has landed
-function fallen(){const out=[];const add=(g,b)=>{if(g&&T(g.x,g.y).vis&&!out.some(o=>o.id===g.id))out.push(g);};for(const b of battles)if(b.vis){add(b.ghost,b);add(b.ghostA,b);}return out;}
+function fallen(){const out=[];const add=(g,b)=>{if(g&&T(g.x,g.y).vis&&!BLAZES.some(f=>f.fall&&!f.held&&f.fall.id===g.id)&&!out.some(o=>o.id===g.id))out.push(g);};for(const b of battles)if(b.vis){add(b.ghost,b);add(b.ghostA,b);}for(const f of BLAZES)if(f.lone&&f.held&&f.game===G)add(f.fall);return out;}
 const standing=()=>[...G.units,...fallen()].sort(byDepth);
 // the health bar drops when the blow lands, not before
 function shownHp(u){for(const b of battles)if(b.vis){if(b.did===u.id&&b.dmg)return b.hp0;if(b.uid===u.id&&b.cd)return b.ahp0;}return u.hp;}
@@ -3861,7 +3915,7 @@ const FG_UNITS=[
     xbow:{up:'The same job as a bowman, with a much harder hit.',dn:'It is still easy to hurt, so keep a soldier in front.'},
     shaman:{up:'Hurting tough defenders from 2 hexes away, with no damage back. It hits harder than a bowman.',dn:'Each of your shaman\'s attacks costs 1 mana. With none left, it can\'t attack.'},
     wizard:{up:()=>`The strongest ranged attack you can train. It reaches 3 hexes after ${RANK_AT[2]} kills, and after ${RANK_AT[1]} it can summon a Celestial on one of your temples.`,dn:'Each of your wizard\'s attacks costs 1 mana. Keep it behind your soldiers.'},
-    celestial:{up:'Leading the fight against the undead and The Sleeper: her holy fire hits them twice as hard, from 3 hexes away. She is hard to kill and can take towns.',dn:()=>`Against living enemies her fire is modest. You can have only one, and if she falls the next costs ${DIFF.summonStep} more mana.`},
+    celestial:{up:'Leading the fight against the undead and The Sleeper: her holy fire hits them twice as hard, from 3 hexes away. She is fast, hard to kill and can take towns.',dn:()=>`Against living enemies her fire is modest. You can have only one, and if she falls the next costs ${DIFF.summonStep} more mana.`},
     tower:{up:'Guarding a spot for good. It shoots by itself every turn, and is far tougher than any soldier.',dn:'It can\'t move, costs stone and gold every turn, and needs a builder to mend battle damage.'}}],
   ['Scouts and workers',{
     scout:{up:'Finding villages, ruins and enemies. It moves 3 hexes, sees 3 hexes and never runs out of supply. It has double defense against arrows and spells, and can walk into an empty enemy town to take it.',dn:'It can barely fight, so let others kill a town\'s defender and stand guard afterward.'},
