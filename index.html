@@ -365,6 +365,7 @@ const DIFF={
   openWest:0,             // 1: the west, up to the Ashen towns, is mostly open ground (see openWest). Not on a truly random map
   moreMen:[],             // soldiers in the landing party besides two spearmen and two bowmen
   ironRoom:null,          // the calm map: how far the Iron Reach's towns must be from Ashen towns, from the line between two of those, and from the Dread Heart
+  vary:1,                 // ordinary maps differ a lot from one game to the next (rollMap), including how close the Iron Reach is to the Ashen towns
   townMore:0,             // every enemy town starts with this many more units, and keeps that many more
   soloRaids:2,            // the first raids of a game are a single unit each: this many of them
   raidMore:0,             // units added to every raid after those
@@ -387,7 +388,7 @@ const DIFF={
 const LEVELS={
   gentle:{n:'Gentle',tag:'Best for your first game',d:'More soldiers and supplies, later and rarer raids, thinner enemy towns, and The Sleeper is weaker and wakes about 40 turns later.',set:{
     startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
-    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,openWest:1,ironRoom:{town:8,road:5,heart:5},moreMen:['spear','bow'],titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
+    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,openWest:1,ironRoom:{town:8,road:5,heart:5},moreMen:['spear','bow'],vary:0,titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
   standard:{n:'Standard',d:'The balance the game was made with. A fair fight if you know games like this.',set:{}},
   harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
     firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
@@ -404,7 +405,7 @@ function useLevel(k){Object.assign(DIFF,STANDARD,(LEVELS[k]||LEVELS.standard).se
 const NEW_OPTS={
   level:{n:'Difficulty',def:'standard',first:'gentle',of:LEVELS},
   map:{n:'Map',def:'gentle',of:{
-    gentle:{n:'Calm landing',d:'You come ashore on open, easy ground, and the enemies grow stronger the farther you go. A good first game.'},
+    gentle:{n:'Calm landing',d:'You come ashore on open, easy ground in the west. What lies beyond changes from game to game, least of all on Gentle.'},
     random:{n:'Truly random',d:'Land, landing, enemy towns and The Sleeper can be anywhere. Your start may be rough, but every map can be won.'}}}
 };
 const defSetup=()=>Object.fromEntries(Object.entries(NEW_OPTS).map(([k,o])=>[k,o.def]));
@@ -508,22 +509,37 @@ function costStr(c){return RES.filter(k=>c[k]).map(k=>c[k]+' '+RES_N[k]).concat(
 
 // ================= map generation =================
 const OPEN_R=5;// open, easy ground around the landing
+// How a map differs from the next, rolled once for each map on levels with DIFF.vary. It has dice of its own, so the other levels' maps stay as the seed made them.
+function rollMap(seed){
+  const R=mulberry32(seed^0x7a11),mix=(a,b)=>a+(b-a)*R(),int=(a,b)=>a+Math.floor(R()*(b-a+1));
+  return{y:int(5,H-6),            // where on the west coast the ships land
+    bays:int(2,6),                // the widest the sea gets, away from the landing
+    lakes:mix(-.06,.12),          // how much water lies inland (often none)
+    high:mix(2.5,6),wood:mix(3,7),// how big the ranges and the woods are
+    mount:mix(.74,.84),hills:mix(.57,.69),forest:mix(.52,.66),plains:mix(.34,.47), // how common each kind of land is
+    ridge:mix(-.03,.22),ridgeAt:int(8,15), // a belt of high ground between the landing and the far lands: a wall, or nothing at all
+    rivers:int(1,4),
+    ashMax:int(9,13),ashGap:int(5,7),      // the Ashen towns huddle together or spread out
+    tiers:mix(4,13),                       // how far the Iron Reach's cities like to be from the Ashen towns: next door, or a long march
+    ironGap:int(5,8),heartGap:int(5,8),heartX:int(3,7)};
+}
 function genMap(seed){
-  const R=mulberry32(seed);
-  const L={x:3,y:Math.floor(H/2)};
+  const R=mulberry32(seed),V0=DIFF.vary?rollMap(seed):null;
+  const L={x:3,y:V0?V0.y:Math.floor(H/2)};
   function field(scale){const gw=Math.ceil(W/scale)+3,gh=Math.ceil(H/scale)+3,g=[];for(let i=0;i<gw*gh;i++)g.push(R());
     const s=t=>t*t*(3-2*t);
     return(x,y)=>{const fx=x/scale,fy=y/scale,ix=Math.floor(fx),iy=Math.floor(fy),tx=s(fx-ix),ty=s(fy-iy),v=(i,j)=>g[j*gw+i];const a=v(ix,iy)+(v(ix+1,iy)-v(ix,iy))*tx,b=v(ix,iy+1)+(v(ix+1,iy+1)-v(ix,iy+1))*tx;return a+(b-a)*ty;};}
-  const e1=field(4),e2=field(2),m1=field(5),m2=field(2.2);
-  const coast=[];let c=1;for(let y=0;y<H;y++){c=clamp(c+(R()<.35?(R()<.5?-1:1):0),1,3);coast.push(Math.abs(y-L.y)<=1?Math.min(c,2):c);}
+  const e1=field(V0?V0.high:4),e2=field(2),m1=field(V0?V0.wood:5),m2=field(2.2),pond=V0?field(3):null;
+  const coast=[];let c=1;for(let y=0;y<H;y++){c=clamp(c+(R()<(V0?.5:.35)?(R()<.5?-1:1):0),1,V0?Math.min(V0.bays,Math.max(2,Math.abs(y-L.y))):3);coast.push(Math.abs(y-L.y)<=1?Math.min(c,2):c);}
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const d=dist(x,y,L.x,L.y);const ring=d<=3?0:d<=11?1:2;let t;
     if(x<coast[y])t='ocean';
     else{let e=e1(x,y)*.7+e2(x,y)*.3,m=m1(x,y)*.65+m2(x,y)*.35;
-      if(d>=11&&d<=13)e+=.1;
+      if(V0?d>=V0.ridgeAt&&d<=V0.ridgeAt+2:d>=11&&d<=13)e+=V0?V0.ridge:.1;
       if(d<=OPEN_R){const k=d<=3?1:(OPEN_R+1-d)/(OPEN_R-2);e-=.32*k;m=m+(.48-m)*.85*k;}
-      if(e>.8)t='mount';else if(e>.65)t='hills';else if(m>.6)t='forest';else if(m<.4)t='plains';else t='grass';}
+      const k=V0||{mount:.8,hills:.65,forest:.6,plains:.4};
+      if(V0&&d>OPEN_R&&pond(x,y)<k.lakes)t='ocean';else if(e>k.mount)t='mount';else if(e>k.hills)t='hills';else if(m>k.forest)t='forest';else if(m<k.plains)t='plains';else t='grass';}
     tiles.push({x,y,t,ring,river:false,road:false,imp:null,pill:false,town:0,explored:false,vis:false,coast:false});
   }
   const TT=(x,y)=>tiles[idx(x,y)];
@@ -551,7 +567,7 @@ function genMap(seed){
       if(!V.has(k1))V.set(k1,{p:p1,adj:new Set()});if(!V.has(k2))V.set(k2,{p:p2,adj:new Set()});
       V.get(k1).adj.add(k2);V.get(k2).adj.add(k1);const ek=k1<k2?k1+'|'+k2:k2+'|'+k1;if(!E.has(ek))E.set(ek,[]);E.get(ek).push(idx(t.x,t.y));}}
   const riverEdges=new Set(),riverSegs=[],usedV=new Set();
-  for(let rv=0;rv<2;rv++){
+  for(let rv=0;rv<(V0?V0.rivers:2);rv++){
     let start=null;for(let tries=0;tries<200&&!start;tries++){
       // the first river always runs down to the coast beside the landing
       const x=rv===0?7+Math.floor(R()*4):11+Math.floor(R()*10),y=rv===0?L.y-1+Math.floor(R()*3):2+Math.floor(R()*(H-4));if(!inb(x,y))continue;const t=TT(x,y);if(t.t!=='ocean'&&t.t!=='mount'&&(rv===0||Math.abs(y-L.y)>2))start=t;}
@@ -572,7 +588,7 @@ function genMap(seed){
   }
   if(!tiles.some(t=>t.river&&dist(t.x,t.y,L.x,L.y)<=2))return null;
   // town sites. On an easy level the Iron Reach keeps its distance from the Ashen towns and the roads between them
-  const room=DIFF.ironRoom,heartGap=room?room.heart:8;
+  const room=DIFF.ironRoom,heartGap=V0?V0.heartGap:room?room.heart:8;
   const sites=[];
   function findSites(n,dmin,dmax,space,maxX,avoid,ok){
     const cands=tiles.filter(t=>{const d=dist(t.x,t.y,L.x,L.y);return d>=dmin&&d<=dmax&&t.x<=maxX&&t.x>=2&&t.y>=1&&t.y<H-1&&t.t!=='ocean'&&t.t!=='mount'&&reach[idx(t.x,t.y)]&&(!avoid||dist(t.x,t.y,avoid.x,avoid.y)>=heartGap)&&(!ok||ok(t));});
@@ -587,20 +603,32 @@ function genMap(seed){
       if(!best)return null;out.push(best);}
     return out;
   }
-  const ash=findSites(3,6,10,5,17);if(!ash)return null;sites.push(...ash);
-  // the Dread Heart: a far corner (north-east or south-east), well away from the Iron Reach
+  const ash=V0?findSites(3,6,V0.ashMax,V0.ashGap,17):findSites(3,6,10,5,17);if(!ash)return null;sites.push(...ash);
+  const first=Math.min(...ash.map(t=>dist(t.x,t.y,L.x,L.y)));if(V0&&first>9)return null;
+  // the Dread Heart: a far corner (north-east or south-east), well away from the Iron Reach. Where maps vary, anywhere in the far east
   const top=R()<.5;let heart=null,hs=-1e9;for(const t of tiles){if(t.x<W-4||t.x>W-2||(top?t.y>3:t.y<H-4)||t.y<1||t.y>H-2||t.t==='ocean'||t.t==='mount'||!reach[idx(t.x,t.y)])continue;const sc=t.x+(top?-t.y:t.y)*.8+R();if(sc>hs){hs=sc;heart=t;}}
+  if(V0){const c=tiles.filter(t=>t.x>=W-V0.heartX&&t.x<W-1&&t.y>=1&&t.y<H-1&&t.t!=='ocean'&&t.t!=='mount'&&reach[idx(t.x,t.y)]&&ash.every(a=>dist(a.x,a.y,t.x,t.y)>=5));heart=c.length?pick2(R,c):null;}
   if(!heart)return null;
+  // where maps vary, each Iron Reach city looks for a place at about this map's distance from the nearest Ashen town.
+  // They are always farther from the landing than the first Ashen town. The one farthest from the landing is the rear city
+  function ironSites(){const gap=(a,b)=>dist(a.x,a.y,b.x,b.y),out=[],c=tiles.filter(t=>t.x<=W-2&&t.x>=2&&t.y>=1&&t.y<H-1&&t.t!=='ocean'&&t.t!=='mount'&&reach[idx(t.x,t.y)]&&gap(t,L)>=Math.max(10,first+2)&&gap(t,heart)>=heartGap&&ash.every(a=>gap(a,t)>=5));
+    for(let k=0;k<3;k++){const want=V0.tiers+(R()-.5)*3;let best=null,bs=-1e9;
+      for(const t of c){if(out.some(o=>gap(o,t)<V0.ironGap)||(t.t==='hills'&&out.some(o=>o.t==='hills')))continue;
+        const sc=-Math.abs(Math.min(...ash.map(a=>gap(a,t)))-want)*1.5+R()*3+(t.t==='grass'||t.t==='plains'?.5:0)+(t.river?.5:0);if(sc>bs){bs=sc;best=t;}}
+      if(!best)return null;out.push(best);}
+    return out.sort((a,b)=>gap(a,L)-gap(b,L));}
   const ashRoads=room?ash.flatMap((a,i)=>ash.slice(i+1).flatMap(b=>hexLine(a.x,a.y,b.x,b.y,1).map(([x,y])=>({x,y})))):[];
   const clear=room?t=>ash.every(a=>dist(a.x,a.y,t.x,t.y)>=room.town)&&ashRoads.every(a=>dist(a.x,a.y,t.x,t.y)>=room.road):null;
-  const iron=findSites(2,12,19,5,20,heart,clear);if(!iron)return null;
+  const iron=V0?ironSites():findSites(2,12,19,5,20,heart,clear);if(!iron)return null;
   // the Iron Reach's rear city: farther from the landing than its sisters, in the widest empty stretch of the east
-  {const near=[...ash,...iron],dl=t=>dist(t.x,t.y,L.x,L.y),front=Math.max(...iron.map(dl));let rear=null,bs=-1e9;
+  if(!V0){const near=[...ash,...iron],dl=t=>dist(t.x,t.y,L.x,L.y),front=Math.max(...iron.map(dl));let rear=null,bs=-1e9;
    for(const t of tiles){if(t.x>W-3||t.y<1||t.y>=H-1||t.t==='ocean'||t.t==='mount'||!reach[idx(t.x,t.y)]||dl(t)<=front||dist(t.x,t.y,heart.x,heart.y)<heartGap||(clear&&!clear(t)))continue;
      const gap=Math.min(...near.map(s=>dist(s.x,s.y,t.x,t.y)));if(gap<5)continue;
      const sc=gap+(t.t==='grass'||t.t==='plains'?.5:0)+(t.river?.5:0)+R();if(sc>bs){bs=sc;rear=t;}}
    if(!rear)return null;iron.push(rear);}
-if(DIFF.openWest)openWest(tiles,L,ash,seed);
+  // whoever has the nearest town holds the land
+  if(V0)for(const t of tiles){const d=ts=>Math.min(...ts.map(o=>dist(o.x,o.y,t.x,t.y)));t.ring=dist(t.x,t.y,L.x,L.y)<=3?0:d(ash)<=d([...iron,heart])?1:2;}
+  if(DIFF.openWest)openWest(tiles,L,ash,seed);
 heart.t='heart';heart.river=heart.river;for(const[nx,ny]of nbrs(heart.x,heart.y)){const o=TT(nx,ny);if(o.t==='mount'||o.t==='ocean')o.t='hills';}
   return{tiles,riverEdges,riverSegs,L,ash,iron,seed,heart:{x:heart.x,y:heart.y}};
 }
