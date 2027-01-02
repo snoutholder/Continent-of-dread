@@ -259,7 +259,7 @@ body.compact.noside #guide{bottom:auto;top:8px}body.compact.noside .mapwrap:has(
 .fg nav{display:flex;flex-direction:column;gap:5px;padding:16px 10px;border-right:1px solid var(--line);background:var(--panel2);overflow:auto}
 .fg nav b{font:800 19px/1.15 Cinzel,serif;padding:0 6px 6px}.fg nav button{text-align:left;background:none;border-color:transparent;font-size:16px;min-height:40px;padding:4px 10px}
 .fg nav button.on{background:var(--panel);border-color:var(--gold);color:var(--gold);font-weight:800}.fg nav .all{margin-top:auto;font-size:14px;color:var(--mute);text-decoration:underline}
-body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:35px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}.fg nav .badge{margin-left:7px}
+body.compact .fg nav{padding:5px 6px;gap:1px}body.compact .fg nav b{display:none}body.compact .fg nav button{font-size:14px;min-height:32px;padding:2px 8px;flex:none}body.compact .fg nav .all{font-size:13px}.fg nav .badge{margin-left:7px}
 .fg .units{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fg .units li b .badge{margin-left:6px;font-weight:700}.fg .units .st{color:var(--gold);margin:1px 0 3px}.fg .units em{display:block;font-style:normal;margin-top:3px}.fg .units em i{font-style:normal;font-weight:800}.fg .units em.up i{color:var(--ok)}.fg .units em.dn i{color:#e88b7d}
 .fg article{overflow:auto;padding:0 22px 20px;overscroll-behavior:contain}body.compact .fg article{padding:0 14px 12px}
 .fg .fgh{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);padding:12px 0 8px}.fg .fgh h2{margin:0}body.compact .fg .fgh{padding:4px 0}
@@ -269,6 +269,7 @@ body.compact .fg nav{padding:5px 6px;gap:2px}body.compact .fg nav b{display:none
 .fg .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:center;margin:6px 0 10px}.fg .two ul{margin:0}
 .fg .builds{gap:12px 18px;margin:8px 0 12px;padding:0;font-size:15.5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.fg .builds li{align-items:flex-start}.fg .builds .thumb{flex:0 0 104px;height:80px}body.compact .fg .builds{gap:8px 12px;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));font-size:14px}body.compact .fg .builds .thumb{flex-basis:74px;height:58px}
 .fg .builds small{display:block;color:var(--mute);font-size:14px;margin-top:2px}body.compact .fg .builds small{font-size:13px}.fg .builds small.new{color:var(--gold)}
+.fg .tale,body.compact .fg .tale{grid-template-columns:1fr;gap:18px}.fg .tale .thumb{flex-basis:132px;height:104px}body.compact .fg .tale .thumb{flex-basis:84px;height:66px}.fg .tale li>div{flex:1;min-width:0}.fg .tale li>div>b{font-size:18px}.fg .tale p.hint{margin-bottom:0}
 .fg .who{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin:4px 0 10px}.fg .who span{display:flex;align-items:center;gap:4px;font-weight:700}.fg .who .por{float:none;margin:0;width:46px;height:46px;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 0 2px #f6efe0)}.fg .who .no{color:var(--mute)}
 .fg .meter{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#3b1512,#c8372d);margin:12px 14px 30px}.fg .meter i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}.fg .meter i::after{content:attr(data-n);position:absolute;top:27px;left:50%;transform:translateX(-50%);font:700 15px "Alegreya Sans",sans-serif;color:var(--ink)}
 @media(max-width:640px){.fg,body.compact .fg{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.fg nav,body.compact .fg nav{flex-flow:row wrap;border-right:0;border-bottom:1px solid var(--line);padding:6px}.fg nav b{display:none}.fg nav .all{margin:0}.fg .two{grid-template-columns:1fr}}
@@ -1190,7 +1191,7 @@ function exploreSite(u){
   logMsg(msg,'good');floatText(u.x,u.y,'★','#ffd34a');const gain=got?`<div class="gain">${thumb(pic)}<span><b>${got}</b>${say||msg}</span></div>`:'';toast(gain||msg,gain?5000:undefined);tellLore(kind,{note:gain});
   // a piece of the story told this turn carries the gain with it. Without one, something you learned gets a message of its own
   const s=story(),told=s.q.length===1&&s.q[0].note===gain&&s.turn!==G.turn&&!(guideOn()&&G.guide.goal>2);
-  if(taught&&!told)tellNews(taught,`<p>${msg}</p>`,undefined,undefined,pic);
+  if(taught&&!told)tellNews(taught,`<p>${msg}</p>`,undefined,undefined,pic,true);
 }
 
 // ================= combat =================
@@ -1633,7 +1634,7 @@ function signStrike(g){
 function signTell(n){
   if(!n||G.over)return;
   if(n.first&&$('modal').hidden){const left=Math.ceil((100-G.dread)/DIFF.dreadPerTurn);G.signSeen.dead=true;
-    showInfo(SIGN.title,`<p>${SIGN.warn} <b>In ${DIFF.signWarn} turns, ${SIGN.what()}.</b></p><p>${SIGN.tip}</p><p class="m">Signs like this keep coming until The Sleeper wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses him sooner.</p>`,undefined,undefined,'dead');return;}
+    const body=`<p>${SIGN.warn} <b>In ${DIFF.signWarn} turns, ${SIGN.what()}.</b></p><p>${SIGN.tip}</p><p class="m">Signs like this keep coming until The Sleeper wakes, about ${left} turn${left>1?'s':''} from now if nothing rouses him sooner.</p>`;noteTold(SIGN.title,body,'dead');showInfo(SIGN.title,body,undefined,undefined,'dead');return;}
   toast(n.msg);if(!n.hidden&&$('modal').hidden)centerOn(n.x,n.y,true);
 }
 
@@ -2026,7 +2027,7 @@ function startTurn(){
   titanProximityCheck();updateVision();
   const sign=signStep();
   checkEnd();
-  if(!G.over){tellConquer();tellEarly();}
+  if(!G.over){tellConquer();tellRoads();tellEarly();}
   autoSave();
   if(!G.sel||!selObj())nextUnit(true);
   refresh();showNews();
@@ -2041,7 +2042,8 @@ function supplyWarning(){
   if(G.flags.supply||G.over||guideOn()||!$('modal').hidden)return;
   const lim=G.known.has('p:forage')?6:3,us=G.units.filter(u=>u.team==='p'&&u.oos>lim&&!G.supply[idx(u.x,u.y)]);if(!us.length)return;
   G.flags.supply=true;const u=us[0],n=UT[u.type].n.toLowerCase(),many=us.length>1;
-  showInfo(many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);},'supply');
+  const title=many?'Your units are dying: out of supply':`Your ${n} is dying: out of supply`,body=`<p>${many?`${us.length} of your units are`:`Your ${n} is`} too far from your colony and will lose 1 HP every turn until ${many?'they are':'it is'} back in supply.</p><p>${G.founded?`<b>Build a road to ${many?'them':'it'}, or move ${many?'them':'it'} back</b> within 2 hexes of a town or a road linked to one.`:`<b>Move ${many?'them':'it'} back</b> within 2 hexes of where you landed, or found your first town nearby.`}</p>`;
+  noteTold(title,body,'supply');showInfo(title,body,many?'Show me one':'Show me',()=>{if(!G.units.includes(u))return;G.sel={kind:'unit',id:u.id};refresh();centerOn(u.x,u.y);},'supply');
 }
 // ================= tower upkeep warning =================
 // How many turns from now the towers first go unpaid (1 = when this turn ends), looking a few turns ahead, or null.
@@ -2233,7 +2235,7 @@ function showEnding(page){
     <dl class="fin-n">${nums.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div></div>
     <div class="fin-b b2"><button class="alt" data-m="art">Back</button><button data-m="rank">Your rank</button></div>
     ${rankHtml(w.run)}<div class="fin-b b3"><button class="alt" data-m="tale">Back</button><button class="alt" data-m="games">Past games</button><button class="alt" data-m="map">Look over the map</button><button data-m="new">New game</button></div></div>`,v=>{
-    if(v==='tale'&&!w.sea){w.sea=true;showInfo(SEA_T,seaText(),'Your story',()=>showEnding('tale'),'story_sea');return;}
+    if(v==='tale'&&!w.sea){w.sea=true;noteTold(SEA_T,seaText(),'story_sea');showInfo(SEA_T,seaText(),'Your story',()=>showEnding('tale'),'story_sea');return;}
     if(v==='tale'||v==='art'||v==='rank')turn(v);
     else if(v==='games')showGames(()=>showEnding('rank'));
     else if(v==='map')closeModal();
@@ -2437,10 +2439,11 @@ function showInfo(title,body,btn,after,art){const h=`<h2>${title}</h2>${body}<di
 // Big news waits its turn: it never replaces a message that is already open, a choice you have to make or a battle still playing out.
 // Closing a message refreshes, which shows the next one
 const NEWS=[];let newsTm=0;
-function tellNews(title,body,btn,after,art){NEWS.push({g:G,a:[title,body,btn,after,art]});flushNews();}
+// brief: only says what you gained, so the Field Guide doesn't keep it
+function tellNews(title,body,btn,after,art,brief){NEWS.push({g:G,brief,a:[title,body,btn,after,art]});flushNews();}
 function flushNews(wait=60){clearTimeout(newsTm);while(NEWS.length&&(NEWS[0].g!==G||G.over))NEWS.shift();if(NEWS.length)newsTm=setTimeout(showNews,wait);}
 function showNews(){while(NEWS.length&&(NEWS[0].g!==G||G.over))NEWS.shift();if(!NEWS.length||BUSY||!$('modal').hidden)return;
-  if(battles.some(b=>b.vis)&&!document.hidden){flushNews(150);return;}showInfo(...NEWS.shift().a);}
+  if(battles.some(b=>b.vis)&&!document.hidden){flushNews(150);return;}const{a,brief}=NEWS.shift();if(!brief)noteTold(a[0],a[1],a[4]);showInfo(...a);}
 function showKeepRaze(){
   const pc=G.pendingCapture,t=townById(pc.town);
   const burst={f:12*t.pop,w:12*t.pop,s:6*t.pop,o:4*t.pop},bg=10*t.pop;
@@ -3226,7 +3229,7 @@ function loadGame(key){key=key||SAVE_KEY;hidePeek();const data=LS.getItem(key);i
     if(G.sign&&G.sign.k!=='dead')G.sign=null; // a tremor or flood on its way in a save from when the game had them
     for(const n of G.nets)n.stock.o=n.stock.o||0;G.camp.o=G.camp.o||0;for(const t of G.tiles){if(t.road&&!t.ro)t.ro='p';if(t.imp&&!t.io)t.io='p';}
     if(G.mana==null)G.mana=0;G.wraiths=G.wraiths||{};for(const t of G.tiles)if(t.mana&&t.imp==='temple'&&t.io&&t.io!=='p'&&!t.wo)t.wo=t.io;for(const u of G.units)delete u.slumber;if(G.story&&G.story.q)G.story.q=G.story.q.filter(o=>STORY[o.k]);adoptWork();
-    if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
+    if(!$('modal').hidden)closeModal();const apart=unstack();recalcNets();recallTold();assignTiles();updateVision();computeSel();const st=seatTown();centerOn(st?st.x:G.L.x,st?st.y:G.L.y);refresh();toast(`Loaded turn ${G.turn}.${apart?` Each hex now holds one unit, so ${apart} unit${apart>1?'s':''} moved to a free hex nearby.`:''}`);}catch(e){toast('Could not load: '+e.message);}}
 SOUND=LS.getItem('cod-sound')!=='0';AMBIENT=LS.getItem(AMB_KEY)!=='0';
 $('saveBtn').addEventListener('click',saveGame);
 // ---------- new game: every real game starts here ----------
@@ -3517,6 +3520,7 @@ const SCENES={
   story_town:()=>['night','plains',['idol',248,196,150],['family',92,228,132],['fire',184,240,64],['farmer',284,246,104]],
   story_conquer:()=>['ember','plains',['smoke',236,120,100],['town_ashen',236,172,124,'ashen'],['axe',182,196,64,'ashen'],['axe',290,200,64,'ashen',{flip:1}],['farmer',84,246,150]],
   story_fight:()=>['day','plains',['axe',166,196,116,'ashen'],['spear',70,220,112,'p',{flip:1}],['spear',262,226,112],['bow',160,252,104]],
+  story_roads:()=>['day','forest',['tree',54,158,92],['tree',112,150,80],['tree',286,160,96],['town_p',216,140,74],['road',160,250,0],['tree',44,206,128],['tree',284,214,132],['scout',166,244,116]],
   story_grows:()=>['night','heart',['carving',160,226,280],['scout',44,250,84]],
   story_early:()=>['night','heart',['titan',208,206,214,'dread'],['breath',208,206,214],['shaman',74,250,132,'ashen']],
   story_lair:()=>['dread','heart',['beam',206,146,150],['dead',34,196,92],['dead',290,186,76],['scout',96,244,112]],
@@ -3581,7 +3585,7 @@ function classicNote(){const at=k=>{let t=-1;for(const s of['','-resume','-auto0
 // ================= the story =================
 // What the colony finds out about this land, told a piece at a time. Each piece ends with the rule it hints at, except the one at turn 50, which leaves the how to the player.
 // The landing, the first town and the first fight each have their own piece. Five come in order, one for each ruin or village explored and each enemy town taken.
-// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, turn 50 with him still asleep, and his death.
+// Others come with what they explain: the first town taken, the first dead, the first sight of the Heart, the Iron Reach's archive, a captured temple, turn 15 with Ashen towns still standing, turn 30 about roads, turn 50 with him still asleep, and his death.
 // At most one opens each turn, behind any other message. Once The Sleeper wakes, the others stop: the player can see for themselves.
 const LORE=['grows','lair','wakes','mends','gates'];
 const STORY={
@@ -3594,6 +3598,9 @@ const STORY={
   conquer:{t:'Conquer or be conquered',log:'The Ashen Clans never leave their neighbors in peace.',
     b:()=>`<p>An old farmer who fled the Ashen Clans finds you in ${seatTown().name}. ${G.taken?'"You\'ve bloodied them," the farmer says. "Now they know your name. My village won a fight too, once, and then we stopped."':'"You\'ve put down roots here," the farmer says. "So did my village. We kept to ourselves and hoped they would do the same."'}</p><p>"They came back every season until nothing was left. <b>Conquer them, or they will conquer you.</b>"</p>`,
     h:()=>{const n=ashenLeft();return`<b>Take the ${n>1?`${n} towns`:'last town'} the Ashen Clans still hold.</b> They keep raiding until they have none, and their raids grow. Don't attack with only two or three soldiers, or you could easily lose them all.`;}},
+  roads:{t:'The long way round',log:'A road through the forest is worth days of marching.',
+    b:()=>`<p>A courier limps into ${seatTown().name}, scratched and hungry. The straight way led through deep forest, and an afternoon on the map took days on foot.</p><p>"Cut us a road," the courier says. "I could run it in a morning. So could your soldiers, on the day you need them."</p>`,
+    h:()=>{const far=unlinked(),seat=seatTown().name;return`<b>Connect all your towns with roads.</b> ${far.length?`${far.length>3?`${far.length} of your towns have`:`${far.join(far.length>2?', ':' and ')} ${far.length>1?'have':'has'}`} no road to ${seat} yet. `:''}Troops on a road move three times as fast over open ground, and six times as fast through forest and hills. Towns joined by road also share their stores.`;}},
   early:{t:'Before he outgrows you',log:'The priests want The Sleeper to sleep longer.',
     b:()=>`<p>A runaway acolyte slips into ${seatTown().name} after dark. "I lit the candles in the Dread Heart," the acolyte says. "Every year we moved them farther back, to make room for him."</p><p>"The priests pray for him to sleep a little longer. Ask yourself why. <b>It may be wise to wake him yourself, before he grows too strong to kill.</b>"</p>`},
   // these come when something calls for them, ahead of the pieces told in order
@@ -3650,24 +3657,36 @@ function tellConquer(){if(G.turn>=CONQUER_TURN&&G.turn<CONQUER_TURN+5&&!inTutori
 // a colony that reaches this turn with him still asleep is told that waiting makes him stronger. Games saved later than that skip it
 const EARLY_TURN=50;
 function tellEarly(){const ti=titan();if(G.turn>=EARLY_TURN&&G.turn<EARLY_TURN+5&&!inTutorial()&&seatTown()&&ti&&ti.asleep)tellStory('early');}
+// by this turn there are usually several towns, and the way between them matters. Games saved later than that skip it
+const ROADS_TURN=30,unlinked=()=>{const st=seatTown();return pTowns().filter(t=>t.net!==st.net).map(t=>t.name);};
+function tellRoads(){if(G.turn>=ROADS_TURN&&G.turn<ROADS_TURN+5&&!inTutorial()&&seatTown())tellStory('roads');}
+// Every piece of the story, and every other message that explains something, is kept as it was read, for the Field Guide: {t: title, n: turn, h: its text, a: its picture}
+function noteTold(t,h,a){const s=story();(s.told=s.told||[]).push({t,n:G.turn,h,a});}
+const storyText=(d,o)=>{const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';return`${lead}${d.b(o)}${d.h?`<p class="hint">${d.h(o)}</p>`:''}`;};
+// a game saved before that was kept: the chronicle says which pieces were read and when. It holds the last 120 lines, so in a long game older pieces are listed without a turn
+function recallTold(){const s=G.story;if(!s||s.told)return;s.told=[];const full=G.log.length>=120,name={dread:'The town',light:'an Iron Reach town'};
+  for(const k in s.seen){const d=STORY[k],l=d&&G.log.find(l=>l.msg===d.log);if(!d||(!l&&!full)||s.q.some(o=>o.k===k))continue;
+    try{s.told.push({t:d.t,n:l?l.t:0,h:storyText(d,{name:name[k]||(seatTown()||{}).name||'your first town'}),a:'story_'+k});}catch(e){}} // a piece that needs a town you no longer have
+  s.told.sort((a,b)=>a.n-b.n);}
 let storyTm=0;
 function flushStory(wait=500){clearTimeout(storyTm);if(G&&G.story&&G.story.q.length)storyTm=setTimeout(showStory,wait);}
 // closing a message, choosing spoils and the start of a turn all refresh, which tries again
 function showStory(){
   if(!G||BUSY||G.over||G.techOffer||NEWS.length||LEARNT.length||!$('modal').hidden)return;
   const s=story(),ti=titan();if(!ti||!ti.asleep)s.q=s.q.filter(o=>o.k!=='dread'&&o.k!=='conquer'&&o.k!=='near'&&o.k!=='early'&&!LORE.includes(o.k));
-  if(!ashenLeft()||!seatTown())s.q=s.q.filter(o=>o.k!=='conquer');if(!seatTown())s.q=s.q.filter(o=>o.k!=='early');
+  if(!ashenLeft()||!seatTown())s.q=s.q.filter(o=>o.k!=='conquer');if(!seatTown())s.q=s.q.filter(o=>o.k!=='early'&&o.k!=='roads');
   // the warning near the Heart can't wait a turn. Then whatever just happened, and the pieces told in order last
   const rank=o=>o.k==='near'?0:LORE.includes(o.k)?2:1;s.q.sort((a,b)=>rank(a)-rank(b));
   if(!s.q.length||(s.turn===G.turn&&s.q[0].k!=='near')||(guideOn()&&G.guide.goal>2&&s.q[0].k!=='near'))return;
   if((battles.some(b=>b.vis)&&!document.hidden)||ALARM.on||(ALARM.q.length&&ALARM.game===G)){flushStory(300);return;}
   const o=s.q.shift(),d=STORY[o.k];s.turn=G.turn;logMsg(d.log,'dread');renderLog();
-  const lead=o.src?`<p>${TOLD[o.src][o.n%TOLD[o.src].length].replace('%',o.name)}</p>`:'';
-  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${lead}${d.b(o)}${d.h?`<p class="hint">${d.h(o)}</p>`:''}`,d.btn,d.after,'story_'+o.k);
+  const text=storyText(d,o);noteTold(d.t,text,'story_'+o.k);
+  showInfo(d.t,`${o.note&&o.t===G.turn?o.note:''}${text}`,d.btn,d.after,'story_'+o.k);
 }
+const LANDING='<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn\'t seem to want you to leave. Those who survived must carry on here.</p>';
 // the first piece opens every new game. When the page has just opened, it also offers the latest save
 function showLanding(opening){const s=opening?latestSlot():null,old=guideKnown();
-  showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}${classicNote()}<p>Your voyage to the new colony was thrown off course, as though something was pulling you in. Your ships broke apart on this shore, and the sea behind you is too rough to sail. It doesn't seem to want you to leave. Those who survived must carry on here.</p>
+  showModal(withArt('start',`<h2>Continent of Dread</h2>${COPY}${classicNote()}${LANDING}
   ${s&&old?'':`<p class="hint">${!old?`<b>First time here?</b> The tutorial shows you how to play, one step at a time. It takes about five turns.`:TX('<b>Click a unit to select it, then right-click a hex to move it.</b> Move your settler to a good spot and press <kbd>B</kbd> to found your first town. Do it soon.','<b>Tap a unit to select it, then double-tap a hex to move it there.</b> Move your settler to a good spot and tap <b>Found town</b>. Do it soon.')}</p>`}
   <div class="row">${s?`<button data-m="cont">Continue${s.key===TUT_SLOT?' the tutorial':''} (turn ${s.turn})</button>`:''}${old?`<button data-m="${opening?'begin':'close'}">${s?'New game':'Begin'}</button><button data-m="guide">Tutorial</button>`:`<button data-m="guide"${s?'':' class="go"'}>Tutorial</button><button data-m="${opening?'begin':'close'}">Start without a guide</button>`}${IS_TOUCH?'':'<button data-m="help">Field Guide</button>'}${pastGames().length?'<button data-m="games" class="sm">Past games</button>':''}<button data-m="opts" class="sm">Options</button></div>`),v=>{if(v==='guide'){closeModal();startGuide();}else if(v==='begin')showNewGame(()=>showLanding(opening),true);else if(v==='help')showField(undefined,()=>showLanding(opening));else if(v==='opts')showOptions(()=>showLanding(opening));else if(v==='games')showGames(()=>showLanding(opening));else if(v==='cont'){closeModal();loadGame(s.key);}});
 }
@@ -3911,8 +3930,12 @@ const FIELD={
   dread:['Dread',()=>`<p>The red meter at the top is a countdown. When it reaches 100, <b>The Sleeper</b> wakes and marches on your towns. <b>Kill him and you win.</b></p>
   <div class="meter">${[[DIFF.cryptDread],[50],[DIFF.signDread],[100]].map(([n])=>`<i style="left:${n}%" data-n="${n}"></i>`).join('')}</div>
   <ul class="builds"><li>${thumb('dead')}<span><b>${DIFF.cryptDread}.</b> The dead begin to rise and raid your lands.</span></li><li>${thumb('riders')}<span><b>50.</b> Hollow Riders leave the Dread Heart to hunt you.</span></li><li>${thumb('lost')}<span><b>${DIFF.signDread}.</b> The dead climb out right beside your towns. Keep a soldier in every one.</span></li><li>${thumb('titan')}<span><b>100.</b> The Sleeper wakes. Have an army ready.</span></li></ul>
-  <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`]
+  <h3>What moves it</h3><ul><li>It creeps up a little every turn.</li><li>Taking a town adds 1, and taking a capital adds 5.</li><li>Razing a town you have just taken lowers it by 3.</li><li>Stay away from the Dread Heart until you are ready. Going within ${TITAN_WAKE_R} hexes wakes him early.</li></ul>`],
+  story:['Story so far',()=>storyPage()]
 };
+// the landing, then every message kept since, in the order they were read. Nothing still to come is hinted at
+function storyPage(){const s=G&&G.story,all=[{t:'The landing',n:1,h:LANDING,a:'start'},...(s&&s.told||[])];
+  return`<p>What your people have learned in this game, and the advice they were given. New messages are added as you read them.</p><ul class="builds tale">${all.map(o=>`<li>${o.a?thumb(o.a):''}<div><b>${o.t}</b>${o.n?`<small>Turn ${o.n}</small>`:''}${o.h}</div></li>`).join('')}</ul>`;}
 // ---------- the units you have seen ----------
 // Every kind of unit ever in plain view, yours or an enemy's, has an entry from then on. The list has its own place in storage, so new games keep it.
 // SEEN: kind -> 1 until its entry has been read, then 0
