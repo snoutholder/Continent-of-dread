@@ -4201,8 +4201,10 @@ function guide(){const el=$('guide'),css=$('guideCss');if(!el)return;let h='';ST
   else if(G&&!G.over&&!BUSY&&G.founded&&G.guide&&G.guide.cheer)h=`<b>You took your first town!</b><p>${G.guide.razed?'':'The enemy will try to take it back, so keep your guard there. '}Now do it again: grow, train, shoot, charge and leave a guard.</p><button data-g="cheer" class="gb">What next?</button>`;
   else if(G&&!G.over&&!BUSY&&G.founded&&tipsOn()&&!G.techOffer){STEP={tip:true,...nextTip()};h=`<div class="gh"><span>What next?</span><button data-g="hide">Hide tips</button></div><p>${STEP.text}</p>${STEP.go?'<button data-g="go" class="gb">Show me</button>':''}`;}
   if(el.innerHTML!==h)el.innerHTML=h;el.hidden=!h;el.classList.toggle('tipcard',!!(STEP&&STEP.tip));
-  const b=STEP&&STEP.btn&&GUIDE_BTN[STEP.btn],on=guideOn()&&G.guide.goal>3?',#modalCard [data-m="keep"]':'',rule=b||on?`${b||'#none'}${STEP&&['train','farm','road'].includes(STEP.btn)?',#modalCard .go':''}${on}{outline:3px solid #ffd34a!important;outline-offset:1px;animation:guideBtn 1.1s ease-in-out infinite alternate}`:'';
-  if(css.textContent!==rule)css.textContent=rule;
+  const b=STEP&&STEP.btn&&GUIDE_BTN[STEP.btn],on=guideOn()&&G.guide.goal>3?',#modalCard [data-m="keep"]':'',rule=b||on?`${b||'#none'}${STEP&&['train','farm','road'].includes(STEP.btn)?',#modalCard .go':''}${on}{outline:3px solid #ffd34a!important;outline-offset:1px;animation:guideBtn 1.1s ease-in-out infinite alternate}`:'',
+    // End turn stays faded, though it works, until it is the thing to press
+    fade=guideOn()&&!(STEP&&STEP.btn==='end')?'#endBtn,#endBtn2{opacity:.5;filter:saturate(.4);box-shadow:none}':'';
+  if(css.textContent!==rule+fade)css.textContent=rule+fade;
   const key=STEP&&!STEP.tip?STEP.goal+(STEP.btn||'')+(STEP.hex||''):'';
   if(STEP&&!STEP.tip&&key!==stepKey&&$('modal').hidden&&!ALARM.on){stepKey=key;
     if(STEP.hex)guideLook(STEP.hex);else if(STEP.btn!=='end')requestAnimationFrame(()=>{const u=selUnit()||selTown();if(u)guideLook([u.x,u.y],STEP&&STEP.goal==='t'?1:0);const p=$('panel').querySelector(b);if(p)p.scrollIntoView({block:STEP&&STEP.goal==='t'?'center':'nearest'});});}
