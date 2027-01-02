@@ -2250,7 +2250,7 @@ function showGames(back){const a=pastGames().map(r=>({r,s:scoreOf(r).total})).so
 // ================= feedback from players =================
 // Opens a Google Form in the browser. Its last field arrives filled in with the line from fbDetails, which the player sees there and can change or clear.
 // The game itself sends nothing. Each player is asked once after a finished game and once around turn 32, and can always find it in the menu. With no form set, none of it shows
-const FEEDBACK={form:'',details:'',mail:'contact@delightgamesllc.com'};
+const FEEDBACK={form:'https://docs.google.com/forms/d/e/1FAIpQLScy0kHFgx_0cH7bIwWtR_xbY8u_Cyz3QfhRk-sO3DDNHyhTtA/viewform',details:'entry.523128006',mail:'contact@delightgamesllc.com'};
 const fbVersion=()=>COPY.replace(/<[^>]+>/g,'')||'main game';
 function fbDetails(){const on=[fbVersion(),window.AndroidApp?'Android app':IS_TOUCH?'phone or tablet':'computer'];if(!G)return on.join(', ');if(inTutorial())return['Tutorial',`turn ${G.turn}`,...on].join(', ');
   return[G.win?'Won':G.over?'Lost':'Still playing',LEVELS[setupOf('level')].n,`turn ${G.turn}`,`${pTowns().length} towns`,`${G.taken} taken`,`${G.lost||0} units lost`,...on].join(', ');}
