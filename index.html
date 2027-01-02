@@ -359,6 +359,8 @@ const DIFF={
   ashenGarrisonEvery:12,  // the same for Ashen towns
   ironFewer:2,            // the Iron Reach starts with this many fewer units, and its towns keep that many fewer
   openWest:0,             // 1: the west, up to the Ashen towns, is mostly open ground (see openWest). Not on a truly random map
+  moreMen:[],             // soldiers in the landing party besides two spearmen and two bowmen
+  ironRoom:null,          // the calm map: how far the Iron Reach's towns must be from Ashen towns, from the line between two of those, and from the Dread Heart
   townMore:0,             // every enemy town starts with this many more units, and keeps that many more
   soloRaids:2,            // the first raids of a game are a single unit each: this many of them
   raidMore:0,             // units added to every raid after those
@@ -379,9 +381,9 @@ const DIFF={
 // ================= difficulty levels =================
 // Each level lists only the knobs it changes from Standard. Units fight the same at every level: a harder one sends more of them, sooner.
 const LEVELS={
-  gentle:{n:'Gentle',tag:'Best for your first game',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper is weaker and wakes about 40 turns later.',set:{
+  gentle:{n:'Gentle',tag:'Best for your first game',d:'More soldiers and supplies, later and rarer raids, thinner enemy towns, and The Sleeper is weaker and wakes about 40 turns later.',set:{
     startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
-    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,openWest:1,titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
+    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,openWest:1,ironRoom:{town:8,road:5,heart:5},moreMen:['spear','bow'],titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
   standard:{n:'Standard',d:'The balance the game was made with. A fair fight if you know games like this.',set:{}},
   harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
     firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
@@ -565,10 +567,11 @@ function genMap(seed){
     }
   }
   if(!tiles.some(t=>t.river&&dist(t.x,t.y,L.x,L.y)<=2))return null;
-  // town sites
+  // town sites. On an easy level the Iron Reach keeps its distance from the Ashen towns and the roads between them
+  const room=DIFF.ironRoom,heartGap=room?room.heart:8;
   const sites=[];
-  function findSites(n,dmin,dmax,space,maxX,avoid){
-    const cands=tiles.filter(t=>{const d=dist(t.x,t.y,L.x,L.y);return d>=dmin&&d<=dmax&&t.x<=maxX&&t.x>=2&&t.y>=1&&t.y<H-1&&t.t!=='ocean'&&t.t!=='mount'&&reach[idx(t.x,t.y)]&&!(avoid&&dist(t.x,t.y,avoid.x,avoid.y)<8);});
+  function findSites(n,dmin,dmax,space,maxX,avoid,ok){
+    const cands=tiles.filter(t=>{const d=dist(t.x,t.y,L.x,L.y);return d>=dmin&&d<=dmax&&t.x<=maxX&&t.x>=2&&t.y>=1&&t.y<H-1&&t.t!=='ocean'&&t.t!=='mount'&&reach[idx(t.x,t.y)]&&(!avoid||dist(t.x,t.y,avoid.x,avoid.y)>=heartGap)&&(!ok||ok(t));});
     const out=[];
     for(let k=0;k<n;k++){let best=null,bs=-1e9;
       for(const t of cands){if(sites.concat(out).some(s=>dist(s.x,s.y,t.x,t.y)<space))continue;
@@ -584,10 +587,12 @@ function genMap(seed){
   // the Dread Heart: a far corner (north-east or south-east), well away from the Iron Reach
   const top=R()<.5;let heart=null,hs=-1e9;for(const t of tiles){if(t.x<W-4||t.x>W-2||(top?t.y>3:t.y<H-4)||t.y<1||t.y>H-2||t.t==='ocean'||t.t==='mount'||!reach[idx(t.x,t.y)])continue;const sc=t.x+(top?-t.y:t.y)*.8+R();if(sc>hs){hs=sc;heart=t;}}
   if(!heart)return null;
-  const iron=findSites(2,12,19,5,20,heart);if(!iron)return null;
+  const ashRoads=room?ash.flatMap((a,i)=>ash.slice(i+1).flatMap(b=>hexLine(a.x,a.y,b.x,b.y,1).map(([x,y])=>({x,y})))):[];
+  const clear=room?t=>ash.every(a=>dist(a.x,a.y,t.x,t.y)>=room.town)&&ashRoads.every(a=>dist(a.x,a.y,t.x,t.y)>=room.road):null;
+  const iron=findSites(2,12,19,5,20,heart,clear);if(!iron)return null;
   // the Iron Reach's rear city: farther from the landing than its sisters, in the widest empty stretch of the east
   {const near=[...ash,...iron],dl=t=>dist(t.x,t.y,L.x,L.y),front=Math.max(...iron.map(dl));let rear=null,bs=-1e9;
-   for(const t of tiles){if(t.x>W-3||t.y<1||t.y>=H-1||t.t==='ocean'||t.t==='mount'||!reach[idx(t.x,t.y)]||dl(t)<=front||dist(t.x,t.y,heart.x,heart.y)<8)continue;
+   for(const t of tiles){if(t.x>W-3||t.y<1||t.y>=H-1||t.t==='ocean'||t.t==='mount'||!reach[idx(t.x,t.y)]||dl(t)<=front||dist(t.x,t.y,heart.x,heart.y)<heartGap||(clear&&!clear(t)))continue;
      const gap=Math.min(...near.map(s=>dist(s.x,s.y,t.x,t.y)));if(gap<5)continue;
      const sc=gap+(t.t==='grass'||t.t==='plains'?.5:0)+(t.river?.5:0)+R();if(sc>bs){bs=sc;rear=t;}}
    if(!rear)return null;iron.push(rear);}
@@ -758,7 +763,7 @@ function newGame(seed,setup){if(typeof hidePeek==='function')hidePeek();
   // the rest of the landing party
   put('worker',(x,y)=>-dist(x,y,sx,sy)*10-(riverBetween(x,y,sx,sy)?3:0)+flat(x,y)-x*.1-far(x,y));
   {const sea=wild?G.tiles.filter(t=>t.t==='ocean'):[];put('scout',wild?(x,y)=>Math.min(...sea.map(t=>dist(t.x,t.y,x,y)))*10+dist(x,y,L.x,L.y)-far(x,y):(x,y)=>x*10-Math.abs(y-L.y)-far(x,y));}
-  for(const ty of['spear','spear','bow','bow'])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
+  for(const ty of['spear','spear','bow','bow',...DIFF.moreMen])put(ty,(x,y)=>-dist(x,y,sx,sy)*10+(ty==='spear'?x:-x)-far(x,y));
   logMsg('Your ships beach at The Landing. Find a site for your first town.','good');
   recalcNets();assignTiles();updateVision();
   G.sel={kind:'unit',id:G.units.find(u=>u.type==='settler').id};
