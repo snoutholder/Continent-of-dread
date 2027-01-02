@@ -27,4 +27,8 @@ Sound effects are computed in `index.html`. Fighting, building and walking also 
 
 ## Scores and past games
 
-Each finished game's stats are kept in the browser under `codbold-games`, and nothing is sent anywhere. The rank after a win comes from `SCORE` and `TITLES` in `index.html`. The score itself is not kept, so changing those numbers ranks old games again too.
+Each finished game's stats are kept in the browser under `codbold-games`, and the game never sends them anywhere. The rank after a win comes from `SCORE` and `TITLES` in `index.html`. The score itself is not kept, so changing those numbers ranks old games again too.
+
+## Feedback from players
+
+`FEEDBACK` in `index.html` holds the address of a Google Form and the id of its "game details" field. The game asks once after a finished game and once around turn 32, and there is always a button in the menu. It only opens the form in the browser, with a line such as "Lost, Standard, turn 41" filled in where the player can see it. With `form` empty, none of this shows.
