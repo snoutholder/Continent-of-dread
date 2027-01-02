@@ -358,6 +358,7 @@ const DIFF={
   garrisonEvery:10,       // a town short of defenders raises one this often
   ashenGarrisonEvery:12,  // the same for Ashen towns
   ironFewer:2,            // the Iron Reach starts with this many fewer units, and its towns keep that many fewer
+  openWest:0,             // 1: the west, up to the Ashen towns, is mostly open ground (see openWest). Not on a truly random map
   townMore:0,             // every enemy town starts with this many more units, and keeps that many more
   soloRaids:2,            // the first raids of a game are a single unit each: this many of them
   raidMore:0,             // units added to every raid after those
@@ -380,7 +381,7 @@ const DIFF={
 const LEVELS={
   gentle:{n:'Gentle',tag:'Best for your first game',d:'More supplies, later and rarer raids, thinner enemy towns, and The Sleeper is weaker and wakes about 40 turns later.',set:{
     startStores:{f:60,w:45,s:30,o:0},startGold:25,firstRaid:20,ashenRaidGap:18,raidGap:16,garrisonEvery:14,ashenGarrisonEvery:16,ironFewer:3,
-    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
+    cryptEvery:16,cryptSpawnEvery:5,wraithDelay:8,dreadPerTurn:.6,heartRiderEvery:7,openWest:1,titanHp:80,titanRegenAwake:4,dwraithEvery:4,gateEvery:5}},
   standard:{n:'Standard',d:'The balance the game was made with. A fair fight if you know games like this.',set:{}},
   harsh:{n:'Harsh',d:'Bigger raids, more often. The Iron Reach is at full strength, and The Sleeper is tougher and wakes about 25 turns sooner.',set:{
     firstRaid:12,ashenRaidGap:11,raidGap:10,soloRaids:1,raidMore:1,garrisonEvery:8,ashenGarrisonEvery:9,ironFewer:0,
@@ -590,8 +591,30 @@ function genMap(seed){
      const gap=Math.min(...near.map(s=>dist(s.x,s.y,t.x,t.y)));if(gap<5)continue;
      const sc=gap+(t.t==='grass'||t.t==='plains'?.5:0)+(t.river?.5:0)+R();if(sc>bs){bs=sc;rear=t;}}
    if(!rear)return null;iron.push(rear);}
+if(DIFF.openWest)openWest(tiles,L,ash,seed);
 heart.t='heart';heart.river=heart.river;for(const[nx,ny]of nbrs(heart.x,heart.y)){const o=TT(nx,ny);if(o.t==='mount'||o.t==='ocean')o.t='hills';}
   return{tiles,riverEdges,riverSegs,L,ash,iron,seed,heart:{x:heart.x,y:heart.y}};
+}
+// The west on an easy level: grass and plains with small patches of forest and hills, so an army can move and surround its enemies.
+// It changes a finished map with dice of its own, so the towns, the rivers and the whole east stay as the seed made them.
+const WEST={r:11,patch:3,share:.18};// how far from the landing it reaches (and always 2 hexes around an Ashen town), the most hexes in a patch, and the most of the land that patches cover
+function openWest(tiles,L,towns,seed){
+  const R=mulberry32(seed^0x5eed),rough=t=>t.t==='forest'||t.t==='hills'||t.t==='mount',far=t=>dist(t.x,t.y,L.x,L.y),around=t=>nbrs(t.x,t.y).map(([x,y])=>tiles[idx(x,y)]);
+  const west=new Set(tiles.filter(t=>t.t!=='ocean'&&(far(t)<=WEST.r||towns.some(o=>dist(o.x,o.y,t.x,t.y)<=2)))),town=t=>towns.some(o=>o.x===t.x&&o.y===t.y),keep=new Set();
+  const apart=(t,own)=>around(t).every(o=>!rough(o)||(west.has(o)?!keep.has(o)||own.includes(o):false));
+  // keep small pieces of the rough land that is there, never two side by side. Those near the landing go first: the first town needs their wood and stone
+  const spots=[...west].filter(t=>rough(t)&&!town(t)).map(t=>[t,(far(t)<=OPEN_R?0:1)+R()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]),most=Math.round(west.size*WEST.share);
+  for(const t of spots){if(keep.size>=most)break;if(keep.has(t)||!apart(t,[]))continue;
+    const own=[t],want=1+Math.floor(R()*WEST.patch);keep.add(t);
+    while(own.length<want){const o=own.flatMap(around).find(o=>west.has(o)&&rough(o)&&!town(o)&&!keep.has(o)&&apart(o,own));if(!o)break;own.push(o);keep.add(o);}
+    own.forEach((o,i)=>{if(o.t==='mount'&&(i||own.length>1||far(o)<=OPEN_R))o.t='hills';});}
+  for(const t of west)if(rough(t)&&!keep.has(t))t.t=R()<(t.t==='forest'?.7:.4)?'grass':'plains';
+  // every part of the west has some wood and stone within reach
+  const open=[...west].filter(t=>!rough(t)&&!town(t)&&far(t)>1);
+  for(const[c,rad]of[[L,OPEN_R],...towns.map(o=>[o,2])])for(const[k,n]of[['forest',rad>2?3:1],['hills',1]]){
+    const near=t=>dist(t.x,t.y,c.x,c.y)<=rad;let have=[...west].filter(t=>t.t===k&&near(t)).length;
+    const c2=open.filter(t=>near(t)&&!rough(t)&&apart(t,[]));
+    while(have<n&&c2.length){const t=c2.splice(Math.floor(R()*c2.length),1)[0];if(!apart(t,[]))continue;t.t=k;keep.add(t);have++;}}
 }
 // The truly random map. The coast, the mix of land, the landing, the rivers, every enemy town and the Dread Heart fall where they may.
 // It only turns down a map that can't be won: all the land hangs together, enemy towns keep MIN_ROOM hexes from the landing so a first town
